@@ -83,6 +83,8 @@ export function taughtRows(h: Counts, seen: Counts, runs: number): HowToRow[] {
   if (met('steer')) out.push('steer');
   if (met('crouch')) out.push('crouch');
   if (met('pop')) out.push('jump');
+  // (22 December 2026, DECISIONS 504: the signature move. New to every save, so its tip alone puts it here, not runs.)
+  if ((h.wall ?? 0) > 0 || (seen.wall ?? 0) > 0) out.push('wall');
   if (met('stomp') && runs >= 2) out.push('land');
   if (firstMet('lantern', h, runs) || met('dash')) out.push('lantern');
   if (met('dash')) out.push('boost');

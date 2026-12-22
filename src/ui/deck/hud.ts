@@ -113,7 +113,7 @@ export const HUD = {
   /** A lantern took a hit for you (the ward, unnamed). */
   'hud.call.saved': 'Your lantern saved you',
   /** Round 11 (first2): a hit a charm took with no cell spent (Guardian Wisp's free hit, Last Lamp's). */
-  'hud.call.charmSaved': 'Your charm saved you',
+  'hud.call.charmSaved': 'Your power-up saved you',
   /** Round 11 (clear3): the same, the charm named: the save beside a lantern's card a second later read as one crash
    *  saved twice. */
   'hud.call.charmSavedBy': '{charm} saved you',

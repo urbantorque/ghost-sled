@@ -302,15 +302,15 @@ export const NAMES = {
   // (Round 11, clear3: its gist says the trade. A reader rode it and met two wipeouts with a cell lit and no save.)
   // (Round 11, clear4: "boosts, no saves" was read two opposite ways: what the boosts gain named.)
   'charm.comet.gist': 'faster boosts, no saves',
-  'charm.kite': 'Kite String',
-  'charm.kite.does': 'A boost out of a ghost’s wake comes sooner and pays more.',
-  'charm.kite.gist': 'big wake boosts',
+  'charm.kite': 'Ghost Grapple',
+  'charm.kite.does': 'It hooks a ghost ahead and reels you in.',
+  'charm.kite.gist': 'Grapple',
   'charm.frost': 'Frost Runners',
   'charm.frost.does': 'More grip and speed on ice. Drifts on snow charge slower.',
   'charm.frost.gist': 'grip on ice',
-  'charm.star': 'Falling Star',
-  'charm.star.does': 'A good landing off a big drop gives speed. A bad one costs more.',
-  'charm.star.gist': 'drops to speed',
+  'charm.star': 'Avalanche',
+  'charm.star.does': 'It carries you now, and again from each stage line.',
+  'charm.star.gist': 'Avalanche',
   'charm.drum': 'Drift Drum',
   'charm.drum.does': 'Drifts charge faster and pay more, but only at speed.',
   'charm.drum.gist': 'faster drifts',
@@ -329,9 +329,9 @@ export const NAMES = {
   // (Round 11, clear3: "lantern back" read as anything at all.) (Round 11, clear4: "refill after boosts" did not say what
   // refills.)
   'charm.hearth.gist': 'lantern refills after boosts',
-  'charm.paper': 'Paper Kite',
-  'charm.paper.does': 'Grabs come sooner and pay more. Spins turn slower.',
-  'charm.paper.gist': 'grabs pay',
+  'charm.paper': 'Spring Runners',
+  'charm.paper.does': 'Every jump goes much higher.',
+  'charm.paper.gist': 'Big jumps',
   'charm.whirl': 'Whirlwind',
   'charm.whirl.does': 'You spin faster and big spins pay more. Flips turn slower.',
   'charm.whirl.gist': 'spins pay',
@@ -341,9 +341,9 @@ export const NAMES = {
   'charm.festival': 'Festival Drum',
   'charm.festival.does': 'Your combo grows faster, but a bump loses it.',
   'charm.festival.gist': 'quick combos',
-  'charm.bell': 'Bell Rope',
-  'charm.bell.does': 'Rails catch you from further away and pay double.',
-  'charm.bell.gist': 'rails pay',
+  'charm.bell': 'Wall Runners',
+  'charm.bell.does': 'Walls pay more and throw you higher.',
+  'charm.bell.gist': 'Big walls',
   'charm.spirit': 'Spirit Drum',
   'charm.spirit.does': 'Flow builds faster. A bump costs more of it.',
   'charm.spirit.gist': 'faster flow',
@@ -353,15 +353,15 @@ export const NAMES = {
   'charm.second.does': 'Your falls left never run out, but a fall empties your lantern.',
   // (Round 11, clear3: "no fall limit" named a limit no card had said, on a run whose one fall was free.)
   'charm.second.gist': 'falls never end runs',
-  'charm.feather': 'Featherfall',
-  'charm.feather.does': 'Once a stage, a bad landing does not knock you down. Tricks pay less.',
-  'charm.feather.gist': 'soft landings',
+  'charm.feather': 'Glide Wings',
+  'charm.feather.does': 'You fall slowly and fly further.',
+  'charm.feather.gist': 'Glide',
   'charm.stone': 'Stone Lantern',
   'charm.stone.does': 'Your lantern saves you for half a lantern. A boost costs more.',
   'charm.stone.gist': 'cheap saves',
-  'charm.bark': 'Bark Skin',
-  'charm.bark.does': 'Bumps keep your combo and barely slow you. A little less top speed.',
-  'charm.bark.gist': 'tough bumps',
+  'charm.bark': 'Snowball',
+  'charm.bark.does': 'It grows as you ride. Full size, it smashes whatever you hit.',
+  'charm.bark.gist': 'Smash',
   'charm.lamp': 'Last Lamp',
   'charm.lamp.does': 'With no falls left, your lantern saves you once a stage, even empty.',
   'charm.lamp.gist': 'a last save',
@@ -381,7 +381,7 @@ export const NAMES = {
   /** The take's callout. */
   // (Round 10, wave B: the take names the thing a charm is, so "a third charm each run" in Progress has something
   // to point at; every reader at run 3 asked what a charm was.)
-  'charm.take': '{name} charm: {gist}',
+  'charm.take': '{name}',
   // (Round 10, wave B, DECISIONS 425, had the offers line here, "Ride through a charm. {list}", each "{name} ({gist})".
   // Retired in round 11 (DECISIONS 441): the arches wear their gists as tags, render/archtags.ts, and nothing said it.)
   /** Two charms held together that add a rule: its name and what it adds. */

@@ -402,6 +402,7 @@
   background: #f5f3ff;
   color: #121933;
   font-size: max(12px, 0.85em);
+  font-family: var(--display);
   font-style: italic;
   font-weight: 900;
 }

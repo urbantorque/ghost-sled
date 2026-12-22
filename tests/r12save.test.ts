@@ -109,10 +109,10 @@ describe('an old save meets the last run', () => {
 const replayReader = replay.isWindowRecord;
 
 /** A short record as the game writes one, under round 11's rules and, with `window`, f2's window beside them. */
-function ridden(window: boolean): string {
+function ridden(window: boolean, core = false): string {
   const r = new InputRecorder();
   for (let i = 0; i < 120; i++) r.push(i % 30 < 15 ? 1 : 0);
-  return recordToString({ seed: MOUNTAINS[0].seed, chaos: { mood: 0, event: 0, seed: 7 }, sled: 0, mech: { lines: false }, ...(window ? { window: true } : {}), inputs: r.encode(), ticks: r.tickCount, score: 10, distance: 100, name: 'Lab' } as unknown as RunRecord);
+  return recordToString({ seed: MOUNTAINS[0].seed, chaos: { mood: 0, event: 0, seed: 7 }, sled: 0, mech: { lines: false }, ...(window ? { window: true } : {}), ...(core ? { core: true } : {}), inputs: r.encode(), ticks: r.tickCount, score: 10, distance: 100, name: 'Lab' } as unknown as RunRecord);
 }
 
 /** The run's goal on a save whose mountains are all open by ghosts and whose best here holds this record. */
@@ -127,8 +127,10 @@ describe('the old rules’ mark', () => {
     expect(isWindowRecord).toBe(replayReader);
   });
 
-  it('a record ridden in the window is no old best; round 11’s, round 10’s and an empty one are', () => {
-    const w = ridden(true);
+  // (22 December 2026, DECISIONS 504: the core ride is today's rules, so a best ridden on the window alone is old now.)
+  it('a record ridden on the core ride is no old best; the window’s, round 11’s, round 10’s and an empty one are', () => {
+    const w = ridden(true, true);
+    expect(oldRules({ record: ridden(true) })).toBe(true);
     expect(oldRules({ record: w })).toBe(false);
     expect(oldRules({ record: ridden(false) })).toBe(true);
     expect(oldRules({ record: '' })).toBe(true);

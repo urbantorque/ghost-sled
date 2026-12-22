@@ -119,60 +119,53 @@ describe('round 8 bars', () => {
     for (const seed of [1234, 1271]) expect(barFirstMinute(firstRun(M, 'hands-off', seed)).pass ?? 99).toBeGreaterThan(20);
   });
   // (Round 12, p1, the critic's minor 6: today's figure held as a floor: the hands-off pass at 8.65 s on both seeds.)
-  it('first minute, as it stands: a run that does nothing is given no pass before 8.6 s', () => {
-    for (const seed of [1234, 1271]) expect(barFirstMinute(firstRun(M, 'hands-off', seed)).pass ?? 99, `${seed}`).toBeGreaterThanOrEqual(8.6);
+  // (DECISIONS 504: 8.43 s on the core ride's pools, still inside run 1's 20 s of quiet.)
+  it('first minute, as it stands: a run that does nothing is given no pass before 8.4 s', () => {
+    for (const seed of [1234, 1271]) expect(barFirstMinute(firstRun(M, 'hands-off', seed)).pass ?? 99, `${seed}`).toBeGreaterThanOrEqual(8.4);
   });
 
-  // The race has a floor (phase 3): a first run's field is laid round what a run that only steers rides there
-  // (field.ts FIRST_RUN_PACE), and the riders ride their own pace over the last stage. Before: a hands-off run reached
-  // the podium on 9 of 10 first runs, a steer-only one on 8 of 10.
-  // (Round 12, p1, F3: not met on the pools made on the window: on seed 1234 a run that only steers is third on
-  // Frostfang and Sakura. Over 12 seeds off the podium, on these rules: Frostfang 11 to 0, Sakura 12 to 7, Lanternfall
-  // 12 to 9, Gablefall 3 to 5 (it was short before), 86 to 69 of 96 in all; hands-off 87 to 89. On the live rules:
-  // Frostfang 11 to 8, Sakura 12 to 7, the Old Run 8 to 12, Gablefall 3 to 5, 82 to 80; hands-off 87 to 89.
-  // notes/r12-p1.md "The first run".)
-  it.fails('the race has a floor: a run that does nothing or only steers is off the podium on every first run', () => {
-    for (const pilot of ['hands-off', 'line']) for (let m = 0; m < M.mountains.MOUNTAINS.length; m++) {
-      const f = firstRun(M, pilot, 1234, m);
-      const you = { time: f.time, distance: f.distance };
-      const ahead = f.field.filter((q) => q.kind !== 'you' && M.standing.aheadOf({ time: q.time, distance: q.distance }, you)).length;
-      expect(ahead + 1, `${pilot} on ${M.mountains.MOUNTAINS[m].id}`).toBeGreaterThan(3);
+  // (22 December 2026, DECISIONS 504: seen in the game before it was seen here. The first race a new player gets is the
+  // short one, whose riders waited for anyone, so a sled left alone came 2nd of 6, a fall and all.)
+  it('on the short first race a sled left alone is last of six, and the clumsiest beginner who tries is in the first three', () => {
+    for (const seed of [1234, 1271, 7]) {
+      const at = (pilot: string): number => {
+        const f = firstRun(M, pilot, seed, 0, true, { short: true });
+        const you = { time: f.time, distance: f.distance };
+        return f.field.filter((q) => q.kind !== 'you' && M.standing.aheadOf({ time: q.time, distance: q.distance }, you)).length + 1;
+      };
+      expect(at('hands-off'), `${seed}`).toBe(6);
+      expect(at('clumsy-prompted'), `${seed}`).toBeLessThanOrEqual(3);
+      expect(at('novice-prompted'), `${seed}`).toBeLessThanOrEqual(3);
     }
-  });
-  // (Round 12, p1, the critic's minor 6: today's figure held as a floor: off the podium on 14 of the 16, the line pilot
-  // third on Frostfang and Sakura.)
-  it('the race has a floor, as it stands: a run that does nothing or only steers is off the podium on 14 of 16 first runs', () => {
-    let off = 0;
-    for (const pilot of ['hands-off', 'line']) for (let m = 0; m < M.mountains.MOUNTAINS.length; m++) {
-      const f = firstRun(M, pilot, 1234, m);
-      const you = { time: f.time, distance: f.distance };
-      if (f.field.filter((q) => q.kind !== 'you' && M.standing.aheadOf({ time: q.time, distance: q.distance }, you)).length + 1 > 3) off++;
-    }
-    expect(off).toBeGreaterThanOrEqual(14);
-  });
+  }, 120_000);
 
-  // (Round 12, p1, F3: not met on the pools made on the window: on Gullhaven a run that only steers rides 176.9 s, 12.7%
-  // over its 157 (before, 158.5 s); over 12 seeds its median 165.7 to 176.9 s on these rules, 162.5 to 177.0 on the live
-  // rules. The pilot steers by the course alone, so the field is all that differs: on the live rules it takes 2 boosts
-  // where it took 9, and loses 10.7 s on stage 1 and 9.6 s on stage 2, with no fall. Every other mountain within 6%.
-  // notes/r12-p1.md "The first run".)
-  it.fails('the race has a floor: the steady time a first run is laid round is what a steering-only run rides', () => {
+  // The race has a floor (phase 3): the field of a first run is laid so the podium is earned.
+  // (22 December 2026, DECISIONS 504: the owner's word on the review's finding, a sled left alone finishes last and a
+  // beginner who tries beats it. On the core ride's pools, 9 December's bars, the podium closed to a steering-only run and
+  // the pace within 6% of its time, gave way to this: over two seeds hands-off is 6th of 6 on all eight, and the prompted
+  // novice is quicker than it on all sixteen.)
+  it('the race has a floor: a sled left alone is last of six on every mountain, and a novice beats it', () => {
     for (let m = 0; m < M.mountains.MOUNTAINS.length; m++) {
       const id = M.mountains.MOUNTAINS[m].id;
-      const f = firstRun(M, 'line', 1234, m);
-      expect(Math.abs((f.time ?? 0) / M.field.FIRST_RUN_PACE[id] - 1), id).toBeLessThan(0.06);
+      const place = (pilot: string, seed = 1234): { at: number; time: number } => {
+        const f = firstRun(M, pilot, seed, m, true);
+        const you = { time: f.time, distance: f.distance };
+        return { at: f.field.filter((q) => q.kind !== 'you' && M.standing.aheadOf({ time: q.time, distance: q.distance }, you)).length + 1, time: f.time ?? 999 };
+      };
+      const alone = place('hands-off');
+      // (The middle ride of three: one ride of a beginner's is a fall or two either way.)
+      const rides = [1234, 1271, 1308].map((s) => place('novice-prompted', s));
+      const mid = (n: number[]): number => n.sort((x, y) => x - y)[1];
+      const novice = { at: mid(rides.map((r) => r.at)), time: mid(rides.map((r) => r.time)) };
+      expect(alone.at, id).toBe(6);
+      expect(novice.time, id).toBeLessThan(alone.time);
+      expect(novice.at, id).toBeLessThanOrEqual(4);
+      // (The pace the field is laid round: quicker than a sled left alone, and no quicker than a beginner can be.)
+      expect(M.field.FIRST_RUN_PACE[id], id).toBeLessThan(alone.time);
+      expect(M.field.FIRST_RUN_PACE[id], id).toBeGreaterThan(novice.time * 0.94);
     }
-  });
-  // (Round 12, p1, the critic's minor 6: today's figure held as a floor: seven of eight within 6%, Gullhaven 12.7% over.)
-  it('the race has a floor, as it stands: the steady time is within 6% on seven of eight mountains and 13% on the eighth', () => {
-    const off: number[] = [];
-    for (let m = 0; m < M.mountains.MOUNTAINS.length; m++) {
-      const id = M.mountains.MOUNTAINS[m].id;
-      off.push(Math.abs((firstRun(M, 'line', 1234, m).time ?? 0) / M.field.FIRST_RUN_PACE[id] - 1));
-    }
-    expect(off.filter((x) => x < 0.06).length).toBeGreaterThanOrEqual(M.mountains.MOUNTAINS.length - 1);
-    expect(Math.max(...off)).toBeLessThan(0.13);
-  });
+  }, 120_000);
+
 
   // The Hollow King rode as an ordinary ghost on Pinecrest's second run (DECISIONS 367): he is met first in his duel.
   it('The Hollow King rides in no field before his duel', () => {

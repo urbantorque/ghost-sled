@@ -1,4 +1,4 @@
-import { CHARM } from '../sim/charms';
+import { CORE_FIRST_POOL } from '../sim/core';
 import { almanacGates, almanacPool } from './almanac';
 import type { SaveData } from './save';
 
@@ -7,6 +7,7 @@ import type { SaveData } from './save';
 // (almanac.ts almanacPool, almanacGates). The record carries all three, so a run replays as it was dealt.
 
 /**
+ * (22 December 2026, DECISIONS 504: the avalanche and the spring runners now, the two that need no telling.)
  * Round 11 (teach1, DECISIONS 435): a save's very first run offers only charms that leave the lantern's rules alone, so
  * the lantern it meets on run 1 fills, lights, boosts and saves as the run teaches it. Of the six starters that is
  * Long Stride and Owl's Breath: Comet's Tail never wards, Second Wind empties it on a fall, Guardian Wisp fills it
@@ -14,7 +15,7 @@ import type { SaveData } from './save';
  * stands empty, so the safe line rides through with nothing taken (run 1 says nothing of charms: DECISIONS 413). A
  * game-layer pool: the record carries it, so the run replays as it was dealt and the sim is untouched.
  */
-export const FIRST_RUN_POOL = (1 << CHARM.stride) | (1 << CHARM.owl);
+export const FIRST_RUN_POOL = CORE_FIRST_POOL;
 
 /** The charms this rider may be offered (charms.ts, a 24-bit mask): the six starters, widened page by page; on a save's
  *  first run only the two that leave the lantern alone (FIRST_RUN_POOL). */

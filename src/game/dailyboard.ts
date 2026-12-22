@@ -43,6 +43,8 @@ export function boardRefuses(rec: RunRecord, day: string): string | null {
   const c = dailyChaos(day);
   if (rec.chaos.mood !== c.mood || rec.chaos.event !== c.event || rec.chaos.seed !== c.seed) return 'weather';
   if (rec.carry) return 'carry';
+  // (22 December 2026, DECISIONS 504: one board, one set of rules. A sled left alone is quicker under the old ones.)
+  if (!rec.core) return 'rules';
   if (rec.ticks > BOARD_MAX_TICKS) return 'long';
   for (const at of decodeLog(rec.inputs, BOARD_MAX_TICKS).events.values()) if (at.includes(LogEvent.Revive)) return 'revive';
   return null;

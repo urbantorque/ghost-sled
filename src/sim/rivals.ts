@@ -1,3 +1,4 @@
+import { HOOK } from './core';
 import type { Sim } from './sim';
 
 // Rivals (round 8, G3's record part): the rules that decide a showdown, a spirit steal and a slipstream from two
@@ -66,8 +67,10 @@ export function riderPoint(sim: Sim): RiderPoint {
 }
 
 /** In `them`'s slipstream (the game's rule since round 2, now here so a pool ghost drafts the same way). */
-export function draftsOn(me: { x: number; y: number; z: number }, them: { x: number; y: number; z: number }): boolean {
+export function draftsOn(me: { x: number; y: number; z: number }, them: { x: number; y: number; z: number }, hook = false): boolean {
   const ahead = them.z - me.z;
+  // (The core ride's ghost grapple, core.ts HOOK: it takes a ghost from further off.)
+  if (hook) return ahead >= 1.5 && ahead <= HOOK.ahead && Math.abs(them.x - me.x) <= HOOK.wide && Math.abs(them.y - me.y) <= HOOK.tall;
   if (ahead < 1.5 || ahead > 14) return false;
   if (Math.abs(them.x - me.x) > 1.8 + ahead * 0.06) return false;
   return Math.abs(them.y - me.y) <= 3;

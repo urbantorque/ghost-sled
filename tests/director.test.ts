@@ -1588,7 +1588,7 @@ describe('mission and unlock pops', () => {
     (r.sim.s as unknown as { lantern: number }).lantern = 200;
     r.idle(0.1);
     const charm = r.frame([{ type: 'ward', cause: 'tree', cells: 2 }]);
-    expect(of(charm, 'callout').map((b) => [b.source, b.say.label])).toEqual([['charmWard', 'Your charm saved you']]);
+    expect(of(charm, 'callout').map((b) => [b.source, b.say.label])).toEqual([['charmWard', 'Your power-up saved you']]);
     (r.sim.s as unknown as { lantern: number }).lantern = 100;
     const lantern = r.frame([{ type: 'ward', cause: 'tree', cells: 1 }]);
     expect(of(lantern, 'callout').map((b) => [b.source, b.say.label])).toEqual([['ward', 'Your lantern saved you']]);
@@ -2582,7 +2582,7 @@ describe('round 8: charm gates, tricks and the rival rules', () => {
     expect(of(r.idle(1), 'charmGate')).toHaveLength(0);
     sim.charmGates[0].lane = 2;
     const take = r.frame([{ type: 'charm', gate: 0, lane: 2, id: CHARM.owl }, { type: 'synergy', id: 4 }]);
-    expect(of(take, 'charmGate')[0]).toMatchObject({ phase: 'take', id: CHARM.owl, lane: 2, say: { label: 'Owl’s Breath charm: longer combos', tone: 'big' } });
+    expect(of(take, 'charmGate')[0]).toMatchObject({ phase: 'take', id: CHARM.owl, lane: 2, say: { label: 'Owl’s Breath', tone: 'big' } });
     expect(of(take, 'synergy')[0]).toMatchObject({ name: 'Night Chorus', say: { label: 'Night Chorus' } });
   });
 

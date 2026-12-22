@@ -5,6 +5,9 @@ import { b9 } from './kit9';
 import { curly } from './words';
 import { tg } from './deck/garage';
 import { ROW_LENGTH } from '../game/lanterns';
+import { paintById } from '../game/paints';
+import { hatArt, paintArt, scarfArt, soundArt, trailArt } from './garageart';
+import { sledPicture } from './sledpic';
 import type { GarageAct, GarageItemView, GarageShelfKey, GarageSledView, GarageView, GaragePieceShelf } from './garageview';
 
 // Round 9, the shop lane (G1): the garage's UI, over the place (render/garagescene.ts). Loaded on demand with the
@@ -32,9 +35,6 @@ import type { GarageAct, GarageItemView, GarageShelfKey, GarageSledView, GarageV
 
 // Round 10 (W1, W2): every word from the deck (deck/garage.ts).
 const SHELVES: ReadonlyArray<{ key: GarageShelfKey; label: string }> = (['sled', 'hat', 'scarf', 'trail', 'finish', 'sound'] as const).map((key) => ({ key, label: tg(`garage.shelf.${key}`) }));
-
-/** What the shelf's pieces are for, in one line under the card (a look only, never an edge). */
-const NOTE = (k: GarageShelfKey): string => tg(`garage.note.${k}`);
 
 /** The children worth appending (a null is a part left out). */
 const kids = (...xs: Kid[]): Array<Node | string> => xs.filter((x): x is Node | string => x !== null && x !== undefined && x !== false);
@@ -291,9 +291,18 @@ export class GarageUI {
             h('div', 'gs-gar-acts', this.action(k, it, v.wallet), listen),
           ]
         : []),
-      h('p', 'gs-gar-note', NOTE(k)),
     ));
     this.strip.replaceChildren(...v.shelves[k].map((p) => this.tile(k, p, p.id === it?.id)));
+  }
+
+  /** A tile's picture (DECISIONS 504: the garage shows its pieces, it listed them in words): a sled's own portrait,
+   *  drawn by the game; a look's drawing, made from the numbers the game builds the piece from. The name says it. */
+  private picture(k: GarageShelfKey, id: string): HTMLElement {
+    const pic = h('span', `gs-gar-pic is-${k}`);
+    pic.setAttribute('aria-hidden', 'true');
+    if (k === 'sled') pic.append(sledPicture(Number(id)));
+    else pic.innerHTML = k === 'hat' ? hatArt(id) : k === 'scarf' ? scarfArt(id) : k === 'trail' ? trailArt(id) : k === 'finish' ? paintArt(paintById(id).hex) : soundArt(id);
+    return pic;
   }
 
   private tile(k: GarageShelfKey, p: { id: string; name: string; price: number; state: GarageItemView['state']; isNew?: boolean }, on: boolean): HTMLElement {
@@ -312,7 +321,7 @@ export class GarageUI {
       },
     });
     const glyph = p.state === 'buy' || p.state === 'short' ? icon('gift') : p.state === 'on' ? icon('check') : null;
-    b.append(...kids(noTr(h('span', 'gs-gar-tile-name', curly(p.name))), h('span', 'gs-gar-tile-state', glyph, word), p.isNew ? h('span', 'gs9-tag gs-gar-new', tg('garage.new')) : null));
+    b.append(...kids(this.picture(k, p.id), noTr(h('span', 'gs-gar-tile-name', curly(p.name))), h('span', 'gs-gar-tile-state', glyph, word), p.isNew ? h('span', 'gs9-tag gs-gar-new', tg('garage.new')) : null));
     b.setAttribute('aria-pressed', String(on));
     return b;
   }
@@ -322,10 +331,22 @@ export class GarageUI {
     if (!s) return;
     const sledItem = { id: String(s.id), name: s.name, price: s.price, state: s.state };
     const owned = s.state === 'on' || s.state === 'owned';
-    const tiers = h(
+    // (DECISIONS 504: five pips, and the words of the one part that is next; five rows of words stood here.)
+    const at = s.tiers.findIndex((t) => t.state !== 'fitted');
+    const pips = h(
       'ol',
-      'gs-gar-tiers',
+      'gs-gar-pips',
       ...s.tiers.map((t, i) => {
+        const li = h('li', `gs-gar-pip${t.state === 'fitted' ? ' is-fitted' : i === at ? ' is-next' : ''}`, t.state === 'fitted' ? icon('check') : null);
+        li.setAttribute('aria-label', t.state === 'fitted' ? `${t.name}, ${tg('garage.fitted')}` : t.name);
+        return li;
+      }),
+    );
+    const tiers = h(
+      'div',
+      'gs-gar-tiers',
+      ...s.tiers.flatMap((t, i) => {
+        if (i !== at) return [];
         const key = `fit:${s.id}:${i}`;
         const what =
           t.state === 'fitted'
@@ -339,7 +360,7 @@ export class GarageUI {
                   : t.state === 'short'
                     ? h('span', 'gs-gar-tier-state', gifts(t.price), h('span', 'gs-gar-dim', tg('garage.moreToGo', { n: Math.max(0, t.price - v.wallet) })))
                     : b9(this.ctx, 'primary', tg(this.armed === key ? 'garage.confirm' : 'garage.fit', { n: t.price }), { fk: 'g-act', cls: 'gs9-b-s gs-gar-fit', onClick: () => this.spend(key, () => this.act({ kind: 'fit', sled: s.id })) });
-        return h('li', `gs-gar-tier is-${t.state}${t.state === 'open' && owned ? ' is-next' : ''}`, h('span', 'gs-gar-tier-name', t.name), h('span', 'gs-gar-tier-what', curly(t.what)), what);
+        return [h('div', `gs-gar-tier is-${t.state}${t.state === 'open' && owned ? ' is-next' : ''}`, h('span', 'gs-gar-tier-name', t.name), h('span', 'gs-gar-tier-what', curly(t.what)), what)];
       }),
     );
     const postOpen = s.tiers[3]?.state === 'fitted';
@@ -378,10 +399,9 @@ export class GarageUI {
       h('div', 'gs-gar-acts', this.action('sled', sledItem, v.wallet)),
       h('div', 'gs-gar-sig', h('p', 'gs-gar-sig-line', h('strong', '', curly(s.signature)), curly(`: ${s.signatureHow}`)), b9(this.ctx, 'quiet', tg('garage.watch'), { icon: 'play', fk: 'g-watch', cls: 'gs9-b-s', onClick: () => this.act({ kind: 'watch', sled: s.id }) })),
       h('h4', 'gs9-cap gs-gar-sub', tg('garage.parts')),
-      owned ? h('p', 'gs-gar-from', tg('garage.partsHow', { n: s.lines })) : null,
+      pips,
       tiers,
       ornaments,
-      h('p', 'gs-gar-note', NOTE('sled')),
     ));
     this.strip.replaceChildren(...v.sleds.map((x) => this.tile('sled', { id: String(x.id), name: x.name, price: x.price, state: x.state }, x.id === s.id)));
   }

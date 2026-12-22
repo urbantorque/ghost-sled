@@ -93,6 +93,8 @@ export interface TitleCup {
   event: string | null;
   best: number;
   medal: number;
+  /** The week's look, for its poster. */
+  biome?: MountainCard['biome'];
 }
 
 /** A signature rider as the screens draw one: the bust's hat and emblem, and the rider's own colour. */
@@ -211,7 +213,7 @@ export interface TitleModel {
   selected: string;
   /** medal: today's best Daily medal (0 none, 1 bronze, 2 silver, 3 gold); streak: Daily days in a row, or with
    *  `flame` (round 8) the flame's days in a row with a run of any kind, which takes the Daily-only line's place. */
-  daily: { key: string; best: number; ready: boolean; medal?: number; streak?: number; flame?: boolean; time?: number; board?: DailyBoard | null };
+  daily: { key: string; best: number; ready: boolean; /** The day's look, for its poster. */ biome?: MountainCard['biome']; medal?: number; streak?: number; flame?: boolean; time?: number; board?: DailyBoard | null };
   best: number;
   /** Your best finish time on the selected mountain, seconds (0 for none). */
   bestTime?: number;
@@ -561,7 +563,7 @@ export interface SettingsModel {
 }
 
 /** Round 11 (teach1, T4): a row of the "How to ride" sheet, each shown once its lesson or tip has been (ui/howto.ts). */
-export type HowToRow = 'steer' | 'crouch' | 'jump' | 'land' | 'lantern' | 'boost' | 'saved' | 'combo' | 'charm' | 'wake' | 'drift' | 'spin' | 'flip' | 'line' | 'gift';
+export type HowToRow = 'steer' | 'crouch' | 'jump' | 'wall' | 'land' | 'lantern' | 'boost' | 'saved' | 'combo' | 'charm' | 'wake' | 'drift' | 'spin' | 'flip' | 'line' | 'gift';
 
 /** The day's fastest real riders, and how many have posted (platform/online.ts). */
 export interface DailyBoard {
@@ -681,7 +683,7 @@ export type HintKind = 'steer' | 'crouch' | 'drift' | 'pop' | 'stomp' | 'draft' 
  *  slots for the lamplit line's and the ghosts' gift's first moments (the mech1 lane's words), and the first combo worth
  *  keeping's "Keep jumping for combos". */
 // (Round 11, clear4: 'lights', "Gold lights fill it" under the lantern, at a light taken once the lantern is on the HUD.)
-export type TipKind = 'charm' | 'line' | 'lineMissed' | 'gift' | 'combo' | 'lights';
+export type TipKind = 'charm' | 'wall' | 'line' | 'lineMissed' | 'gift' | 'combo' | 'lights';
 /** Round 11 (teach1, T1 and T2): a thing met for the first time on a save, on the one card slot's middle card. */
 // (Round 11, clear3: 'falls', the fall limit, taught where it is first said: "2 falls left / After that, you’re out".)
 export type FirstKind = 'lantern' | 'ward' | 'combo' | 'falls';

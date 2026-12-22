@@ -1,5 +1,5 @@
 import { CLIP_AUDIO_BPS, CLIP_FPS, ClipRecorder, clipBitrate, clipName, clipSize, pickClipFormat, type ClipFormat, type RecorderLike } from './clip';
-import { FACE, drawRunCard, type RunCard } from './photoshoot';
+import { DISPLAY_FACE, FACE, drawRunCard, type RunCard } from './photoshoot';
 import { tl } from '../ui/deck/reel';
 
 // Round 8, G11 (the share lane): the clip as it is taken. The reel draws the picture; each frame, in the picture's own
@@ -255,7 +255,7 @@ export class ClipTake {
     const m = 28 * u;
     const kPx = Math.round(15 * u);
     const lPx = Math.round(Math.min(40 * u, (W - 2 * m) / 11));
-    const lineFont = `italic 900 ${lPx}px ${FACE}`;
+    const lineFont = `italic 900 ${lPx}px ${DISPLAY_FACE}`;
     g.save();
     g.globalAlpha = alpha;
     g.textBaseline = 'alphabetic';

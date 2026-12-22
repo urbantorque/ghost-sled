@@ -26,6 +26,7 @@
   align-items: center;
   gap: var(--sp-2);
   font-size: var(--fs-l);
+  font-family: var(--display);
   font-style: italic;
   font-weight: var(--fw-display);
   line-height: var(--lh-tight);

@@ -144,7 +144,9 @@ export const TITLE_SHOTS: Readonly<Record<string, TitleShot>> = {
     light: 2300,
     desk: { r: 6.4, up: 2.8, sweep: 0.4, drift: 0.12, ahead: 40, lift: 0.3, crane: 0.2, hero: [0.08, 0.2] },
     phone: { r: 7.4, up: 2.4, sweep: 0.16, drift: 0.05, ahead: 30, lift: 0.4, crane: 0, hero: [-0.06, -0.06] },
-    field: [0.525, 0.545, 0.565],
+    // (22 December 2026, DECISIONS 504: drawn again from the core ride's pool, three quick neighbours, 94 to 97% on
+    // the roofs: Suki_on_Skis, Mila Frost and liv_sleds.)
+    field: [0.89, 0.9, 0.91],
   },
 };
 

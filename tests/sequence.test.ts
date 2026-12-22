@@ -147,11 +147,11 @@ describe('the one reward', () => {
   });
 
   it('else the page prize that changes play most, named in words by the rank the bar reached', () => {
-    const r = storyReward(model({ spine: { ...spineStub(5), opened: [page(4, 'charm', 'Charm: Kite String'), page(5, 'sled', 'A new sled')] } }));
+    const r = storyReward(model({ spine: { ...spineStub(5), opened: [page(4, 'charm', 'Power-up: Ghost Grapple'), page(5, 'sled', 'A new sled')] } }));
     // (Round 10: Rider Rank reads as the level, shown from 1: page 5 is level 6.)
     expect(r).toMatchObject({ kind: 'prize', name: 'A new sled', kicker: 'Level 6' });
-    const c = storyReward(model({ spine: { ...spineStub(5), opened: [page(4, 'charm', 'Charm: Kite String')] } }));
-    expect(c).toMatchObject({ name: 'The Kite String charm' });
+    const c = storyReward(model({ spine: { ...spineStub(5), opened: [page(4, 'charm', 'Power-up: Ghost Grapple')] } }));
+    expect(c).toMatchObject({ name: 'The Ghost Grapple power-up' });
   });
 
   it('a system met for the first time says what it is, in one line', () => {

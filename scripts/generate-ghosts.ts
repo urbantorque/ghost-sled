@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { PoolGhost, PoolRun, fallsOf, generatePool } from '../src/bot/pool';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { hashString } from '../src/sim/prng';
-import { isWindowRecord, recordFromString, recordToString, replayRecord } from '../src/sim/replay';
+import { isCoreRecord, isWindowRecord, recordFromString, recordToString, replayRecord } from '../src/sim/replay';
 import { SIM_VERSION, TICK_RATE } from '../src/sim/sim';
 
 // Builds the bundled ghost pools: src/data/ghosts/<mountain>.json for every mountain.
@@ -56,7 +56,11 @@ if (outAt >= 0 && (!outArg || outArg.startsWith('--'))) {
   process.exit(2);
 }
 const outDir = outArg ?? join(root, 'src', 'data', 'ghosts');
-const WINDOW = process.argv.includes('--window');
+// (22 December 2026, DECISIONS 504: --core makes them on the core ride, beside the window: how every bundled pool is made now,
+//   npx tsx scripts/generate-ghosts.ts --five --core      then      npx tsx scripts/pool-index.ts
+// Round 12's pools are kept in tests/fixtures/pools-r12/, for the tests that replay records without bit 31.)
+const CORE = process.argv.includes('--core');
+const WINDOW = CORE || process.argv.includes('--window');
 mkdirSync(outDir, { recursive: true });
 
 const BANDS = [
@@ -148,13 +152,14 @@ for (const m of LIST) {
   const t0 = performance.now();
   let runs: PoolRun[] = [];
   const hashes: number[] = [];
-  const ghosts = withSplits(generatePool(m.seed, COUNT, hashString('bundled/' + m.id), { budgetRuns: BUDGET, mountain: MOUNTAINS.indexOf(m), report: (r) => (runs = r), window: WINDOW }), hashes);
+  const ghosts = withSplits(generatePool(m.seed, COUNT, hashString('bundled/' + m.id), { budgetRuns: BUDGET, mountain: MOUNTAINS.indexOf(m), report: (r) => (runs = r), window: WINDOW, core: CORE }), hashes);
   // Round 12 (p1, F3): every kept rider's record replays to the hash its own ride ended on (the live sim's, in the
   // report), and on the window every one carries bit 30; a pool that does not is not written, nor is any other.
   const live = new Map<string, number>();
   for (const r of runs) if (r.selected) live.set(recordToString(r.record), r.sim.hash() >>> 0);
   const off = ghosts.filter((g, i) => live.get(g.record) !== hashes[i]).map((g) => g.name);
   const unmarked = WINDOW ? ghosts.filter((g) => !isWindowRecord(g.record)).map((g) => g.name) : [];
+  if (CORE) for (const g of ghosts) if (!isCoreRecord(g.record)) unmarked.push(g.name);
   if (off.length || unmarked.length) {
     console.error(`${m.name}: not written, and no other pool either. ${off.length} replay to another hash (${off.join(', ')}); ${unmarked.length} without bit 30 (${unmarked.join(', ')})`);
     process.exit(3);

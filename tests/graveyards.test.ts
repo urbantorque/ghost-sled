@@ -38,34 +38,37 @@ describe('graveyards', () => {
     // (Round 12, p1, F3: the pools made again on the window, at the same sim version: where its riders fall. Round 11's
     // were 405 5, 1302 4, 2211 12, 2365 5; 214 3, 368 2, 772 2, 2870 6; 816 3, 1059 2, 2251 5, 2870 3; 2269 3, 2468 7,
     // 3428 8, 3599 3; 768 2, 2007 7, 2254 3, 3719 3.)
+    // (22 December 2026, DECISIONS 504: the pools made again on the core ride. F3's were 421 10, 2209 9, 2443 6, 3303 5 on
+    // Pinecrest; its own are in tests/fixtures/pools-r12.)
     expect(at(pinecrest)).toEqual([
-      [421, 10],
-      [2209, 9],
-      [2443, 6],
-      [3303, 5],
+      [941, 5],
+      [2258, 6],
+      [2455, 10],
+      [3334, 8],
     ]);
     expect(at(frostfang)).toEqual([
-      [1673, 5],
-      [2815, 5],
-      [3216, 9],
-      [3885, 6],
+      [1677, 8],
+      [2672, 6],
+      [2885, 4],
+      [3151, 11],
     ]);
     expect(at(ember)).toEqual([
-      [1639, 2],
-      [1989, 4],
-      [2226, 7],
+      [862, 2],
+      [1993, 10],
+      [2189, 6],
+      [2390, 3],
     ]);
     expect(at(sakura)).toEqual([
-      [528, 8],
-      [1726, 12],
-      [3491, 10],
-      [3642, 8],
+      [1744, 5],
+      [2557, 9],
+      [3251, 4],
+      [3654, 6],
     ]);
     expect(at(lanternfall)).toEqual([
-      [2000, 8],
-      [2210, 2],
-      [3529, 16],
-      [3855, 3],
+      [2184, 6],
+      [2455, 7],
+      [3537, 13],
+      [3884, 6],
     ]);
   });
 
@@ -146,8 +149,8 @@ describe('graveyards', () => {
     const all = () => bundledGraveyards([pinecrest, frostfang, ember, sakura, lanternfall].map((key) => ({ key, pool: pool(key) })));
     const a = all();
     const names = [...a.values()].flat().map((g) => g.name);
-    // (Round 8's pools: twenty places on the five. F3's, made on the window: nineteen, Ember three.)
-    expect(names.length).toBe(19);
+    // (Round 8's pools: twenty places on the five. F3's, made on the window: nineteen, Ember three. The core ride's: twenty.)
+    expect(names.length).toBe(20);
     expect(new Set(names).size).toBe(names.length);
     expect(all()).toEqual(a);
     // The clusters are the same ones the per-mountain call finds.
@@ -178,15 +181,16 @@ describe('the names stand still (round 9)', () => {
     // (Round 12, p1, F3: the pools made again on the window put the five's places elsewhere, and a place is named in the
     // order the five's places are ridden, so these are F3's. The rule this holds is the one above: adding a mountain or
     // a name renames none of them. Round 11's, read on tests/fixtures/pools-r11, are pinned beside them.)
+    // (DECISIONS 504: and the core ride's pools put them elsewhere again; these are theirs.)
     const fixture = (id: string): PoolGhostData[] => (JSON.parse(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'pools-r11', `${id}.json`), 'utf8')) as { ghosts: PoolGhostData[] }).ghosts;
     const five = ['pinecrest', 'frostfang', 'ember', 'sakura', 'lanternfall'];
     const named = bundledGraveyards(five.map((key) => ({ key, pool: withSlowRiders(pool(key), key) })));
     const names = (key: string) => (named.get(key) ?? []).map((g) => g.name);
-    expect(names('pinecrest')).toEqual(['Pale Rest', 'Last Light', 'Broken Rein', 'Candle End']);
-    expect(names('frostfang')).toEqual(['Long Sleep', 'Last Orders', 'Rattle Run', 'Tumbler’s Gate']);
-    expect(names('ember')).toEqual(['Lantern Rest', 'Snuffed Wick', 'Hollow Bell']);
-    expect(names('sakura')).toEqual(['Still Water', 'Widow’s Bend', 'Cold Comfort', 'Frost Mercy']);
-    expect(names('lanternfall')).toEqual(['Grim Gully', 'Sorrow Shelf', 'Bonepile Bend', 'Hush Hollow']);
+    expect(names('pinecrest')).toEqual(['Grim Gully', 'Pale Rest', 'Quiet Drop', 'Bonepile Bend']);
+    expect(names('frostfang')).toEqual(['Rattle Run', 'Thin Prayer', 'Frost Mercy', 'Broken Rein']);
+    expect(names('ember')).toEqual(['Candle End', 'Long Sleep', 'Last Orders', 'Snuffed Wick']);
+    expect(names('sakura')).toEqual(['Last Light', 'Hollow Bell', 'Wreck Hollow', 'Still Water']);
+    expect(names('lanternfall')).toEqual(['Lantern Rest', 'Widow’s Bend', 'Hush Hollow', 'Cold Comfort']);
     const old = bundledGraveyards(five.map((key) => ({ key, pool: withSlowRiders(fixture(key), key) })));
     const was = (key: string) => (old.get(key) ?? []).map((g) => g.name);
     expect(was('pinecrest')).toEqual(['Tumbler’s Gate', 'Quiet Drop', 'Last Orders', 'Cold Comfort']);

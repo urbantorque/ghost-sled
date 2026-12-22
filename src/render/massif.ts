@@ -43,10 +43,11 @@ const HERO_AZ = 24;
 export const VOLCANO_TOP = 1040;
 /** The sea of clouds' level relative to the lens (metres). */
 const SEA_Y = -330;
-const PEAK_ID: Record<HeroPeak, number> = { summit: 0, fang: 1, volcano: 2, cone: 3, hills: 3, coast: 3, vale: 3 };
+// (Core ride, DECISIONS 504: 'horns' is Lanternfall's own. It stood under Pinecrest's crown, so the two shared a skyline.)
+const PEAK_ID: Record<HeroPeak, number> = { summit: 0, horns: 4, fang: 1, volcano: 2, cone: 3, hills: 3, coast: 3, vale: 3 };
 /** How much of each hero's patch is ever above the sea of clouds (see the hero in VERT). */
 // (The Old Run's hills, Gullhaven's coast and Gablefall's vale have no hero: its patch closes to a point and draws nothing.)
-const HERO_REACH: Record<HeroPeak, number> = { summit: 0.86, fang: 0.6, volcano: 0.72, cone: 0.56, hills: 0, coast: 0, vale: 0 };
+const HERO_REACH: Record<HeroPeak, number> = { summit: 0.86, horns: 0.72, fang: 0.6, volcano: 0.72, cone: 0.56, hills: 0, coast: 0, vale: 0 };
 /** How far Frostfang's needle curves over at its tip (metres), away from the sun's side. */
 const FANG_LEAN = 360;
 /** How each mountain's ranges stand round its hero: crest height, how sharply the peaks rise out of
@@ -56,6 +57,8 @@ const FANG_LEAN = 360;
  *  every mood. */
 const RANGE: Record<HeroPeak, [number, number, number, number]> = {
   summit: [1.1, 1.3, 1, 0.4],
+  // (Lanternfall: dark, close-set pillars well under its two horns, never Pinecrest's broad saw.)
+  horns: [0.72, 1.9, 0.6, 0.52],
   fang: [1.5, 2.1, 0.55, 0.5],
   volcano: [0.62, 0.9, 1.25, 0.34],
   cone: [0.5, 0.85, 1.5, 0.22],
@@ -555,6 +558,20 @@ const VERT = /* glsl */ `
         float g = abs(snoise(off * 7.5 + vec2(0.0, v * 2.5)));
         // (They thin out low down, where the grid's wide rows would turn them into long pale slabs.)
         f -= 0.045 * smoothstep(0.08, 0.3, v) * (1.0 - smoothstep(0.34, 0.62, v)) * (1.0 - v) * (1.0 - g);
+      } else if (uPeak > 3.5) {
+        // Lanternfall: two horns, the taller away from the moon, curving toward each other over a deep gate of sky,
+        // on a stepped foot. A gate over the mountain of gates.
+        R = 2900.0;
+        top = 1900.0;
+        p = C + off * v * R;
+        float foot = 0.34 * pow(1.0 - v, 1.35);
+        foot += 0.03 * (floor(foot * 14.0) / 14.0 - foot) * 14.0 * smoothstep(0.1, 0.3, v);
+        float h1 = max(1.0 - length((off * v - right * 0.15) * mat2(1.0, 0.0, 0.0, 1.0)) / 0.17, 0.0);
+        float h2 = max(1.0 - length(off * v + right * 0.13 - hd * 0.02) / 0.15, 0.0);
+        f = foot + max(0.66 * pow(h1, 1.25), 0.5 * pow(h2, 1.2));
+        f += (ridged((p - C) / 210.0 + uSeed) - 0.5) * (0.04 + 0.12 * sqrt(max(h1, h2)));
+        p -= right * 230.0 * h1 * h1;
+        p += right * 190.0 * h2 * h2;
       } else {
         // Sakura Ridge: a symmetrical cone, steepening toward a small flat-topped crater.
         R = 4300.0;
@@ -664,6 +681,9 @@ const FRAG = /* glsl */ `
           float run = (1.0 - smoothstep(0.015, 0.05, rill)) * smoothstep(0.05, 0.09, hv) * (1.0 - smoothstep(0.26, 0.5, hv + n1 * 0.08));
           crater = max(crater, run * uFlow * 0.85);
         }
+      } else if (uPeak > 3.5) {
+        // The horns: bare dark rock, the snow only on their ledges, their tips and the steps of the foot.
+        snow = smoothstep(0.46, 0.54, slope + n2 * 0.1) * smoothstep(0.7, 0.55, hv + n1 * 0.08);
       } else {
         // The cone: a clean snow cap whose lower edge runs down the gullies in long streaks.
         float streak = snoise(ring * 11.0 + 0.5) * 0.05 + snoise(ring * 30.0 + 1.5) * 0.025;
@@ -1078,7 +1098,7 @@ export class Massif {
   }
 
   /** The hero summit's height (metres from the lens's level), where its banner leaves the ridge. */
-  private static readonly SUMMIT_Y: Record<HeroPeak, number> = { summit: 1500, fang: 2100, volcano: VOLCANO_TOP - 20, cone: 1300, hills: 400, coast: 400, vale: 250 };
+  private static readonly SUMMIT_Y: Record<HeroPeak, number> = { summit: 1500, horns: 1840, fang: 2100, volcano: VOLCANO_TOP - 20, cone: 1300, hills: 400, coast: 400, vale: 250 };
 
   private placePlume(): void {
     const show = this.tier !== 'low' && this.banner > 0.01;

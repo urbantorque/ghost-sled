@@ -3,7 +3,7 @@ import { MOODS, Mood } from '../sim/chaos';
 import { courseFor } from '../sim/course';
 import { planMoments } from '../sim/moments';
 import { MOUNTAINS } from '../sim/mountains';
-import { CHARM_IDS } from './almanac';
+import { STARTER_CHARMS } from './almanac';
 import { riderTimeOn } from './twelve';
 import type { AlbumSave } from './spinesave';
 import { ALBUM_RUNS } from './spinesave';
@@ -78,7 +78,7 @@ export function albumCatalogue(): readonly Sticker[] {
   }
   for (const k of TRICK_KEYS) out.push({ id: `t:${k}`, mountain: '', group: 'trick', name: trickName(k), hint: tb('books.hint.trick') });
   for (const r of ROSTER) out.push({ id: `w:${r.key}`, mountain: '', group: 'duel', name: r.name, hint: tb('books.hint.duel', { name: r.name }) });
-  for (const k of Object.keys(CHARM_IDS)) out.push({ id: `c:${k}`, mountain: '', group: 'charm', name: charmName(k), hint: tb('books.hint.charm') });
+  for (const k of STARTER_CHARMS) out.push({ id: `c:${k}`, mountain: '', group: 'charm', name: charmName(k), hint: tb('books.hint.charm') });
   for (const k of SYNERGY_KEYS) out.push({ id: `s:${k}`, mountain: '', group: 'synergy', name: synergyWords(k).name, hint: tb('books.hint.synergy') });
   for (let n = 1; n <= NIGHT_DEPTHS; n++) out.push({ id: `n:${n}`, mountain: '', group: 'night', name: tb('books.sticker.night', { n }), hint: tb('books.hint.night') });
   return (catalogue = out);

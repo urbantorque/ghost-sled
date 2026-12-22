@@ -10,7 +10,6 @@ import { hashFloat } from '../src/sim/prng';
 import { medalsFor, medalThresholds } from '../src/game/settle';
 import { finishZOfKey, poolTime } from '../src/game/field';
 import { predictedTime } from '../src/game/standing';
-import { poolFor } from '../src/game/pools';
 import { MOUNTAINS } from '../src/sim/mountains';
 
 // Round 12 (r1, brief item 8, DECISIONS 454 and 460): a new best time pays for the seconds it takes off inside its
@@ -150,6 +149,8 @@ describe('a course’s medals read a rider who did not finish at their pace to t
   });
 
   it("F3's pools (p1, made on the window): every rider finishes, so the fix moves none; each key's window as the grid priced it", () => {
+    // (22 December 2026, DECISIONS 504: those pools are the fixtures now.)
+    const poolFor = (id: string): PoolGhostData[] => withSlowRiders((JSON.parse(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'pools-r12', `${id}.json`), 'utf8')) as { ghosts: PoolGhostData[] }).ghosts, id);
     const bound: Record<string, number> = {};
     for (const m of MOUNTAINS) {
       const z = finishZOfKey(m.id);

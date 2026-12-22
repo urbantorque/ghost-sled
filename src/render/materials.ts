@@ -309,6 +309,9 @@ function applyRock(p: Palette): void {
   lake.uLakeTrees.value.copy(p.tallDark).lerp(p.tall, 0.35).multiplyScalar(0.8);
 }
 
+/** How far the snow's shade leans to its own dark on every mountain (core ride, DECISIONS 504). */
+const SHADE_DEEP = 0.2;
+
 export function applyPalette(full: Palette): void {
   // (Low draws the poster: the grade and the film curve baked into these colours. palette.ts.)
   const p = tierLook(full);
@@ -324,7 +327,8 @@ export function applyPalette(full: Palette): void {
   cloudShadowK = p.clouds.shadow;
   shared.uCloudShadow.value = cloudShadowsOn ? cloudShadowK : 0;
   shared.uSnowLit.value.copy(p.snowLit);
-  shared.uSnowShade.value.copy(p.snowShade);
+  // (Core ride, DECISIONS 504: a step deeper into the shade's own dark, so a bank, a wall and a crest hold their shape.)
+  shared.uSnowShade.value.copy(p.snowShade).lerp(p.snowDeep, SHADE_DEEP * p.shadowK);
   shared.uSnowDeep.value.copy(p.snowDeep);
   shared.uSparkle.value = p.sparkle;
   shared.uIceMood.value = p.ice;

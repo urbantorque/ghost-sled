@@ -17,6 +17,7 @@ import { reduced as reducedMotion } from '../ui/motion';
 import { figures } from '../ui/figures';
 import { drawFigures } from './hudfigs';
 import { fx } from './fxhub';
+import { pushLocalLight } from './lights';
 import { emptyTrickPose, trickPose, type TrickIn } from './trickpose';
 import { riderSaid } from '../ui/deck/names';
 import { GIFT_DX, GIFT_MAX } from '../sim/rivals';
@@ -333,6 +334,16 @@ const STOMP_HOLD = 0.55;
 /** Round 8: a ghost's trick pose, worked out in place each frame (trickpose.ts). */
 const ghostTrickPose = emptyTrickPose();
 const ghostTrickIn: TrickIn = { move: 0, grab: 0, tier: 0, tweak: 0, spin: 0, flip: 0, danger: 0, time: 0, calm: false };
+/** Core ride (DECISIONS 504): the light a ghost casts on the snow round it. How many of them cast one (the nearest; one
+ *  on Low, where a light is a painted pool), its reach (m), and its strength before the palette's own scale, which is
+ *  divided out so a ghost lights the noon snow as it does the night's, only fainter. */
+const LIGHTS = 3;
+const LIGHT_R = 6.5;
+const LIGHT_DAY = 0.34;
+const LIGHT_NIGHT = 0.9;
+/** A pass's flash: how far its light reaches and how many times over it burns, falling away in half a second. */
+const FLASH_R = 13;
+const FLASH_K = 3.2;
 /** Round 8: how long a passed ghost's start lasts (s), and its motes' carrier. */
 const REACT_S = 0.9;
 const reactCar = new Vector3();
@@ -1099,6 +1110,33 @@ export class GhostVisuals {
    *  palette is applied: on dark snow (Lantern Night, Haunted Hollow) and under a dark dusk sky (Comet
    *  Night) the ghosts glow brighter too, with longer, hotter wisps, so the one you are chasing stays
    *  a light in the frame instead of fading into the night with the ridges. */
+  /** Core ride: the nearest ghosts light the snow they ride on (lights.ts), and one you have just passed bursts with it. */
+  private castLight(player: Vector3): void {
+    if (this.reel) return;
+    const most = fx.tier === 0 ? 1 : LIGHTS;
+    const night = this.mood;
+    const k = (LIGHT_DAY + (LIGHT_NIGHT - LIGHT_DAY) * night) / Math.max(0.2, shared.uLampK.value);
+    // (The nearest to the rider first, by a pass over the field for each light: nothing is made a frame.)
+    let from = -1;
+    for (let n = 0; n < most; n++) {
+      let best: Item | null = null;
+      let bd = Infinity;
+      for (const it of this.items) {
+        if (it.shown < 0.08 && it.reactT < 0) continue;
+        const d = it.sledP.distanceToSquared(player);
+        if (d > from && d < bd) {
+          bd = d;
+          best = it;
+        }
+      }
+      if (!best || bd > 90 * 90) return;
+      from = bd;
+      const flash = best.reactT >= 0 && !this.feel.reduced ? Math.exp(-best.reactT * 5) : 0;
+      const p = best.sledP;
+      pushLocalLight(p.x, p.y + 0.7, p.z, best.col.r, best.col.g, best.col.b, LIGHT_R + (FLASH_R - LIGHT_R) * flash, k * (Math.max(best.shown, flash) + FLASH_K * flash));
+    }
+  }
+
   setGlow(g: number): void {
     this.glow = g;
     const lum = (c: Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
@@ -1992,6 +2030,7 @@ export class GhostVisuals {
       if (graves) this.project(g.tag, tmpP.set(g.x, g.y, -g.z), camera, w, h, GRAVE_RANGE);
     }
     this.dimOverlaps(dt, riderDepth);
+    this.castLight(player);
     this.trails?.flush();
     // The wisps, shadows, halos and glass sleds are sent only when one of them changed, and drawn only while a ghost
     // on screen has them (round 8, the lowperf lane: with the field off screen they were four draws and six

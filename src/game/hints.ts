@@ -150,10 +150,13 @@ export const TIP_RETIRE_RUNS = 3;
  *  BACK_REST_S. */
 export const OFF_RUN_S = 1;
 export const BACK_REST_S = 4;
-export const TIPS: readonly HintKind[] = ['dash', 'charm', 'draft', 'line', 'lineMissed', 'gift', 'combo', 'lights'];
+export const TIPS: readonly HintKind[] = ['dash', 'charm', 'wall', 'draft', 'line', 'lineMissed', 'gift', 'combo', 'lights'];
 /** The gate's tip shows from this far out (m, about 2 s at speed), and not once it is this close. */
 export const GATE_TIP_M = 60;
 export const GATE_LATE_M = 12;
+/** (22 December 2026, DECISIONS 504) A lit wall's tip: from this far out (m) until this far along it. */
+export const WALL_TIP_M = 85;
+export const WALL_TIP_PAST_M = 25;
 /** Round 12 (q2, the critics' second recheck d6): from this far out (m), a gate whose tip may still show keeps the boost's
  *  tip from starting: up, the boost's would stand into the gate's second, which it took (575 m, no start hold). */
 export const GATE_SOON_M = 2 * GATE_TIP_M;
@@ -171,11 +174,11 @@ export const PIECE_SHOWS = 3;
 export const PIECE_FLIGHT_S = 0.5;
 /** The run (0-based, the save's runs before it) each lesson belongs to. (Round 11: the boost from run 1, at its first
  *  quiet lit cell; the gate and the wake from run 2.) */
-export const LESSON_RUN: Readonly<Partial<Record<HintKind, number>>> = { steer: 0, crouch: 0, pop: 0, dash: 0, stomp: 2, drift: 3, spin: 3, flip: 3, draft: 1, charm: 1, line: 0, lineMissed: 0, gift: 0, combo: 0, lights: 0 };
+export const LESSON_RUN: Readonly<Partial<Record<HintKind, number>>> = { steer: 0, crouch: 0, pop: 0, dash: 0, stomp: 2, drift: 3, spin: 3, flip: 3, draft: 1, charm: 1, wall: 0, line: 0, lineMissed: 0, gift: 0, combo: 0, lights: 0 };
 /** From run 4, one of these a run, in this order. (Round 11: the wake left for run 2's tip.) */
 export const LATE: readonly HintKind[] = ['drift', 'spin', 'flip'];
 /** Times the player must do each to have learned it (the save's lesson counts). */
-const LEARN: Readonly<Partial<Record<HintKind, number>>> = { steer: 1, crouch: 1, pop: 1, dash: 1, stomp: 2, drift: 1, spin: 1, flip: 1, draft: 1, charm: 1, line: 1, lineMissed: 1, gift: 1, combo: 1, lights: 1 };
+const LEARN: Readonly<Partial<Record<HintKind, number>>> = { steer: 1, crouch: 1, pop: 1, dash: 1, stomp: 2, drift: 1, spin: 1, flip: 1, draft: 1, charm: 1, wall: 2, line: 1, lineMissed: 1, gift: 1, combo: 1, lights: 1 };
 
 /** The lifetime lesson counts (save.hints). */
 export type HintCounts = Partial<Record<HintKind, number>>;
@@ -237,6 +240,8 @@ export interface HintFrame {
   busy?: boolean;
   /** Round 11: metres to the next charm gate not yet ridden (Infinity with none). */
   gateIn?: number;
+  /** Metres to the next lit wall (core.ts), or along it (under 0); Infinity with none. */
+  wallIn?: number;
   /** Round 11 (first2): the run's start is held for its first gate (app.ts liftStart): the gate's is the only tip. */
   gateFirst?: boolean;
   /** Round 11: a combo worth keeping is running (three moves or more): its tip, "Keep jumping for combos". */
@@ -452,6 +457,12 @@ export class HintCoach {
     if (!want && open('charm') && gateLeft && (up('charm') || quiet('charm'))) want = 'charm';
     // (A gate whose tip may still show, coming up: GATE_SOON_M.)
     const gateSoon = open('charm') && !up('charm') && shows('charm') < TIP_SHOWS && gateIn <= GATE_SOON_M && gateIn > GATE_LATE_M;
+
+    // The wall (22 December 2026): the signature move, as a lit wall comes up, from run 1 once its lessons are done. Up, it
+    // stands until the wall is ridden (the app counts it) or behind.
+    const wallIn = f.wallIn ?? Infinity;
+    const wallNow = wallIn <= WALL_TIP_M && wallIn > -WALL_TIP_PAST_M;
+    if (!want && open('wall') && firstDone && wallNow && (up('wall') || (shows('wall') < LIP_SHOWS && wallIn > 20 && quiet('wall')))) want = 'wall';
 
     // The boost (round 11: from run 1): a lantern lit, run 1's lessons done, a quiet moment on the snow.
     if (f.dashed && !known('dash')) learned.push('dash');

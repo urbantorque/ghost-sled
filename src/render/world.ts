@@ -49,9 +49,10 @@ import { Rails } from './rails';
 import { Rider, type RiderPose } from './rider';
 import { grabDanger } from './trickpose';
 import type { CharmGates } from './charmgates';
-import { FAMILY_HEX } from './charmglyphs';
+import { Powers } from './powers';
+import { archFamily, FAMILY_HEX } from './charmglyphs';
 import { setLetteringMirror } from './lettering';
-import { CHARM, PATH_STEP, charmFamily } from '../sim/charms';
+import { CHARM, PATH_STEP } from '../sim/charms';
 import { draftsOn } from '../sim/rivals';
 import { wispUp } from '../game/charmsignals';
 import { Sky } from './sky';
@@ -389,6 +390,8 @@ export class World {
    *  idle time after the first frame. (Round 10, the load3 lane: run-only, so one of the run's pieces, runpieces.ts;
    *  null until they are in, mountPieces.) */
   charmGates: CharmGates | null = null;
+  /** The core ride's power-ups (powers.ts), made at its first run. */
+  private powers: Powers | null = null;
   /** Round 11 (teach1): the charm arches' tags (archtags.ts). */
   private readonly archTags = new ArchTags();
   readonly sky: Sky;
@@ -525,7 +528,7 @@ export class World {
   private readonly releasePrograms: () => void;
 
   /** Round 11 (the smooth1 lane): `liteSnow` draws a first visit's snow lite until the full one is in (liteSnow). */
-  constructor(container: HTMLElement, seed: number, quality: QualitySettings, opts: { liteSnow?: boolean; starter?: boolean } = {}) {
+  constructor(container: HTMLElement, seed: number, quality: QualitySettings, opts: { liteSnow?: boolean; starter?: boolean; core?: boolean } = {}) {
     this.quality = quality;
     // Contract C10: the rider writes stencil 1 and ghosts never draw over it, so the canvas (where Low
     // renders the scene directly) carries a stencil buffer; it is cleared with depth every frame
@@ -550,7 +553,7 @@ export class World {
     this.renderer.domElement.style.opacity = '0';
     container.appendChild(this.renderer.domElement);
 
-    this.course = courseFor(seed, opts.starter === true);
+    this.course = courseFor(seed, opts.starter === true, opts.core === true);
     this.palette = getPalette(this.course.biome, Mood.None);
     applyPalette(this.palette);
     this.terrain = new Terrain(this.course, quality.terrain, quality.shadows);
@@ -1325,9 +1328,9 @@ export class World {
     void this.warm();
   }
 
-  /** Another course. `starter`: the short first run's, with its great ramp (course.ts GREAT_RAMP). */
-  setCourse(seed: number, starter = false): void {
-    const c = courseFor(seed, starter);
+  /** Another course. `starter`: the short first run's; `core`: the core ride's (core.ts), its great ramp and wall lines. */
+  setCourse(seed: number, starter = false, core = false): void {
+    const c = courseFor(seed, starter, core);
     if (c === this.course) return;
     // (Round 10, the load3 lane: a mountain's light is a chunk of its own, palette.ts loadLight. The app asks for it
     // before a switch; one that comes first is made once it is in, behind a compile's veil, the old place held till then.)
@@ -1337,7 +1340,7 @@ export class World {
         loadLight(c.biome).then(() => {
           if (this.lightFor !== seed) return;
           this.lightFor = null;
-          this.setCourse(seed, starter);
+          this.setCourse(seed, starter, core);
         }),
       );
       void this.warm();
@@ -1358,6 +1361,7 @@ export class World {
     this.props.setCourse(c, this.palette);
     this.spirit?.setCourse(c);
     this.charmGates?.setCourse(c);
+    this.powers?.setCourse(c);
     this.marquee.setCourse(c);
     // The eruption rises from the cone where the massif stands it (only Ember's erupts; 0 would be "the
     // massif's own default bearing", which the eruption cannot know, so it keeps its own then).
@@ -2063,6 +2067,7 @@ export class World {
       this.onEvent(e, s);
       this.spirit?.onEvent(e, s);
       if (v.sim && v.sim.charms.length > 0) this.charmEvent(e, s, v.sim);
+      if (e.type === 'wall' && (e.phase === 'drop' || e.phase === 'launch')) this.powers?.paid(s.x, s.y, s.z, e.store, e.phase === 'launch', this.quality.detail === 'low');
     }
     if (v.mode === 'run' && v.sim && v.sim.charms.length > 0 && !this.rider.crashing) this.charmSignals(v, dt);
     // (Round 10, the load3 lane: the frame's reduced motion reaches the effects' hub before the pieces are in too.)
@@ -2072,6 +2077,8 @@ export class World {
     // Round 8: the charm gates and a showdown's marker; Lamplit Path's sparks for the rider who holds it.
     const runSim = v.mode === 'run' ? v.sim : null;
     this.charmGates?.update(dt, runSim ? runSim.charmGates : null, s.z, feel.reduced || reduced());
+    if (runSim?.c && !this.powers) this.powers = new Powers(this.scene, this.course, this.particles);
+    this.powers?.update(dt, runSim, s, v.ghostPoses, feel.reduced || reduced(), this.quality.detail === 'low');
     this.props.pathFrom = runSim ? pathFromOf(runSim) : -1;
     // Round 7, the momentsworld lane: the set pieces' stages take the tier, reduced motion and the effects.
     this.marquee.stage(this.quality.detail === 'low' ? 0 : this.quality.detail === 'medium' ? 1 : this.quality.detail === 'high' ? 2 : 3, feel.reduced || reduced(), this.spirit?.fireworks ?? null, this.spirit?.breaks ?? null);
@@ -2938,7 +2945,7 @@ export class World {
   private charmFx(b: BeatOf<'charmGate'>, v: FrameView): void {
     const g = v.sim?.charmGates[b.gate];
     if (!g || b.lane < 0) return;
-    const col = FAMILY_C[charmFamily(b.id)];
+    const col = FAMILY_C[archFamily(g.offers, b.lane)];
     const low = this.quality.detail === 'low';
     // (A run waits for the run's pieces, loadRunWorlds.)
     const top = this.charmGates!.crown(g, b.lane, this.fxA);
@@ -3233,7 +3240,7 @@ export class World {
     // out beside the hero and falls back past it (thrown where the ghost was, it filled the lens).
     const z = Math.max(pose.z, v.snap.z + 0.9);
     const at = this.fxA.set(pose.x, this.course.ground(pose.x, z) + 0.6, -z);
-    this.particles.shatter(at, GHOST_C[b.ghost.kind] ?? GHOST_C.pool, vel, this.quality.detail === 'low' ? 10 : 28);
+    this.particles.shatter(at, GHOST_C[b.ghost.kind] ?? GHOST_C.pool, vel, this.quality.detail === 'low' ? 14 : 46);
   }
 
   /** Your best and an unbeaten friend's distance, as bands the snow shader paints across the corridor
@@ -3355,7 +3362,7 @@ export class World {
         break;
       case 'smash':
         this.particles.burst(new Vector3(e.x, e.y + 0.6, -e.z), 1.6, 45);
-        this.props.markDirty();
+        this.props.smashed(e.z);
         break;
       case 'light':
         // The light goes into the lantern: a soft flare of marigold motes that rides along with the sled

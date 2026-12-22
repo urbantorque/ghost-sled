@@ -1,3 +1,4 @@
+import { POWER } from '../sim/core';
 import { ChaosRoll } from '../sim/chaos';
 import { InputRecorder, LogEvent, packInput } from '../sim/input';
 import { RunRecord, applyLogEvent } from '../sim/replay';
@@ -139,7 +140,7 @@ export interface InputSource {
   sample(): { steer: number; action: boolean; draft?: boolean; spirit?: boolean };
 }
 
-export type DraftProbe = (tick: number, x: number, y: number, z: number) => boolean;
+export type DraftProbe = (tick: number, x: number, y: number, z: number, hook?: boolean) => boolean;
 
 /** Round 8: the field's rules for showdowns and the spirit steal (rivals.ts), asked once a tick with the rider as it
  *  now is; what it decides that gives something goes into the log as a token. */
@@ -148,7 +149,7 @@ export type RivalProbe = (tick: number, me: RiderPoint) => readonly RivalEvent[]
 /** What the save decides for a run's SimConfig beyond the mountain, the roll and the sled (round 8). (Round 11: the new
  *  rules, mech.ts, which the record carries in its bits 28 and 29. Round 12: the dev feel build's candidates, feel.ts,
  *  which no encoded record carries.) */
-export type RunExtra = Pick<SimConfig, 'charmPool' | 'charmGates' | 'carry' | 'firstRun' | 'mech' | 'feel' | 'window' | 'endStage' | 'starter'>;
+export type RunExtra = Pick<SimConfig, 'charmPool' | 'charmGates' | 'carry' | 'firstRun' | 'mech' | 'feel' | 'window' | 'core' | 'endStage' | 'starter'>;
 
 export class Run {
   readonly sim: Sim;
@@ -206,7 +207,7 @@ export class Run {
     if (this.sim.s.crashed) return false;
     const s = this.sim.s;
     const inp = this.input.sample();
-    const draft = inp.draft ?? (this.draftProbe ? this.draftProbe(this.sim.tick, s.x, s.y, s.z) : false);
+    const draft = inp.draft ?? (this.draftProbe ? this.draftProbe(this.sim.tick, s.x, s.y, s.z, this.sim.power(POWER.hook)) : false);
     const byte = packInput(inp.steer, inp.action, draft, inp.spirit === true);
     this.recorder.push(byte);
     copySnap(s, this.prev);

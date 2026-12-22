@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, CanvasTexture, Color, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, DoubleSide, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, NoColorSpace, Quaternion, ShaderMaterial, Sphere, Vector3, type Camera, type Scene, type Texture, type WebGLRenderer } from 'three';
-import { type CharmGate, LANE_W, charmFamily, laneX } from '../sim/charms';
+import { type CharmGate, LANE_W, laneX } from '../sim/charms';
 import type { Course } from '../sim/course';
-import { FAMILY_HEX, FAMILY_INDEX, STYLE_DEEP_HEX, GLYPH_COLS, GLYPH_ROWS, drawGlyphAtlas } from './charmglyphs';
+import { archFamily, FAMILY_HEX, FAMILY_INDEX, STYLE_DEEP_HEX, GLYPH_COLS, GLYPH_ROWS, drawGlyphAtlas } from './charmglyphs';
 import { shared } from './materials';
 
 // The charm gates (round 8, G2): at each gate the sim places, three arches stand side by side across the course, one
@@ -770,7 +770,7 @@ export class CharmGates {
           crown = Math.max(crown, archHi(y));
           at(x, y, -g.z);
           this.m.compose(this.v.set(x, y, -g.z), this.q, this.one).toArray(ms, n * 16);
-          inst[n * 4] = FAMILY_INDEX[charmFamily(id)];
+          inst[n * 4] = FAMILY_INDEX[archFamily(g.offers, lane)];
           inst[n * 4 + 1] = id;
           inst[n * 4 + 2] = a.next;
           inst[n * 4 + 3] = ((g.index * 0.618 + lane * 0.29) % 1 + 1) % 1;
@@ -839,7 +839,7 @@ export class CharmGates {
   crown(g: CharmGate, lane: number, out: Vector3): Vector3 {
     const c = this.course;
     const x = laneX(g.x, lane);
-    const fam = FAMILY_INDEX[charmFamily(g.offers[lane] ?? 0)];
+    const fam = FAMILY_INDEX[archFamily(g.offers, lane)];
     return out.set(x, (c ? c.ground(x, g.z) : 0) + ARCH_TOP[fam] - 0.3, -g.z);
   }
 

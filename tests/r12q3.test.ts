@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { charmTakeLine } from '../src/game/charmcopy';
+import { charmGist } from '../src/game/charmcopy';
 import { hushes, RANK, Voice, type Ask } from '../src/game/voice';
 import { ROW_HUSH_CHIP, tagHits } from '../src/render/archtags';
 import { tr as th } from '../src/ui/deck/hud';
@@ -80,9 +80,8 @@ describe("the gate's row where it meets the chip (item 5)", () => {
 
 describe('the words (items 2, 4 and 7)', () => {
   it("Slipstream Lantern's tag says what to do and what it gives, in four words or fewer", () => {
-    const line = charmTakeLine(CHARM.slip);
-    expect(line).toBe('Slipstream Lantern charm: lantern fills behind ghosts');
-    const gist = line.split(': ')[1];
+    const gist = charmGist(CHARM.slip);
+    expect(gist).toBe('lantern fills behind ghosts');
     expect(gist.split(' ').length).toBeLessThanOrEqual(4);
   });
 

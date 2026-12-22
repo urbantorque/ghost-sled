@@ -2,6 +2,7 @@ import { TAU, clamp, dcos, dsin, lerp, smoothstep } from './dmath';
 import { BiomeId, CourseBiome, MountainParams, courseBiomeForSeed, isNamedSeed, lookOf, paramsForSeed } from './mountains';
 import { fbm1, noise1, noise2 } from './noise';
 import { Rng, hash32 } from './prng';
+import { WALL_LINE_TOP } from './core';
 import { momentPlays, setPieceKinds } from './moments';
 import { GATE_PAST_LINE, START_GATE_Z } from './charms';
 import { ALL_EVENTS } from './chaos';
@@ -71,6 +72,20 @@ export interface Ramp {
  *  metres long, `h` high at the lip, and nothing in the way from `before` metres above it to `clear` past the lip. The
  *  rest of the course is the plain one's, metre for metre. */
 export const GREAT_RAMP = { len: 14, h: 3.4, before: 40, clear: 215, bank: 11 } as const;
+/** The core ride's wall lines: how many lights, how far apart, and how often one stands. */
+const WALL_LINE_N = 8;
+const WALL_LINE_STEP = 6.5;
+const WALL_LINE_EVERY = 300;
+
+/** The core ride's surprises (DECISIONS 504), on the five main mountains: long rolls of the ground that hide what is
+ *  over them until you crest them, and bends that ask for a carve. A roll is ROLL_H high over ROLL_WAVE metres, laid in
+ *  the plain sections alone (never where a flight lands, a gate or a set piece stands), and its curve stays under
+ *  CREST_LIMIT, so it lightens a sled at speed and never throws a slow one. A bend's length is BEND of what it was. */
+const ROLL_H = 3.4;
+const ROLL_WAVE = 175;
+const ROLL_KINDS: ReadonlySet<SectionKind> = new Set<SectionKind>(['cruise', 'chute', 'switchbacks', 'split', 'gully', 'bowl']);
+const ROLL_FROM = 560;
+const BEND: Partial<Record<SectionKind, number>> = { switchbacks: 0.84, cruise: 0.86, chute: 0.84, gully: 0.86, bowl: 0.9 };
 
 export interface Drop {
   z: number;
@@ -1079,8 +1094,12 @@ export class Course {
   /** The short first run's course: the plain one with the great ramp on it (GREAT_RAMP). */
   readonly starter: boolean;
 
-  constructor(seed: number, starter = false) {
+  /** The core ride's course (core.ts): a great ramp on each of the five, and more light up its walls. */
+  readonly core: boolean;
+
+  constructor(seed: number, starter = false, core = false) {
     this.seed = seed >>> 0;
+    this.core = core;
     this.starter = starter;
     this.params = paramsForSeed(this.seed);
     this.layout = LAYOUTS[this.params.biome];
@@ -1186,10 +1205,23 @@ export class Course {
 
   /** The great ramp, or null on every course but a short first run's. */
   get greatRamp(): Ramp | null {
-    if (!this.starter) return null;
-    const k = this.kicks[0];
-    return this.zones(Math.floor(k.z / CHUNK_LEN)).ramps.find((r) => r.online) ?? null;
+    const k = this.greatKick;
+    if (!k) return null;
+    return this.zones(Math.floor(k.z / CHUNK_LEN)).ramps.find((r) => r.online && r.h === GREAT_RAMP.h) ?? null;
   }
+
+  /** The kicker the great ramp stands in for, the line's first, on a short first run and on every run of the five with
+   *  the core ride: the open bowl every one of them starts down. Null on a new mountain, whose own ground does the
+   *  throwing. (The core ride: a rail standing on its run-in or under its flight is taken away.) */
+  private get greatKick(): Kick | null {
+    if (this.great !== undefined) return this.great;
+    const k = this.starter || (this.core && this.kit === null) ? (this.kicks[0] ?? null) : null;
+    this.great = k;
+    if (k && this.core) this.plan.rails = this.plan.rails.filter((r) => r.z1 < k.z - GREAT_RAMP.before || r.z0 > k.z + GREAT_RAMP.clear);
+    return k;
+  }
+
+  private great: Kick | null | undefined = undefined;
 
   private get kicks(): readonly Kick[] {
     this.section(0);
@@ -1527,6 +1559,7 @@ export class Course {
     const shape = gate ? { ...SHAPES[kind], obstacles: 0, kickers: 0, moguls: 0, drops: 0, wander: 0.25, span: 0.25 } : { ...SHAPES[kind] };
     const grade = GRADE[kind];
     if (grade) shape.slope = rng.range(grade[0], grade[1]) / this.params.slope;
+    if (this.core && !this.kit && !gate && prev) shape.wave *= BEND[kind] ?? 1;
     const width = WIDTH[kind];
     if (width) shape.width = rng.range(width[0], width[1]);
     const z0 = prev ? prev.z1 : 0;
@@ -2050,6 +2083,10 @@ export class Course {
     const roll = sh.roller > 0 ? sh.roller * dsin((TAU * z) / ROLLER_WAVE) : 0;
     const hum = sh.relief > 0 ? 10 * sh.relief * noise1(this.sY, z / 260) * smoothstep(0, 300, z) : 0;
     let y = -this.params.slope * drop - sec.fall0 + hum + roll;
+    if (this.core && !this.kit && !sec.gate && ROLL_KINDS.has(sec.kind) && z > ROLL_FROM) {
+      const ease = Math.min(70, (sec.z1 - sec.z0) / 3);
+      y += ROLL_H * smoothstep(sec.z0, sec.z0 + ease, z) * (1 - smoothstep(sec.z1 - ease, sec.z1, z)) * dsin((TAU * z) / ROLL_WAVE);
+    }
     for (const l of sec.ledges) y -= ledgeSink(l, z);
     return y;
   }
@@ -2228,6 +2265,7 @@ export class Course {
     const mogulMul = sh.moguls;
     const dropMul = sh.drops;
     const zn: Zones = { ramps: [], drops: [], moguls: [], ice: [], vents: [], rails: [], keepOut: [] };
+    const great = this.greatKick?.z ?? NaN;
     const plan = this.plan;
 
     // A ledge is cut into baseY: the depth-free drop only asks the terrain for its fine rows.
@@ -2251,7 +2289,7 @@ export class Course {
     for (const k of plan.kicks) {
       if (k.z >= z0 && k.z < z1) {
         const len = rng.range(8.5, 10);
-        if (this.starter && k === plan.kicks[0]) {
+        if (k === this.greatKick) {
           const z = k.z + len - GREAT_RAMP.len;
           const mid = k.z + len * 0.5;
           zn.ramps.push({ x: this.centerX(mid), z, len: GREAT_RAMP.len, w: 2 * (this.halfWidth(mid) + GREAT_RAMP.bank), h: GREAT_RAMP.h, online: true });
@@ -2278,8 +2316,17 @@ export class Course {
       }
     }
     // (The great ramp: nothing stands across the corridor on its run-in or under its flight.)
-    const great = this.starter ? plan.kicks[0].z : NaN;
     if (z1 > great - GREAT_RAMP.before && z0 < great + GREAT_RAMP.clear) zn.keepOut.push({ z0: Math.max(z0, great - GREAT_RAMP.before), z1: Math.min(z1, great + GREAT_RAMP.clear), x0: -1e9, x1: 1e9 });
+    // (The core ride: nor between the line and a lit wall, on the way up to it and back down off it.)
+    for (const w of this.wallRuns) {
+      const lo = Math.max(z0, w.z0 - 60);
+      const hi = Math.min(z1, w.z0 + WALL_LINE_N * WALL_LINE_STEP + 40);
+      if (lo >= hi) continue;
+      const mid = (lo + hi) / 2;
+      const edge = this.centerX(mid) + w.side * (this.halfWidth(mid) + 9);
+      const line = this.safeX(mid) - w.side * 2;
+      zn.keepOut.push({ z0: lo, z1: hi, x0: Math.min(line, edge), x1: Math.max(line, edge) });
+    }
     // The terrain lights ice row by row near a patch, so the sheet and the strip carry one a chunk.
     for (const q of [z0, z0 + CHUNK_LEN / 2, z1]) {
       if (this.shapeAt(q).ice > 0) {
@@ -2754,6 +2801,37 @@ export class Course {
 
   private walls: { z0: number; side: 1 | -1 }[] | null = null;
 
+  /** The core ride's wall lines: light up a bank and back down off it, one about every WALL_LINE_EVERY metres of the
+   *  five wherever the wall is tall enough and nothing else is going on, from side to side down the course. */
+  get wallRuns(): readonly { z0: number; side: 1 | -1 }[] {
+    if (this.runs) return this.runs;
+    const out: { z0: number; side: 1 | -1 }[] = [];
+    if (this.core && this.kit === null) {
+      this.section(0);
+      const great = this.greatKick?.z ?? -1e9;
+      let side: 1 | -1 = hash32(this.seed, 0x3a12) & 1 ? 1 : -1;
+      for (let z = 330; z < this.finishZ - 160; z += 12) {
+        const end = z + WALL_LINE_N * WALL_LINE_STEP;
+        // (The bank is outside the corridor: what stands on the line below does not trouble it. A narrows, a rock field and a
+        // ledge's lip do.)
+        if (this.hits(this.plan.narrow, z - 10, end + 20) || this.hits(this.plan.fields, z - 10, end + 20)) continue;
+        if (this.plan.ledges.some((l) => l.z > z - 60 && l.z < end + 40)) continue;
+        if (z < great + GREAT_RAMP.clear && end > great - GREAT_RAMP.before) continue;
+        if (this.edgeLimit(z) < 5.5 || this.edgeLimit((z + end) / 2) < 5.5 || this.edgeLimit(end) < 5.5) continue;
+        // (Up the outside of a bend where there is one: the wall is already coming to meet the rider.)
+        const bend = this.centerX(z + 60) + this.centerX(z) - 2 * this.centerX(z + 30);
+        if (Math.abs(bend) > 0.25) side = bend > 0 ? -1 : 1;
+        out.push({ z0: z, side });
+        side = side > 0 ? -1 : 1;
+        z += WALL_LINE_EVERY - 12;
+      }
+    }
+    this.runs = out;
+    return out;
+  }
+
+  private runs: { z0: number; side: 1 | -1 }[] | null = null;
+
   /** The lights that charge the lantern. Every one sits on a choice: the run-in's swing teaches steering; the
    *  rest are where only a brave or a skilled line goes (a boosted pop's arc and its sky gate, a leap's apex,
    *  the fork's ice, a rail's top, a wall's berm, a squeeze between two trunks, a line that tempts you wide).
@@ -2878,6 +2956,17 @@ export class Course {
       }
     }
 
+    // (The core ride: up a wall and back down off it, the great light where it drops in.)
+    for (const w of this.wallRuns) {
+      for (let k = 0; k < WALL_LINE_N; k++) {
+        const z = w.z0 + k * WALL_LINE_STEP;
+        if (!inChunk(z)) continue;
+        const e = WALL_LINE_TOP * dsin(((TAU / 2) * (k + 0.5)) / WALL_LINE_N);
+        const x = this.centerX(z) + w.side * (this.halfWidth(z) + e);
+        lights.push({ id: id++, x, z, hover: 0.9, value: k === WALL_LINE_N - 1 ? 3 : 1 });
+      }
+    }
+
     // A line that tempts you off the safe one, past the first 400 m: a first run learns the line first.
     if (chunk.z0 >= 400 && rng.chance(0.55)) {
       const startZ = chunk.z0 + rng.range(4, 30);
@@ -2957,12 +3046,12 @@ export class Course {
 
 /** Shared course cache so worker replays and the live run reuse generated chunks. */
 const courses = new Map<number, Course>();
-export function courseFor(seed: number, starter = false): Course {
+export function courseFor(seed: number, starter = false, core = false): Course {
   // (A short first run's course is another one: its key stands past every seed's 32 bits.)
-  const key = (seed >>> 0) + (starter ? 4294967296 : 0);
+  const key = (seed >>> 0) + (starter ? 4294967296 : 0) + (core ? 8589934592 : 0);
   let c = courses.get(key);
   if (!c) {
-    c = new Course(seed, starter);
+    c = new Course(seed, starter, core);
     courses.set(key, c);
     if (courses.size > 8) {
       const first = courses.keys().next().value;

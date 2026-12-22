@@ -1,7 +1,7 @@
 import type { AlbumModel, AlmanacModel, GarageCard, GarageShelf, GarageShelfId, LanternTownView, MissionView, PaintCard, PauseRestart, SettingsModel, SledCard, UIHandlers } from './contract';
 import type { RideMode } from './almanac';
 import { sledById } from '../sim/sleds';
-import { sledArt, sledTint } from './art';
+import { sledTint } from './art';
 import { btn, captureFocus, h, kbd, Layer, restoreFocus, sr, type Ctx } from './dom';
 import { fmt, percent, progFigures } from './fmt';
 import { icon } from './icons';
@@ -13,7 +13,7 @@ import { hatArt, paintArt, scarfArt, soundArt, trailArt } from './garageart';
 import type { GarageAct, GarageView } from './garageview';
 import type { GarageUI } from './garage';
 import { tp } from './deck/pause';
-import { portraitUrls, sledPortraitSource } from './portraits';
+import { sledPicture } from './sledpic';
 import { sledName } from './deck/names';
 import { tk } from './deck/keys';
 
@@ -784,43 +784,6 @@ export class Menus {
   }
 
   /**
-   * The sled's picture: the portrait of its real mesh when the game renders them (drawn once, then
-   * cached), the vector art until a portrait source exists or when one cannot be drawn. Decorative:
-   * the tile and the preview name the sled in words.
-   */
-  private sledPic(id: number, seated: boolean): HTMLElement {
-    const key = `${id}:${seated ? 1 : 0}`;
-    const known = portraitUrls.get(key);
-    const src = sledPortraitSource();
-    const vector = () => {
-      const s = h('span', 'gs-sled-svg');
-      s.innerHTML = sledArt(id, seated);
-      return s;
-    };
-    if (!known && !src) return vector();
-    const img = h('img', 'gs-sled-img');
-    img.alt = '';
-    img.decoding = 'async';
-    img.draggable = false;
-    if (known) {
-      img.src = known;
-      return img;
-    }
-    // A first draw takes a frame or two (the render, then the PNG encode): the picture fades in.
-    img.classList.add('is-loading');
-    void src!(id, seated)
-      .catch(() => null)
-      .then((url) => {
-        if (url) {
-          portraitUrls.set(key, url);
-          img.addEventListener('load', () => img.classList.remove('is-loading'), { once: true });
-          img.src = url;
-        } else if (img.isConnected) img.replaceWith(vector());
-      });
-    return img;
-  }
-
-  /**
    * A grid tile: picking one shows it in the preview. Every sled stands on the same small stage as
    * the preview (a snow disc and its contact shadow under a cool rim light), so none floats on flat
    * navy. Under the name, the one thing the sled is better at with its number (so the grid compares
@@ -835,7 +798,7 @@ export class Menus {
     b.type = 'button';
     b.dataset.fk = `tile-${c.id}`;
     b.setAttribute('aria-pressed', String(picked));
-    const art = h('span', 'gs-tile-art', this.sledPic(c.id, false));
+    const art = h('span', 'gs-tile-art', sledPicture(c.id, false));
     // Sleds are bought with gifts, so what a locked one needs is its price less the wallet: the tag
     // says it in gifts ("174 to go" beside the gift glyph; "174 more" never said more of what).
     const need = Math.max(1, c.price - wallet);
@@ -881,7 +844,7 @@ export class Menus {
   private sledHero(c: SledCard, wallet: number, fresh: boolean): HTMLElement {
     const sky = h('span', 'gs-shop-sky');
     sky.innerHTML = STAGE_SVG;
-    const stage = h('div', 'gs-shop-stage', sky, this.sledPic(c.id, true));
+    const stage = h('div', 'gs-shop-stage', sky, sledPicture(c.id, true));
     // The art bobs in once per pick; a refresh of the same pick (bought, equipped) stays still.
     if (!fresh && this.heroShown !== c.id) stage.classList.add('is-new');
     this.heroShown = c.id;

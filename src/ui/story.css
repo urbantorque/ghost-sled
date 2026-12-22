@@ -83,15 +83,17 @@
 .gs9-mo-fig {
   color: var(--mo);
   font-size: var(--fs-display);
+  font-family: var(--display);
   font-style: italic;
   font-weight: var(--fw-display);
-  letter-spacing: -0.05em;
+  letter-spacing: -0.015em;
   line-height: 0.95;
   padding-right: 0.08em;
 }
 
 .gs9-mo-of {
   font-size: var(--fs-xl);
+  font-family: var(--display);
   font-style: italic;
   font-weight: var(--fw-display);
 }
@@ -119,6 +121,7 @@
   flex-wrap: wrap;
   gap: 0.2em 0.6em;
   font-size: var(--fs-xl);
+  font-family: var(--display);
   font-style: italic;
   font-weight: var(--fw-display);
   text-transform: uppercase;
@@ -134,7 +137,8 @@
 /* Round 12 (q2, r1's n34): the mountain just ridden, after the time: the word's italic, a step down in size and weight
    and dimmed, its capitals as written, so the headline stays the place, the word and the time. */
 .gs9-mo-where {
-  color: var(--text-dim, rgba(245, 243, 255, 0.86));
+  /* (Full colour: dimmed, it sank into a sunset's pink snow. Its size keeps it under the time.) */
+  color: var(--c-text);
   /* (Round 12, q2, the critics' second recheck t3: on an upright phone and a short screen 0.7em was 11.76 px; nothing
      is under 12 px, tokens.css.) */
   font-size: max(12px, 0.7em);
@@ -246,6 +250,7 @@
 .gs9-got-n {
   align-self: start;
   font-size: var(--fs-2xl);
+  font-family: var(--display);
   font-style: italic;
   font-weight: var(--fw-display);
   line-height: var(--lh-tight);
@@ -344,6 +349,7 @@
 .gs9-go-why {
   text-wrap: balance;
   font-size: max(12px, 0.52em);
+  font-family: var(--font);
   font-style: normal;
   font-weight: var(--fw-label);
   letter-spacing: 0.01em;
@@ -739,6 +745,7 @@
   align-items: baseline;
   gap: var(--sp-2) var(--sp-4);
   font-size: var(--fs-l);
+  font-family: var(--display);
   font-style: italic;
   font-weight: var(--fw-display);
 }

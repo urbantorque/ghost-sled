@@ -1,9 +1,9 @@
 import { Vector3, type PerspectiveCamera } from 'three';
-import { CHARM, CHARMS, type CharmGate, charmFamily, laneX } from '../sim/charms';
+import { CHARM, CHARMS, type CharmGate, laneX } from '../sim/charms';
 import type { Course } from '../sim/course';
 import { coastFrom, coastTable, type CoastTable } from '../sim/moments';
 import { charmWords } from '../ui/deck/names';
-import { drawGlyph, FAMILY_HEX } from './charmglyphs';
+import { archFamily, drawGlyph, FAMILY_HEX } from './charmglyphs';
 import { INK, PAPER, rgb, type LabelBatch, type RGB, type Run } from './labels';
 import { RANK, rowDue, rowReserveOn, voice, type Ask } from '../game/voice';
 import { CHIP_BOX } from '../ui/rects';
@@ -491,7 +491,7 @@ export class ArchTags {
         const key = CHARMS[id]?.key;
         const text = key ? charmWords(key, 'gist') : '';
         if (!text) continue;
-        const fam = charmFamily(id);
+        const fam = archFamily(g.offers, lane);
         const x = laneX(g.x, lane);
         const top = course.ground(x, g.z) + ARCH_TOP_M[fam === 'speed' ? 0 : fam === 'style' ? 1 : 2];
         // Over the medallion: its half size at this distance, as the gate's shader sizes it.

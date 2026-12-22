@@ -13,6 +13,7 @@ import { COLLAPSE_SHARE, S1_SHARE, namedMountain } from './moments';
 import { CHAIN_FLIGHT, KINDLE_COLD, KINDLE_REACH, LEGEND_AHEAD, WAKE_MIN, pathOff, LEGEND_ID0, type LegendPlay, type MomentPlay, RIBBON_CAP, RIBBON_HW, RIBBON_RATE, coastSeconds, fallPace, fallZ, flamePace, gateX, legendFor, machineZ, momentPlays, pathX } from './moments';
 import { type LineOut, type MechConfig, MechState, type MechTune, outOf, outWeight } from './mech';
 import { type FeelConfig, type FeelOn, WINDOW_FEEL, feelOn } from './feel';
+import { BALL, CARVE_LOSS, CORE_FEEL, DRAG_DRIVEN, DRAG_IDLE, DRIVE, HOOK, LINE_EASE, POWER, POWER_DRIVE, RUNNER, SPRING, WALL, WAVE, WINGS, coreOffers, corePool } from './core';
 import { PART_FAMILY, type PartMeasure, partDue } from './partcredit';
 
 // The deterministic run simulation. One call to step() advances exactly one 60 Hz tick.
@@ -227,7 +228,9 @@ export type SimEvent =
   | { type: 'bump'; id: number }
   | { type: 'smash'; id: number; x: number; y: number; z: number }
   | { type: 'drift'; phase: 'start' | 'tier' | 'release' | 'end'; tier: number }
-  | { type: 'boost'; amount: number; source: 'drift' | 'perfect' | 'slingshot' | 'pop' }
+  | { type: 'boost'; amount: number; source: 'drift' | 'perfect' | 'slingshot' | 'pop' | 'wall' }
+  /** The core ride: up on a wall (side: 1 right, -1 left), dropped back in or thrown off it. `store`: 0 to 1. */
+  | { type: 'wall'; phase: 'on' | 'drop' | 'launch' | 'off'; side: -1 | 1; store: number }
   | { type: 'chaos'; phase: 'warn' | 'start' | 'end' | 'success'; event: ChaosEvent }
   | { type: 'revive' }
   /** A charm gate crossed (charms.ts): the lane taken and the charm it gave (-1 for an empty arch). */
@@ -284,6 +287,9 @@ export interface SimConfig {
    *  too, so a run with this set rides round 11's rules beside it (`mech`). Read only where each change acts (Sim.w).
    *  Absent, not one statement of the run changes (tests/five.test.ts, tests/r11open.test.ts, tests/r12window.test.ts). */
   window?: boolean;
+  /** The core ride (core.ts, DECISIONS 504): the record's bit 31, and only beside the window. Every change reads Sim.c.
+   *  Absent, not one statement of the run changes (tests/core.test.ts). */
+  core?: boolean;
   /** A save's short first run (game/shortrun.ts): the run ends at this stage's line (0 the first) and coasts on from it.
    *  Never in a record: a short run is never kept as one, so every saved and shared record rides its whole course, and
    *  only the results' own replay of the run just ridden carries it. Absent, not one statement of the run changes. */
@@ -558,6 +564,8 @@ export class Sim {
   /** A short first run's great ramp, null on every other run, and whether the flight in hand left it. */
   private readonly great: Ramp | null;
   private offGreat = false;
+  /** The core ride's great ramp, on every run of a mountain that has one. */
+  private readonly bigRamp: Ramp | null;
   private prevSpirit = false;
   /** The sky gates not yet passed, in order down the course. */
   private gates: readonly SkyGate[];
@@ -571,8 +579,10 @@ export class Sim {
     this.config = config;
     // (Round 12: the window, read first, since the gates' places below follow it.)
     this.w = config.window === true;
-    this.course = courseFor(config.seed, config.starter === true);
-    this.great = this.course.greatRamp;
+    this.c = config.core === true;
+    this.course = courseFor(config.seed, config.starter === true, this.c);
+    this.great = config.starter === true ? this.course.greatRamp : null;
+    this.bigRamp = this.c ? this.course.greatRamp : null;
     // (Round 9: the Old Run's track. Read once here, so the five's paths test a constant false and nothing else.)
     this.trackOn = this.course.layout.grammar === 'oldrun';
     // (Round 9, Gullhaven: air that lifts a sled over a gully's mouth. Read once here, false on every other course.)
@@ -707,7 +717,7 @@ export class Sim {
       showdowns: 0,
       steals: 0,
     };
-    this.pool = (config.charmPool ?? STARTER_POOL) >>> 0;
+    this.pool = config.core === true ? corePool(config.charmPool ?? 0) : (config.charmPool ?? STARTER_POOL) >>> 0;
     // (How many gates stand: the Almanac opens the second and third. Absent, all three.)
     const gates = config.charmGates === 1 || config.charmGates === 2 ? config.charmGates : 3;
     const zs = this.course.charmGateZs.slice(0, gates);
@@ -731,17 +741,33 @@ export class Sim {
       for (const p of synergiesOf(this.charmMask)) this.synergyMask |= 1 << p.id;
     }
     this.stompTicks = config.firstRun ? FIRST_RUN_STOMP : 9;
-    if (this.charmGates.length) this.charmGates[0].offers = offersFor(config.chaos.seed, 0, this.pool, this.charms);
+    if (this.charmGates.length) this.charmGates[0].offers = (this.c ? coreOffers : offersFor)(config.chaos.seed, 0, this.pool, this.charms);
     // (Round 11: the new rules, on a run whose record says so; their lines laid from a stream of their own.)
     this.mx = config.mech ? new MechState(this.course, config.mech, this.legend, config.mechTune, this.gate0, this.w) : null;
     // (Round 12: the feel lab's candidates, null unless the config names one. A window run rides the switches the owner
     // picked, WINDOW_FEEL, which names none: DECISIONS 493.)
-    this.fe = feelOn(config.feel ?? (this.w ? WINDOW_FEEL : undefined));
+    this.fe = feelOn(config.feel ?? (this.c ? CORE_FEEL : this.w ? WINDOW_FEEL : undefined));
   }
 
   /** Round 12, the sim's window (DECISIONS 454, SimConfig.window): true on a run whose record carries bit 30. Every change
    *  the window makes reads it where it acts, so with it false nothing it holds runs. */
   readonly w: boolean;
+  /** The core ride (core.ts): true on a run whose record carries bit 31. */
+  readonly c: boolean;
+  /** The core ride: how hard the rider is working the sled (0 to 1), and what the wall under it has stored (0 to 1). */
+  drive = 0;
+  wallStore = 0;
+  /** The wall the sled is on: 1 the right, -1 the left, 0 none. */
+  wallSide: -1 | 0 | 1 = 0;
+  private turnDir = 0;
+  private turnTicks = 0;
+  /** The core ride: whether the rider has steered or crouched since the last arch. */
+  private ridden = false;
+  /** The tick the rider last steered or crouched on the core ride, for the ghosts who read you (game/pacer.ts leftAlone).
+   *  Nothing in the sim reads it, so it is in no hash. */
+  private touchTick = 0;
+  /** How rested the walls are, 0 to 1 (core.ts WALL.tires): a wall pays by it. */
+  private wallRest = 1;
   /** Round 12, the feel lab (feel.ts): the handling candidates this Sim rides with, or null (every Sim the game makes
    *  outside the dev server's feel build). Every hook below reads it first, so with it null nothing they hold runs. */
   readonly fe: FeelOn | null;
@@ -804,8 +830,18 @@ export class Sim {
 
   /** Holds a charm (charms.ts CHARM). */
   has(id: number): boolean {
-    return (this.charmMask & (1 << id)) !== 0;
+    // (The core ride: what is held is a power-up, core.ts POWER, and none of the charms' own rules run.)
+    return !this.c && (this.charmMask & (1 << id)) !== 0;
   }
+
+  /** The core ride: is this power-up held (core.ts POWER)? */
+  power(id: number): boolean {
+    return this.c && (this.charmMask & (1 << id)) !== 0;
+  }
+
+  /** The core ride: how grown the snowball is (0 to 1; it smashes at 1), and the wave's ticks left. */
+  ball = 0;
+  wave = 0;
 
   /** Holds a named pair (charms.ts SYNERGIES id). */
   hasPair(id: number): boolean {
@@ -824,6 +860,11 @@ export class Sim {
   /** The stage this run ends on: the course's last, or a short run's (SimConfig.endStage). */
   get endStage(): number {
     return Math.min(this.config.endStage ?? Infinity, this.course.stages.length - 1);
+  }
+
+  /** Ticks since the rider last did anything (0 off the core ride). */
+  get idleTicks(): number {
+    return this.c ? this.tick - this.touchTick : 0;
   }
 
   /** Where this run's finish line stands, metres: the course's, or a short run's stage line. */
@@ -957,6 +998,9 @@ export class Sim {
       if (s.dash === 0) this.events.push({ type: 'dash', phase: 'end', cells: this.cells });
     }
     s.action = action;
+    // (In the air too; and the seconds of a fall are not the rider's to spend.)
+    if (steerTarget !== 0 || action || spirit) this.touchTick = this.tick;
+    else if (s.tumble > 0) this.touchTick++;
     if (pressed) {
       s.lastPressTick = this.tick;
       s.pressStartedGrounded = s.grounded;
@@ -989,6 +1033,7 @@ export class Sim {
     if (!s.crashed && !s.finished && this.tick >= MAX_RUN_TICKS - 1 && race) this.crash('daylight');
     if (!s.finished && race) this.chaos();
     if (!s.finished && race) this.draft(draftOf(input));
+    if (this.c && !s.finished && race) this.powers();
 
     const hold = !s.grounded || s.drifting || s.drafting || s.grinding || s.wallTicks > 0;
     const bankedNow = this.combo.tick(hold);
@@ -1034,24 +1079,31 @@ export class Sim {
     const u = s.z > prevZ ? (g.z - prevZ) / (s.z - prevZ) : 1;
     const x = this.prevX + (s.x - this.prevX) * u;
     g.lane = laneOf(g.x, x);
-    g.pick = g.offers[g.lane];
+    // (The core ride: an arch gives nothing to a sled nobody has steered or crouched on since the last one.)
+    g.pick = this.c && !this.ridden ? -1 : g.offers[g.lane];
+    this.ridden = false;
     if (g.pick >= 0) {
       this.charms.push(g.pick);
       this.charmMask |= 1 << g.pick;
       this.takeCharm(g.pick);
     }
     this.events.push({ type: 'charm', gate: g.index, lane: g.lane, id: g.pick });
-    for (const p of synergiesOf(this.charmMask)) {
+    if (!this.c) for (const p of synergiesOf(this.charmMask)) {
       if (this.synergyMask & (1 << p.id)) continue;
       this.synergyMask |= 1 << p.id;
       this.events.push({ type: 'synergy', id: p.id });
     }
     const next = this.charmGates[this.gateNext];
-    if (next) next.offers = offersFor(this.config.chaos.seed, next.index, this.pool, this.charms);
+    if (next) next.offers = (this.c ? coreOffers : offersFor)(this.config.chaos.seed, next.index, this.pool, this.charms);
   }
 
   /** What a charm changes the moment it is taken (most are read where they act, through `has`). */
   private takeCharm(id: number): void {
+    if (this.c) {
+      if (id === POWER.wave) this.wave = WAVE.ticks;
+      else if (id === POWER.ball) this.ball = 0.5;
+      return;
+    }
     if (id === CHARM.festival) this.combo.stepLinks = 2;
     else if (id === CHARM.memory) this.combo.repeatKeep = 0.5;
     else if (id === CHARM.path) this.pathNext = Math.ceil((this.s.z + 1) / PATH_STEP);
@@ -1449,13 +1501,15 @@ export class Sim {
       if (free > 0) {
         const near = clamp((Math.abs(off) - 0.68) / 0.32, 0, 1) * 0.36;
         const target = line - (off > 0 ? near : -near);
-        s.heading += clamp(target - s.heading, -1, 1) * 1.6 * free * DT;
+        s.heading += clamp(target - s.heading, -1, 1) * 1.6 * (this.c ? LINE_EASE : 1) * free * DT;
       }
     }
     // The banks really are berms: past the edge the wall turns the sled back, harder the higher it goes,
     // and whatever the hands are doing by about 6 m up.
     if (e > 0) {
-      const k = e >= 6 ? 1 : e / 6;
+      let k = e >= 6 ? 1 : e / 6;
+      // (The core ride: a rider steering up a wall climbs it.)
+      if (this.c && e < 5 && s.steer * off > 0.3 * Math.abs(off)) k *= WALL.hold;
       s.heading += (off > 0 ? -1 : 1) * k * (1.5 + s.speed / 18) * DT;
     }
     // (Round 9, the Old Run: the bank turns a carving sled, as a banked track's wall does, its motion with its nose:
@@ -1468,9 +1522,15 @@ export class Sim {
     // Wall rides: up the berm at speed and back down, on purpose.
     if (e > WALL_RIDE_E && s.speed > 15 && !s.drifting) {
       s.wallTicks++;
-      if (s.wallTicks === WALL_RIDE_TICKS) this.style('wallRide', 220);
+      if (this.c) {
+        // (Paid as it is left, by what it stored: dropIn and wallLaunch.)
+      } else if (s.wallTicks === WALL_RIDE_TICKS) this.style('wallRide', 220);
       else if (s.wallTicks > WALL_RIDE_TICKS && (s.wallTicks - WALL_RIDE_TICKS) % 36 === 0) this.style('wallRide', 90);
     } else s.wallTicks = 0;
+
+    if (this.c) this.ride(e, off, action);
+    const wallHeld = this.c && this.wallSide !== 0;
+    if (wallHeld) this.sweep(e);
 
     // Low speed: swing the nose back toward the fall line so the sled can never get stuck.
     if (s.speed < 3) {
@@ -1494,7 +1554,7 @@ export class Sim {
     s.velHeading += slip * k;
     s.slip = wrapAngle(s.heading - s.velHeading);
     const absSlip = Math.abs(s.slip);
-    s.speed -= s.speed * absSlip * (s.drifting ? 0.18 : 0.25) * DT;
+    s.speed -= s.speed * absSlip * (s.drifting ? 0.18 : 0.25) * (this.c ? (this.wallSide !== 0 ? WALL.loss : CARVE_LOSS) : 1) * DT;
 
     // Carving: grooves and style.
     const carveTarget = !s.drifting ? clamp(Math.abs(s.steer) * (s.speed / 20) * (action ? 1.25 : 0.85), 0, 1) : clamp(absSlip, 0, 1);
@@ -1528,6 +1588,7 @@ export class Sim {
     if (surf.ice && this.has(CHARM.frost)) cd *= 0.8;
     // The tuck: the crouch on a straight line is worth about 3 m/s at cruise.
     if (action && Math.abs(s.steer) < 0.3 && !s.drifting) cd *= this.has(CHARM.stride) ? 0.72 : 0.82;
+    if (this.c) cd *= (DRAG_IDLE + (DRAG_DRIVEN - DRAG_IDLE) * this.drive) * (this.wave > 0 ? 1 - (1 - WAVE.drag) * (0.3 + 0.7 * this.hands()) : 1) * (this.wallRest === 0 ? WALL.deep : 1);
     // A dash cuts through the air: most of the drag is gone while it lasts.
     if (s.dash > 0) cd *= DASH_DRAG;
     s.speed -= (cd * s.speed * s.speed + MU * g) * DT;
@@ -1552,7 +1613,7 @@ export class Sim {
     const stick = action ? 1.7 : 1;
     // (Round 9, the Old Run: on a tilted wall a turn moves the follow height by the slope times the sideways change, which
     // is not the ground falling away; what launches there is the ground below the plane the sled is on: A4.)
-    const launch = this.trackOn ? ny < s.y + (vec.x * s.vx + vec.z * s.vz) * DT - g * stick * DT * DT * 1.5 : vyFollow < s.vy - g * stick * DT * 1.5;
+    const launch = wallHeld ? ny < s.y + (vec.x * s.vx + vec.z * s.vz) * DT - g * WALL.grip * DT * DT * 1.5 : this.trackOn ? ny < s.y + (vec.x * s.vx + vec.z * s.vz) * DT - g * stick * DT * DT * 1.5 : vyFollow < s.vy - g * stick * DT * 1.5;
     s.x = nx;
     s.z = nz;
     if (launch) {
@@ -1620,6 +1681,113 @@ export class Sim {
     if (s.grounded) this.tryRail();
   }
 
+  /** The core ride, a tick on the snow: what the rider is doing with the sled, and the wall under it. */
+  private ride(e: number, off: number, action: boolean): void {
+    const s = this.s;
+    const dir = s.steer > 0.45 ? 1 : s.steer < -0.45 ? -1 : 0;
+    if (dir !== 0 && dir !== this.turnDir) {
+      this.turnDir = dir;
+      this.turnTicks = 0;
+    }
+    if (Math.abs(s.steer) > 0.1 || action) this.ridden = true;
+    let gain = 0;
+    if (s.drifting) gain = DRIVE.drift;
+    else if (dir !== 0 && this.turnTicks < DRIVE.carveTicks && s.speed > 8) gain = DRIVE.carve;
+    else if (action && Math.abs(s.steer) < 0.3) gain = this.drive < DRIVE.tuckMost ? DRIVE.tuck : 0;
+    if (dir !== 0) this.turnTicks++;
+    if (e > 0) this.wallRest = Math.max(0, this.wallRest - 1 / WALL.tires);
+    else if (e < -1) this.wallRest = Math.min(1, this.wallRest + 1 / WALL.rests);
+    // (A track's walls are its floor: the Old Run is ridden on its bank, and its glaze is what pays.)
+    const wall = !this.trackOn && !this.levelOn;
+    if (wall && e > WALL.on && s.speed > 10) {
+      const side = off > 0 ? 1 : -1;
+      if (this.wallSide !== side) {
+        this.wallSide = side;
+        this.wallStore = 0;
+        // (Straight back up the wall just left: it has nothing to give yet.)
+        if (this.wallRest < WALL.ready) this.wallRest = 0;
+        this.events.push({ type: 'wall', phase: 'on', side, store: 0 });
+      }
+      if (this.wallRest > 0) this.wallStore = Math.min(1, this.wallStore + ((0.55 + Math.min(e, 4) / 4) * DT * (this.power(POWER.wall) ? RUNNER.fill : 1)) / WALL.full);
+      gain = this.wallRest > 0 ? Math.max(gain, DRIVE.wall) : 0;
+    } else if (this.wallSide !== 0 && e < WALL.off) this.dropIn();
+    this.work((gain > 0 ? gain : -DRIVE.fade) * DT);
+  }
+
+  /** The core ride: a climbing sled is turned along the wall before its top, all its speed kept. */
+  private sweep(e: number): void {
+    const s = this.s;
+    const side = this.wallSide;
+    const line = this.lineHeading();
+    const room = WALL.top - e;
+    const most = room > 0 ? Math.sqrt(2 * WALL.sweep * room) : 0;
+    const up = s.speed * dsin(s.velHeading - line) * side;
+    if (up <= most || s.speed < 1) return;
+    const sin = most / s.speed;
+    s.velHeading = line + side * datan2(sin, Math.sqrt(Math.max(0, 1 - sin * sin)));
+    if (wrapAngle(s.heading - s.velHeading) * side > 0.12) s.heading = s.velHeading + side * 0.12;
+  }
+
+  /** The core ride: drive built (or lost). */
+  private work(d: number): void {
+    this.drive = clamp(this.drive + d, 0, 1);
+  }
+
+  /** The core ride: back down off a wall, its speed paid. */
+  private dropIn(): void {
+    const side = this.wallSide as -1 | 1;
+    const store = this.wallStore;
+    this.wallSide = 0;
+    this.wallStore = 0;
+    if (store < WALL.least) {
+      this.events.push({ type: 'wall', phase: 'off', side, store });
+      return;
+    }
+    const amount = this.wallPay(store);
+    this.s.boostPool += amount;
+    this.events.push({ type: 'wall', phase: 'drop', side, store });
+    this.events.push({ type: 'boost', amount, source: 'wall' });
+    this.style('wallRide', Math.round(120 + 280 * store));
+  }
+
+  /** The core ride: thrown off a wall, up and back over the course. Its speed is paid in the air (feel.ts airBoost). */
+  private wallLaunch(v: number): number {
+    const s = this.s;
+    const side = this.wallSide as -1 | 1;
+    const store = this.wallStore;
+    this.wallSide = 0;
+    this.wallStore = 0;
+    const line = this.lineHeading();
+    s.vx = s.speed * dsin(line) - side * WALL.across * dcos(line);
+    s.vz = s.speed * dcos(line) + side * WALL.across * dsin(line);
+    s.velHeading = datan2(s.vx, s.vz);
+    s.heading = s.velHeading;
+    s.boostPool += this.wallPay(store);
+    this.events.push({ type: 'wall', phase: 'launch', side, store });
+    this.events.push({ type: 'boost', amount: this.wallPay(store), source: 'wall' });
+    this.style('wallRide', Math.round(200 + 400 * store));
+    this.work(DRIVE.perfect);
+    return v * WALL.pop + WALL.lift * store * (this.power(POWER.wall) ? RUNNER.lift : 1);
+  }
+
+  private wallPay(store: number): number {
+    return (WALL.pay + WALL.payMore * store) * (this.power(POWER.wall) ? RUNNER.pay : 1);
+  }
+
+  /** The core ride, once a tick of the race: the wave's push and the snowball's growth. */
+  private powers(): void {
+    const s = this.s;
+    if (this.wave > 0) {
+      this.wave--;
+      if (s.tumble === 0 && !s.crashed && s.speed < MAX_SPEED - 2) {
+        s.speed += WAVE.push * (0.3 + 0.7 * this.hands()) * DT;
+        s.vx = s.speed * dsin(s.velHeading);
+        s.vz = s.speed * dcos(s.velHeading);
+      }
+    }
+    if (this.power(POWER.ball) && this.ball < 1 && s.tumble === 0) this.ball = Math.min(1, this.ball + 1 / BALL.grow);
+  }
+
   private pop(): void {
     const s = this.s;
     const hold = this.lastHold;
@@ -1630,6 +1798,11 @@ export class Sim {
       v *= 1.3;
       this.style('boostPop', 120);
     }
+    if (this.power(POWER.spring)) v *= SPRING;
+    if (this.c && this.wallSide !== 0 && this.wallStore >= WALL.least) {
+      v = this.wallLaunch(v);
+      s.vy = 0;
+    }
     s.vy = Math.max(s.vy, 0) + v;
     this.takeoff('pop');
   }
@@ -1639,7 +1812,7 @@ export class Sim {
    *  lets a crouch held past its ticks go with none. Any other release pops as today. */
   private feelPop(prevHold: number): void {
     const f = this.fe!;
-    const flat = !this.onRampTop();
+    const flat = !this.onRampTop() && !(this.c && this.wallSide !== 0);
     const drift = this.relTier > 0 || (f.t.quietUnpaid && this.driftLetGo === this.tick);
     if (flat && drift && (f.flatDrift || f.lowDrift)) {
       if (!f.flatDrift) {
@@ -1793,7 +1966,15 @@ export class Sim {
     this.airPressed = false;
     this.coyote = 0;
     // (From its run-in too: a hop on the way up it flies on over the lip.)
-    this.offGreat = this.great !== null && s.z > this.great.z - GREAT_RAMP.before && s.z < this.great.z + this.great.len + 3;
+    if (this.c && this.wallSide !== 0) {
+      // (Rolled off a wall's top with no release: the wall is over and nothing is paid.)
+      this.events.push({ type: 'wall', phase: 'off', side: this.wallSide, store: this.wallStore });
+      this.wallSide = 0;
+      this.wallStore = 0;
+    }
+    const big = this.bigRamp;
+    this.offGreat = big !== null && s.z > big.z - GREAT_RAMP.before && s.z < big.z + big.len + 3;
+    if (!this.offGreat) this.offGreat = this.great !== null && s.z > this.great.z - GREAT_RAMP.before && s.z < this.great.z + this.great.len + 3;
     s.grounded = false;
     s.airTicks = 0;
     s.airHold = 0;
@@ -1898,6 +2079,23 @@ export class Sim {
     this.clearGrab();
   }
 
+  /** The core ride: glide wings, a tick of a fall. */
+  /** The core ride: how much of a power-up's push the rider has earned, 0 to 1 (core.ts POWER_DRIVE). */
+  private hands(): number {
+    return Math.min(1, this.drive / POWER_DRIVE);
+  }
+
+  private glide(): void {
+    const s = this.s;
+    const h = 0.6 + 0.4 * this.hands();
+    s.vy += this.gravity * (1 - WINGS.gravity) * DT;
+    if (s.vy < -WINGS.sink) s.vy = approach(s.vy, -WINGS.sink, 30 * DT);
+    if (s.speed > 5 && s.speed < MAX_SPEED - 4) {
+      s.vx += (s.vx / s.speed) * WINGS.push * h * DT;
+      s.vz += (s.vz / s.speed) * WINGS.push * h * DT;
+    }
+  }
+
   private airStep(action: boolean, pressed: boolean, released: boolean, steerTarget: number): void {
     const s = this.s;
     const c = this.course;
@@ -1918,6 +2116,7 @@ export class Sim {
     else s.airHold = 0;
     this.airTricks(action, pressed, released, steerTarget);
     s.vy -= this.gravity * DT;
+    if (this.power(POWER.wings) && s.vy < 0 && s.airTicks < WINGS.ticks) this.glide();
     // (Round 9, Gullhaven: the wind climbing a gully, upward at under gravity's pull, scaled by the mood's gravity so
     // Comet Night's lift keeps its share; pure in where the sled is, the same for every rider and every replay.)
     if (this.liftOn) {
@@ -2008,7 +2207,7 @@ export class Sim {
   private landingWithin(ticks: number): boolean {
     const s = this.s;
     // (Round 9, Gullhaven: where the air lifts, the flight is stepped tick by tick as airStep steps it.)
-    if (this.liftOn) return this.liftLandingWithin(ticks);
+    if (this.liftOn || this.power(POWER.wings)) return this.liftLandingWithin(ticks);
     for (let k = 4; k <= ticks; k += 4) {
       const t = k * DT;
       const y = s.y + s.vy * t - 0.5 * this.gravity * t * t;
@@ -2029,6 +2228,10 @@ export class Sim {
     let vy = s.vy;
     for (let k = 1; k <= ticks; k++) {
       vy -= g * DT;
+      if (this.power(POWER.wings) && vy < 0 && s.airTicks + k < WINGS.ticks) {
+        vy += g * (1 - WINGS.gravity) * DT;
+        if (vy < -WINGS.sink) vy = approach(vy, -WINGS.sink, 30 * DT);
+      }
       const a = c.liftAt(x, y, z);
       if (a > 0) vy += a * this.mood.gravity * DT;
       x += s.vx * DT;
@@ -2144,6 +2347,7 @@ export class Sim {
     } else {
       quality = 'clean';
       this.stats.cleans++;
+      if (this.c) this.work(DRIVE.clean);
       const cleanPts = airtime >= 0.5 || trickPts > 0 ? 80 : 0;
       if (cleanPts) this.style('clean', cleanPts);
       const cleanBoost = Math.min(4, (halfTurns * 0.5 + flips) * 1.2);
@@ -2174,6 +2378,7 @@ export class Sim {
   private perfectLanding(halfTurns: number, flips: number, trickPts: number, alreadyPts = 0, alreadyBoost = 0): void {
     const s = this.s;
     this.stats.perfects++;
+    if (this.c) this.work(DRIVE.perfect);
     this.style('perfect', Math.max(0, Math.round(250 + trickPts * 0.4) - alreadyPts));
     const boost = Math.max(0, Math.min(10, 2.5 + 1.5 * (halfTurns * 0.5 + flips)) - alreadyBoost);
     s.boostPool += boost;
@@ -2529,6 +2734,15 @@ export class Sim {
     const side: -1 | 1 = s.x > c.centerX(s.z) ? 1 : -1;
     s.x -= side * (e - limit + 0.02);
     const out = s.vx * side;
+    // (The core ride: the limit turns a sled along the wall, and takes nothing for it.)
+    if (this.c) {
+      if (out > 0) s.vx = -side * 0.5;
+      s.velHeading = datan2(s.vx, s.vz);
+      s.heading = s.velHeading;
+      s.vx = s.speed * dsin(s.velHeading);
+      s.vz = s.speed * dcos(s.velHeading);
+      return;
+    }
     if (out > 0) s.vx -= side * out * 1.5;
     const sp = Math.sqrt(s.vx * s.vx + s.vz * s.vz) * (out > 3 ? 0.93 : 0.985);
     s.velHeading = datan2(s.vx, s.vz);
@@ -2633,6 +2847,7 @@ export class Sim {
     const i = this.stageTicks.length;
     if (i >= st.length || s.z < st[i].z1) return;
     this.stageTicks.push(this.tick);
+    if (this.power(POWER.wave) && i < this.endStage) this.wave = WAVE.ticks;
     this.events.push({ type: 'stage', index: i, tick: this.tick });
     if (i < this.endStage) {
       // A stage line gives every get-up back: each stage is ridden with all three.
@@ -3624,6 +3839,16 @@ export class Sim {
             continue;
           }
           const vn = -(s.vx * hit.nx + s.vz * hit.nz);
+          if (this.ball >= 1 && vn > 0) {
+            // (The core ride: a grown snowball goes through it, is spent, and grows again.)
+            this.ball = 0;
+            this.destroyed.add(o.id);
+            this.stats.smashes++;
+            s.boostPool += BALL.pay;
+            this.events.push({ type: 'smash', id: o.id, x: o.x, y: o.y, z: o.z });
+            this.style('smash', 400);
+            continue;
+          }
           if (s.invuln === 0 && (vn > (this.has(CHARM.bark) ? 15 : HIT_HARD) || (vn > HIT_FAST && s.speed > HIT_FAST_SPEED))) {
             // (Round 9, Gablefall: a chimney is named; no course of the five stands one.)
             this.wipeout(o.kind === 'pine' || o.kind === 'blossom' || o.kind === 'charpine' ? 'tree' : o.kind === 'chimney' ? 'chimney' : 'rock');
@@ -3753,6 +3978,7 @@ export class Sim {
     const path = id >= PATH_ID0 && id < PATH_ID0 + 1000;
     this.charge((great ? GREAT : SPARK) * this.mood.lightValue * (path ? 0.5 : great && this.has(CHARM.path) ? 0.6 : 1), false);
     this.stats.lights++;
+    if (this.c) this.work(DRIVE.light);
     if (great) this.stats.greatLights++;
     if (id >= LEGEND_ID0 && !path) this.stats.legendLit += this.s.lantern - before;
     this.events.push({ type: 'light', id, value, gain: this.s.lantern - before, x, y, z });
@@ -3781,7 +4007,7 @@ export class Sim {
       this.stats.draftTicks++;
       s.draftCharge = Math.min(1, s.draftTicks / 90);
       if (s.speed < MAX_SPEED - 2) {
-        s.speed += 1.5 * this.sled.draft * this.mood.draft * DT;
+        s.speed += (this.power(POWER.hook) ? HOOK.pull : 1.5) * this.sled.draft * this.mood.draft * DT;
         s.vx = s.speed * dsin(s.velHeading);
         s.vz = s.speed * dcos(s.velHeading);
       }
@@ -4067,6 +4293,16 @@ export class Sim {
     mixF(this.lg.n);
     mixF(this.lg.head);
     mixF(this.charmMask);
+    // (The core ride: its own state. Nothing is mixed on a run without it.)
+    if (this.c) {
+      mixF(this.drive);
+      mixF(this.wallStore);
+      mixF(this.wallSide);
+      mixF(this.wallRest);
+      mixF(this.ridden ? 1 : 0);
+      mixF(this.ball);
+      mixF(this.wave);
+    }
     mixF(this.heat);
     mixF(s.flowLevel);
     mixF(this.stats.showdowns);

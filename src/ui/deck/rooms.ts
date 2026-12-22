@@ -19,6 +19,15 @@ export const ROOMS = {
   'rooms.choose.daily': 'Pick the Daily for today',
   'rooms.choose.cup': 'Pick the Cup for this week',
   'rooms.choose.trial': 'Pick the Trial for this week',
+  // (DECISIONS 504: Progress's one goal, and a long count's figure on its tile.)
+  'rooms.goal.beat': 'Beat {name}',
+  'rooms.goal.last': 'The Last Race',
+  'rooms.goal.lastAria': 'Go to {mountain} for the last race',
+  'rooms.goal.open': 'Open {mountain}',
+  'rooms.goal.crown': 'All Twelve Beaten',
+  'rooms.tileAria': '{head}: {figure}',
+  'rooms.count': '{n} of {of}',
+  'rooms.count.golds': '{n} of {of} golds',
   'rooms.medal.1': 'Bronze',
   'rooms.medal.2': 'Silver',
   'rooms.medal.3': 'Gold',
@@ -31,7 +40,6 @@ export const ROOMS = {
   'rooms.streak.head': { one: 'Your streak: 1 day', other: 'Your streak: {n} days' },
   'rooms.streak.none': 'Your streak',
   'rooms.streak.spare': 'Miss a day and your spare day saves it.',
-  'rooms.streak.spareHow': 'Day 7 gives a spare day. It saves your streak if you miss one.',
   'rooms.streak.week': 'Your streak this week',
   'rooms.streak.day': 'Day {n}',
   'rooms.streak.dayAria': 'Day {n}: {xp} XP',
@@ -41,7 +49,7 @@ export const ROOMS = {
 
   // ---- today's Daily and today's goals
   'rooms.daily.head': 'Today’s Daily',
-  'rooms.daily.line': 'A new mountain every day, the same for everyone.',
+  'rooms.daily.line': 'The same mountain for everyone today.',
   // The day's board of real riders, where a build has one.
   'rooms.daily.board': 'Fastest riders today: {of} posted',
   'rooms.daily.boardOne': 'Fastest rider today: 1 posted',
@@ -49,8 +57,8 @@ export const ROOMS = {
   'rooms.daily.boardAria': 'Today’s fastest riders',
   'rooms.daily.medal': 'You won {medal} today.',
   'rooms.daily.medalBest': 'You won {medal} today, best {time}.',
-  'rooms.goals.head': 'Today’s Goals',
-  'rooms.goals.line': '{done} of {of} done. New ones come each day.',
+  'rooms.goals.head': 'Goals',
+  'rooms.goals.today': 'Today',
   'rooms.goals.extra': 'Extra goal: {text}',
   'rooms.goals.xp': '{xp} XP',
   // (Each goal, game/contracts.ts contractText: what to do, then where, as one sentence.)
@@ -80,7 +88,6 @@ export const ROOMS = {
   'rooms.cup.moodEvent': '{mood}, with {event}.',
   'rooms.cup.medal': 'You won {medal} this week.',
   'rooms.cup.medalBest': 'You won {medal} this week, best {time}.',
-  'rooms.cup.join': 'Ride the Cup once to join this week’s league.',
   'rooms.league.button': 'League Table',
   'rooms.league.buttonAria': 'The league table: division {n}',
   'rooms.league.view.title': 'This Week’s League',
@@ -93,7 +100,6 @@ export const ROOMS = {
   'rooms.league.down': 'The bottom {n} move down on Monday.',
   'rooms.league.others': 'The others are ghosts of this week’s Cup runs.',
   /** The league's line in the room and over its table. */
-  'rooms.league.placeMoves': '{place} {moves}',
   'rooms.league.tableLine': '{division}. {moves} {others}',
   /** A medal's word beside its disc. */
   'rooms.medal.word': ' {word}',
@@ -105,11 +111,8 @@ export const ROOMS = {
   'rooms.league.lastNone': 'Last week: division {n}, not ridden.',
   'rooms.league.lastNoneDown': 'Last week: division {n}, not ridden, and you moved down.',
   'rooms.trial.head': 'This Week’s Trial',
-  'rooms.trial.line': '{name}. {rule}.',
   'rooms.trial.held': '{medal} held.',
   'rooms.trial.heldBest': '{medal} held, best {best}.',
-  'rooms.trial.goals': 'Gold at {c}. Silver at {b}, bronze at {a}. {left}.',
-  'rooms.trial.goalsUnit': 'Gold at {c} {unit}. Silver at {b}, bronze at {a}. {left}.',
   // (How long the Trial has, game/trial.ts. Its name and rule are deck/trial.ts's, said from the week's keys.)
   'rooms.trial.lastDay': 'Last day',
   'rooms.trial.daysLeft': '{n} days left',
@@ -125,21 +128,12 @@ export const ROOMS = {
   'rooms.level.nextBare': 'Next: {prizes}.',
   'rooms.level.nextLevelBare': 'Level {n} is next.',
   'rooms.level.done': 'You have every level reward.',
-  'rooms.level.month': 'This month: {name}, {page} of {of} rewards.',
   'rooms.level.rewards': 'Rewards',
 
   // ---- The Twelve (named from run 3)
-  'rooms.twelve.head': 'The Twelve: {n} of {of} beaten',
   'rooms.twelve.crowned': 'You beat all twelve, then all of them at once.',
-  'rooms.twelve.next': '{name} is next, on {mountain}. {bio}',
   'rooms.twelve.final': 'The last race: all twelve at once on {mountain}.',
-  'rooms.twelve.waiting': '{name} waits on {mountain}. {opens}.',
-  'rooms.twelve.all': 'All Twelve',
   'rooms.twelve.view': 'The Twelve',
-  'rooms.twelve.bust.beaten': '{name}, {mountain}: beaten',
-  'rooms.twelve.bust.next': '{name}, {mountain}: next',
-  'rooms.twelve.bust.locked': '{name}, {mountain}: their mountain is locked',
-  'rooms.twelve.bust.open': '{name}, {mountain}: waiting',
   'rooms.twelve.howCrowned': 'You beat every one of them, then all of them at once.',
   // (Round 10, wave B, the fifth reader round: the order read wrong in four rounds running, a locked rider at the top and
   // the next one second. The list is gentlest first, and a rider waits while their mountain is locked.)
@@ -162,22 +156,14 @@ export const ROOMS = {
   'rooms.night.allMirrored': 'all of them',
   'rooms.night.firstMirrored': 'the first',
   'rooms.night.someMirrored': 'the first {n}',
-  'rooms.night.deepest': { one: 'Your deepest: 1 leg and {m}.', other: 'Your deepest: {n} legs and {m}.' },
-  'rooms.night.none': 'Not ridden yet.',
   'rooms.night.ride': 'Ride It',
-  'rooms.night.rideAria': 'Ride the Long Night from its first leg',
+  'rooms.night.legsBest': { one: '1 leg', other: '{n} legs' },
 
   // ---- the album (named from run 12)
   'rooms.album.head': 'Album',
-  'rooms.album.line': '{got} of {of} stickers found.',
-  'rooms.album.open': 'Open Album',
 
   // ---- medals, places and stars (the place named from run 11, stars from 13)
   'rooms.medals.head': 'Medals',
-  'rooms.medals.open': 'Medals',
-  'rooms.medals.golds': '{n} of {of} golds.',
-  'rooms.medals.inPlace': '{n} of {of} golds. Your place on each mountain is inside.',
-  'rooms.medals.inStars': '{n} of {of} golds. Your place and stars on each mountain are inside.',
   'rooms.wall.line': 'Your medals on each mountain.',
   'rooms.wall.linePlace': 'Your medals and your place on each mountain.',
   'rooms.wall.lineStars': 'Your medals, place and stars on each mountain. Pick a row to see its stars.',
@@ -210,7 +196,7 @@ export const ROOMS = {
   // ---- missions
   'rooms.missions.head': 'Missions',
   // (Round 10, wave B: a mission is done in one run, so "0 of 1.5" before a ride reads as the next ride's.)
-  'rooms.missions.left': { one: '1 to finish. It is done in one run and pays gifts.', other: '{n} to finish. Each is done in one run and pays gifts.' },
+  'rooms.missions.one': 'Each is done in one run.',
   'rooms.missions.done': 'All done. New ones come with your next run.',
   'rooms.missions.of': '{v} of {t}',
 } as const satisfies Deck;

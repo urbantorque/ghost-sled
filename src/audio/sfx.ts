@@ -1360,7 +1360,7 @@ export class Sfx {
     o.frequency.exponentialRampToValueAtTime(f1, t + dur);
   }
 
-  private boost(amount: number, source: 'drift' | 'perfect' | 'slingshot' | 'pop', t: number): void {
+  private boost(amount: number, source: 'drift' | 'perfect' | 'slingshot' | 'pop' | 'wall', t: number): void {
     const a = clamp(amount / 8, 0.45, 1.2);
     const v = this.voice(t, 0.2, 0, 1.5);
     if (source === 'perfect') {

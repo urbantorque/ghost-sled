@@ -84,9 +84,10 @@
 
 .gs-t-veil-name {
   font-size: clamp(40px, 7.4vw, 104px);
+  font-family: var(--display);
   font-style: italic;
   font-weight: 900;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.01em;
   line-height: 0.92;
   text-transform: uppercase;
   text-shadow: 0.045em 0.04em 0 rgba(18, 25, 51, 0.5);
@@ -460,9 +461,10 @@
 
 .gs9-chip-name {
   padding: 6px 10px 8px;
+  font-family: var(--display);
   font-size: var(--fs-s);
   font-style: italic;
-  font-weight: var(--fw-label);
+  font-weight: var(--fw-display);
   line-height: 1.1;
   white-space: nowrap;
 }
@@ -587,6 +589,7 @@
   text-wrap: balance;
   line-height: 1.15;
   font-size: max(12px, 0.52em);
+  font-family: var(--font);
   font-style: normal;
   font-weight: var(--fw-label);
   letter-spacing: 0.01em;

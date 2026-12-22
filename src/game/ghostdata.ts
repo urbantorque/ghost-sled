@@ -72,9 +72,9 @@ export interface PoolGhostData {
  *  worker passes it on whole. */
 export type WorkerIn =
   | { type: 'replay'; jobs: Array<{ id: number; record: string }> }
-  | { type: 'pool'; reqId: number; seed: number; count: number; salt: number; budgetRuns?: number; maxTicks?: number; window?: boolean }
+  | { type: 'pool'; reqId: number; seed: number; count: number; salt: number; budgetRuns?: number; maxTicks?: number; window?: boolean; core?: boolean }
   /** Round 8, the trials lane: the week's Trial field (trialfield.ts), by its ISO week. */
-  | { type: 'trial'; reqId: number; week: string; maxTicks?: number; window?: boolean };
+  | { type: 'trial'; reqId: number; week: string; maxTicks?: number; window?: boolean; core?: boolean };
 
 /** A Trial field rider's tally as the worker sends it (trial.ts TrialTally). */
 export interface TrialTallyData {

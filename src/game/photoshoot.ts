@@ -171,6 +171,8 @@ export function encodeThumbOff(c: HTMLCanvasElement): Promise<Blob | null> {
 
 /** The game's type (the UI's system sans stack), for what is drawn into a saved picture or clip. */
 export const FACE = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+/** And its display face, for a name or a line set large (tokens.css 'GS Display'). */
+export const DISPLAY_FACE = '"GS Display", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
 /** The run's card, in the game's type and colours, in the picture's lower left (ART.md 10: ink at 86% with an inner
  *  hairline, an 18 px corner, weight 800 to 900, italic for the mountain). Its bottom edge sits at `bottom` (a clip's
@@ -182,7 +184,7 @@ export function drawRunCard(g: CanvasRenderingContext2D, w: number, h: number, c
   const m = 28 * u;
   const lines: Array<{ text: string; font: string; color: string; gap: number; track?: number }> = [
     { text: tl('reel.game').toUpperCase(), font: `800 ${13 * u}px ${FACE}`, color: 'rgba(245, 243, 255, 0.68)', gap: 0, track: 0.14 },
-    { text: card.mountain.toUpperCase(), font: `italic 900 ${34 * u}px ${FACE}`, color: '#F5F3FF', gap: 10 * u },
+    { text: card.mountain.toUpperCase(), font: `italic 900 ${34 * u}px ${DISPLAY_FACE}`, color: '#F5F3FF', gap: 10 * u },
   ];
   g.save();
   g.textBaseline = 'alphabetic';
@@ -191,7 +193,7 @@ export function drawRunCard(g: CanvasRenderingContext2D, w: number, h: number, c
     return g.measureText(text).width + track * parseFloat(font.split('px')[0].split(' ').pop() ?? '0') * text.length;
   };
   const statFont = `800 ${21 * u}px ${FACE}`;
-  const nameFont = `italic 900 ${19 * u}px ${FACE}`;
+  const nameFont = `italic 900 ${19 * u}px ${DISPLAY_FACE}`;
   const dot = '  ';
   const stat = card.place ? `${card.time}${dot}` : card.time;
   const statW = width(stat, statFont) + (card.place ? width(card.place, statFont) : 0);

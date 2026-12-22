@@ -14,6 +14,8 @@ describe('the rules the game hands a run', () => {
     for (let runs = 0; runs < 12; runs++) {
       const r = liveRules(runs);
       expect(r.window, `${runs}`).toBe(true);
+      // (22 December 2026, DECISIONS 504: and the core ride.)
+      expect(r.core, `${runs}`).toBe(true);
       expect(r.mech, `${runs}`).toEqual({ lines: runs + 1 >= LINES_RUN });
     }
     expect(LINES_RUN).toBe(6);
@@ -22,7 +24,8 @@ describe('the rules the game hands a run', () => {
   });
 
   it("the dev switches: ?lamps stands the lines, ?r10rules rides round 10's and so no window, ?r11rules round 11's", () => {
-    expect(liveRules(0, { lamps: true })).toEqual({ mech: { lines: true }, window: true });
+    expect(liveRules(0, { lamps: true })).toEqual({ mech: { lines: true }, window: true, core: true });
+    expect(liveRules(9, { r12: true })).toEqual({ mech: { lines: true }, window: true });
     expect(liveRules(9, { r10: true })).toEqual({});
     expect(liveRules(9, { r11: true })).toEqual({ mech: { lines: true } });
     expect(liveRules(0, { r10: true, r11: true })).toEqual({});
@@ -36,13 +39,15 @@ describe('the rules the game hands a run', () => {
   it("a demo rides its record's rules, the window only beside round 11's", () => {
     expect(recordRules({ mech: { lines: true }, window: true })).toEqual({ mech: { lines: true }, window: true });
     expect(recordRules({ mech: { lines: false } })).toEqual({ mech: { lines: false } });
+    expect(recordRules({ mech: { lines: true }, window: true, core: true })).toEqual({ mech: { lines: true }, window: true, core: true });
+    expect(recordRules({ window: true, core: true })).toEqual({});
     expect(recordRules({ window: true })).toEqual({});
     expect(recordRules({})).toEqual({});
   });
 
   it("a Trial keeps the player's round 11 rules and the window, and drops the rest of the run's extra", () => {
     const live = { ...liveRules(2), charmPool: 7, firstRun: true };
-    expect(trialRules(live)).toEqual({ mech: { lines: false }, window: true });
+    expect(trialRules(live)).toEqual({ mech: { lines: false }, window: true, core: true });
     expect(trialRules(liveRules(2, { r11: true }))).toEqual({ mech: { lines: false } });
     expect(trialRules(liveRules(2, { r10: true }))).toEqual({});
   });
@@ -59,7 +64,7 @@ describe('the rules the game hands a run', () => {
   it('app.ts reaches the window through these alone, each once, where a run is made', () => {
     const app = readFileSync(resolve(__dirname, '../src/game/app.ts'), 'utf8');
     const count = (re: RegExp): number => (app.match(re) ?? []).length;
-    expect(count(/Object\.assign\(extra, liveRules\(d\.runs, \{ lamps: DEV_ON && DEV\.has\('lamps'\), r10: DEV_ON && DEV\.has\('r10rules'\), r11: import\.meta\.env\.DEV && DEV\.has\('r11rules'\) \}\)\);/g)).toBe(1);
+    expect(count(/Object\.assign\(extra, liveRules\(d\.runs, \{ lamps: DEV_ON && DEV\.has\('lamps'\), r10: DEV_ON && DEV\.has\('r10rules'\), r11: import\.meta\.env\.DEV && DEV\.has\('r11rules'\), r12: import\.meta\.env\.DEV && DEV\.has\('r12rules'\) \}\)\);/g)).toBe(1);
     expect(count(/\.\.\.recordRules\(rec\) \};/g)).toBe(1);
     expect(count(/const rules = trialRules\(extra\);/g)).toBe(1);
     expect(count(/Object\.assign\(extra, rules\);/g)).toBe(1);

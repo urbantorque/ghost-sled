@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FLAG_GROUNDED, FRAME_STRIDE, F_FLAGS, F_Z, SAMPLE_EVERY } from '../src/game/ghostdata';
 import { GhostManager, clock, realStanding, trackStanding, unclock, type GhostEntry } from '../src/game/ghosts';
-import { AIR_RATE, PACE_EASE, PACE_FROM, PACE_MAX, PACE_MIN, PACE_OPEN, PACE_SLEW, inReach, ownOnMap, paceRate, playedOnMap, reading, slowMap, stringOffset } from '../src/game/pacer';
+import { AIR_RATE, IDLE_AHEAD, IDLE_FROM_S, IDLE_OVER_S, PACE_EASE, PACE_FROM, PACE_MAX, PACE_MIN, PACE_OPEN, PACE_SLEW, idleOffset, inReach, leftAlone, ownOnMap, paceRate, playedOnMap, reading, slowMap, stringOffset } from '../src/game/pacer';
 import { FINISH_Z } from '../src/game/standing';
 
 /** A straight run at `speed` m/s, flying over [airFrom, airTo) of its samples. */
@@ -207,5 +207,22 @@ describe('a slow rider in the air', () => {
     const finish = 5000;
     const m = slowMap(frames, samples, pace, finish)!;
     expect(playedOnMap(m, finish, pace)).toBeCloseTo(finish / pace, 0);
+  });
+});
+
+// (DECISIONS 504: the riders wait for one who rides.)
+describe('a sled left alone', () => {
+  it('is waited for while its rider does anything now and then, and left behind after a few seconds of nothing', () => {
+    expect(leftAlone(0)).toBe(0);
+    expect(leftAlone(IDLE_FROM_S * 60)).toBe(0);
+    expect(leftAlone((IDLE_FROM_S + IDLE_OVER_S) * 60)).toBe(1);
+    expect(leftAlone(1e6)).toBe(1);
+  });
+
+  it('has the whole string in front of it, its back rider too, wherever it is on the course', () => {
+    for (let z = 0; z <= 4500; z += 50) {
+      for (let i = 0; i < 5; i++) expect(stringOffset(i, 5, z, 4500) + idleOffset(1, z, 4500), `${z} ${i}`).toBeGreaterThanOrEqual(IDLE_AHEAD - 1e-9);
+      expect(idleOffset(0, z, 4500)).toBe(0);
+    }
   });
 });

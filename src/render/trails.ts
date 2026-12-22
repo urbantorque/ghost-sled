@@ -731,7 +731,14 @@ export class GhostTrails {
           vec3 col = mix(vCol * 1.6, pow(vCol, vec3(1.7)) * 0.85, day * 0.6);
           // Shown from just behind the rider onward, gone before the lens (the lower third is the snow's).
           float nearK = zr > 1.0 ? smoothstep(zr * 0.7, zr * 1.35, zf) : 1.0;
-          float alpha = (core * mix(0.62, 0.5, day) + glow * mix(0.3, 0.14, day)) * fade * sqrt(fade) * nearK * (1.0 - fogF) * mix(1.0, uThin.z, smoothstep(uThin.x, uThin.y, d));
+          float alpha = (core * mix(0.8, 0.68, day) + glow * mix(0.4, 0.22, day)) * fade * sqrt(fade) * nearK * (1.0 - fogF) * mix(1.0, uThin.z, smoothstep(uThin.x, uThin.y, d));
+          // (Core ride, DECISIONS 504: the ghosts are the stars. Behind each, a comet's tail of its light lies on the snow
+          // between its runners, brightest under its sled and gone in under two seconds, so a pack reads as so many
+          // lights drawn down the mountain and never as one band.)
+          float tail = exp(-x * x / 0.16) * (1.0 - smoothstep(0.0, 1.7, vAge)) * nearK * (1.0 - fogF) * mix(1.0, uThin.z, smoothstep(uThin.x, uThin.y, d));
+          tail *= tail * mix(0.62, 0.5, day);
+          col = mix(col, mix(vCol * 1.7, pow(vCol, vec3(1.4)), day * 0.5), tail / max(alpha + tail, 0.001));
+          alpha = alpha + tail * (1.0 - alpha);
           if (vWake > 0.0) {
             // The slipstream you ride in behind this ghost: a soft sheet of its light over its track,
             // densest just behind it and reaching back under your sled, with chevrons of brighter light

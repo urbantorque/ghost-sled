@@ -2,10 +2,11 @@ import { paceOf } from './slowriders';
 import { type RiderPoint, type RivalEvent, RivalWatch, draftsOn } from '../sim/rivals';
 import { riderByName } from '../bot/roster';
 import type { Ramp } from '../sim/course';
+import { isCoreRecord } from '../sim/replay';
 import { greatLift } from './shortrun';
 import type { GhostKind } from '../ui/contract';
 import type { GhostRole } from './beats';
-import { AIR_RATE, OPENER_HEAD, OPENER_AIR, OPENER_MIN, PACE_MIN, openerEnd, openerLead, openerOf, openerRate, PACE_AIM, PACE_EVERY, PACE_FROM, easeSpeed, ownOnMap, paceRate, playedOnMap, PACE_OPEN, reading, slowMap, stringOffset } from './pacer';
+import { AIR_RATE, OPENER_HEAD, OPENER_AIR, OPENER_MIN, IDLE_MAX, PACE_MAX, PACE_MIN, openerEnd, openerLead, openerOf, openerRate, PACE_AIM, PACE_EVERY, PACE_FROM, easeSpeed, idleOffset, ownOnMap, paceRate, playedOnMap, PACE_OPEN, reading, slowMap, stringOffset } from './pacer';
 import { FINISH_Z, type Standing } from './standing';
 import {
   F_AIRPITCH,
@@ -52,7 +53,11 @@ export interface GhostEntry {
   rival?: boolean;
   /** It reads your pace as you ride (pacer.ts). */
   reads?: boolean;
+  /** Whether its record rode the core ride's ramps (read once, ramped). */
+  core?: boolean;
 }
+
+const ramped = (e: GhostEntry): boolean => (e.core ??= isCoreRecord(e.record));
 
 /** A rider reading you: its clock from here on, in its own ticks. */
 export interface Warp {
@@ -185,12 +190,12 @@ export const JOB_WINDOW = true;
 
 /** A Daily's or a Cup's pool job, as the worker is asked it: with the rules its riders ride (ghostdata.ts WorkerIn). */
 export function poolAsk(reqId: number, seed: number, count: number, salt: number, budgetRuns?: number, maxTicks?: number): Extract<WorkerIn, { type: 'pool' }> {
-  return { type: 'pool', reqId, seed, count, salt, budgetRuns, maxTicks, window: JOB_WINDOW };
+  return { type: 'pool', reqId, seed, count, salt, budgetRuns, maxTicks, window: JOB_WINDOW, core: JOB_WINDOW };
 }
 
 /** The week's Trial field job, with the rules its riders ride. */
 export function trialAsk(reqId: number, week: string, maxTicks?: number): Extract<WorkerIn, { type: 'trial' }> {
-  return { type: 'trial', reqId, week, maxTicks, window: JOB_WINDOW };
+  return { type: 'trial', reqId, week, maxTicks, window: JOB_WINDOW, core: JOB_WINDOW };
 }
 
 /** A pack rider's surge, as a share of its run: over three swings that is about 17% either side of its
@@ -339,6 +344,8 @@ export class GhostManager {
   private readers = 0;
   /** Your quickest reading this run (the opener sees you slow against it, pacer.ts openerLead). */
   private openerPeak = 0;
+  /** How far the sled has been left to itself, 0 to 1 (pacer.ts leftAlone): the riders reading it ride on. Set a frame. */
+  leftAlone = 0;
   /** Round 12, p1: the seconds this run holds its race, for its opener (voice.ts raceFromFor: a save's run 1 until 20 s,
    *  run 2 until 6 s; pacer.ts openerHeldS: none on a run 1 a friend's link opened), set by the app as each run starts:
    *  on a save's own run 1 the opener answers you until 20 s after it (pacer.ts openerEnd). */
@@ -447,6 +454,7 @@ export class GhostManager {
     this.paceV = 0;
     this.readers = this.tracks.filter((t) => t.entry.reads).length;
     this.openerPeak = 0;
+    this.leftAlone = 0;
     const msg: WorkerIn = { type: 'replay', jobs: this.tracks.map((t) => ({ id: t.entry.id, record: t.entry.record })) };
     if (this.worker && this.tracks.length) this.worker.postMessage(msg);
   }
@@ -647,7 +655,8 @@ export class GhostManager {
     out.warded = (flags1 & FLAG_WARDED) !== 0;
     out.fall = flags1 & FLAG_FALLING ? 1 : flags1 & FLAG_DOWN ? 2 : flags1 & FLAG_UP ? 3 : 0;
     unpackTrick(flags1, out);
-    if (this.great !== null) {
+    // (The core ride: a rider whose own record rode the ramp is where it was; one from the rules before is lifted.)
+    if (this.great !== null && !ramped(t.entry)) {
       const up = greatLift(this.great, out.z, out.speed);
       out.y += up;
       if (up > 0.5 && out.z > this.great.z + this.great.len) out.grounded = false;
@@ -713,8 +722,9 @@ export class GhostManager {
     const aim = z + (this.paceV * PACE_AIM) / 60;
     // (A save's short first run: the whole field waits for a rider who falls, as the opener does. On a whole mountain a
     // rider left behind by a fall has the length of it to be caught in; here the line comes first, shortrun.ts.)
-    const waits = reads && this.lineStage !== null;
+    const waits = reads && this.lineStage !== null && this.leftAlone < 0.5;
     const least = waits ? OPENER_MIN : PACE_MIN;
+    const most = PACE_MAX + (IDLE_MAX - PACE_MAX) * this.leftAlone;
     let i = 0;
     for (const t of this.tracks) {
       if (!t.entry.reads) continue;
@@ -730,9 +740,9 @@ export class GhostManager {
       let waiting = false;
       if (opening) {
         const ahead = this.zAt(t, tick) > z;
-        waiting = openerLead(vNow, this.openerPeak) < 0;
+        waiting = this.leftAlone < 0.5 && openerLead(vNow, this.openerPeak) < 0;
         t.rate = openerRate(t.rate, ahead ? (this.ownAt(t, z + (vNow * PACE_AIM) / 60 + openerLead(vNow, this.openerPeak), s) - own) / PACE_AIM : t.pace, ahead, t.pace, waiting);
-      } else t.rate = reads ? paceRate(t.rate, (this.ownAt(t, aim + stringOffset(k, this.readers, aim, finishZ), s) - own) / PACE_AIM, least) : paceRate(t.rate, t.pace);
+      } else t.rate = reads ? paceRate(t.rate, (this.ownAt(t, aim + stringOffset(k, this.readers, aim, finishZ) + idleOffset(this.leftAlone, aim, finishZ), s) - own) / PACE_AIM, least, most) : paceRate(t.rate, t.pace);
       const flying = (t.frames[s * FRAME_STRIDE + F_FLAGS] & FLAG_GROUNDED) === 0;
       t.warp = { from: tick, at: own, rate: flying ? Math.max(t.rate, waiting || (waits && t.rate < PACE_MIN) ? OPENER_AIR : AIR_RATE) : t.rate };
       if (!t.warps) {
@@ -779,11 +789,11 @@ export class GhostManager {
 
   /** Is the player in a live ghost's slipstream at this tick? (The rule is the sim's, rivals.ts draftsOn, so a pool
    *  ghost generated offline drafts its field the same way.) */
-  draftProbe = (tick: number, x: number, y: number, z: number): boolean => {
+  draftProbe = (tick: number, x: number, y: number, z: number, hook = false): boolean => {
     const me = { x, y, z };
     for (const t of this.tracks) {
       if (!this.pose(t, tick, this.poseTmp) || this.poseTmp.done || this.poseTmp.finished) continue;
-      if (draftsOn(me, this.poseTmp)) return true;
+      if (draftsOn(me, this.poseTmp, hook)) return true;
     }
     return false;
   };

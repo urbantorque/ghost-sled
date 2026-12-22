@@ -28,9 +28,162 @@
   white-space: nowrap;
 }
 
-.gs9-stack {
+/* ---- a poster: the mountain, its heading and one line on it, its one action (DECISIONS 504) ---- */
+.gs9-poster {
+  position: relative;
+  isolation: isolate;
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: end;
+  align-items: end;
+  gap: 0 var(--sp-3);
+  min-height: 150px;
+  padding: var(--sp-4);
+  border-radius: var(--r-card);
+  overflow: hidden;
+  background: var(--c-ink);
+  box-shadow: var(--shadow);
+}
+
+.gs9-poster.is-hero {
+  min-height: clamp(190px, 34vh, 300px);
+}
+
+.gs9-poster-pic {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+/* (The words' ground: the picture sinks into ink where they stand, so they hold on snow.) */
+.gs9-poster-pic::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(18, 25, 51, 0) 24%, rgba(18, 25, 51, 0.62) 62%, rgba(18, 25, 51, 0.92) 100%);
+}
+
+.gs9-poster-pic svg,
+.gs9-poster-pic img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gs9-poster-pic img {
+  transition: opacity var(--dur-enter) var(--ease-out);
+}
+
+.gs9-poster-pic img.is-loading {
+  opacity: 0;
+}
+
+/* (The heading has the whole width; its line and the button share the row under it.) */
+.gs9-poster-t {
+  display: contents;
+}
+
+.gs9-poster-h {
+  grid-column: 1 / -1;
+  font-family: var(--display);
+  font-size: var(--fs-l);
+  font-style: italic;
+  font-weight: var(--fw-display);
+  line-height: var(--lh-tight);
+  padding-bottom: 0.08em;
+  text-wrap: balance;
+}
+
+.gs9-poster.is-hero .gs9-poster-h {
+  font-size: var(--fs-2xl);
+}
+
+.gs9-poster-p {
+  grid-column: 1;
+  min-width: 0;
+  margin-top: 2px;
+  font-weight: var(--fw-text);
+  line-height: var(--lh-text);
+}
+
+.gs9-poster-face {
+  position: absolute;
+  top: var(--sp-3);
+  right: var(--sp-4);
+  z-index: -1;
+  width: clamp(84px, 15vh, 128px);
+}
+
+.gs9-poster-face svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The week's two, side by side; one alone takes the row. */
+.gs9-week {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+
+.gs9-week .gs9-poster {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 210px;
+}
+
+.gs9-poster > .gs9-b,
+.gs9-poster > .gs9-tag {
+  grid-column: -2;
+}
+
+.gs9-week .gs9-poster > .gs9-b,
+.gs9-week .gs9-poster > .gs9-tag {
+  justify-self: start;
+  margin-top: var(--sp-2);
+}
+
+/* ---- the long counts: a press to each ---- */
+.gs9-tiles {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--sp-2);
+}
+
+.gs9-tile.gs9-b {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  flex: 1 1 40%;
+  justify-content: start;
+  justify-items: start;
+  gap: 1px var(--sp-3);
+  min-height: 68px;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-card);
+  text-align: left;
+}
+
+.gs9-tile-i.gs9-i {
+  grid-row: 1 / span 2;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+}
+
+.gs9-tile-h {
+  align-self: end;
+  line-height: var(--lh-tight);
+}
+
+.gs9-tile-n {
+  color: var(--text-dim);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-text);
+  line-height: var(--lh-text);
 }
 
 /* ---- the flame's seven days ---- */
@@ -131,6 +284,7 @@
 
 .gs9-rung-n {
   color: var(--rider, var(--c-text));
+  font-family: var(--display);
   font-style: italic;
   font-weight: var(--fw-display);
 }

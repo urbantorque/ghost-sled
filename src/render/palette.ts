@@ -271,7 +271,7 @@ export function filmValue(x: number): number {
  *  smoking volcano or a symmetrical snow-capped cone. Round 9: or none, 'hills', the Old Run's low wooded ridges round
  *  its lake, with no hero at the track's vanishing point; 'coast', Gullhaven's; 'vale', Gablefall's valley's low hills
  *  in the snowfall (round 9's feel pass: on the Old Run's ridges they stood in its haze as peaks). */
-export type HeroPeak = 'summit' | 'fang' | 'volcano' | 'cone' | 'hills' | 'coast' | 'vale';
+export type HeroPeak = 'summit' | 'horns' | 'fang' | 'volcano' | 'cone' | 'hills' | 'coast' | 'vale';
 
 export const c = (hex: string) => new Color(hex);
 
@@ -659,6 +659,12 @@ export interface AltHour {
  *  load3 lane: each in its mountain's light file, here once it loads; HAS_ALT says which exist before then.) */
 export const ALT_HOURS: Partial<Record<BiomeId, AltHour>> = {};
 
+/** How fast the hour's journey runs against the course's metres (core ride, DECISIONS 504): 1 on every whole mountain;
+ *  FIRST_PACE on a save's short first run, so its 1,450 m open in the gold and end in the first of the night. */
+let hourPace = 1;
+/** The short first run's pace: the gold holds to 320 m, the dusk is full by 860 and the lamps are lit at its arch. */
+export const FIRST_PACE = 2.2;
+
 let hourNow: Hour = (() => {
   try {
     const q = new URLSearchParams(location.search);
@@ -674,8 +680,14 @@ export type Hour = 'day' | 'alt';
 /** Which hour the next run and the title are lit at (the game sets it from the player's pick, where the Almanac
  *  has opened it, before it sets the course; a dev switch `?debug&hour=alt` turns it on everywhere it exists). A
  *  mountain with no other hour keeps its day. */
-export function setHour(h: Hour): void {
+export function setHour(h: Hour, pace = 1): void {
   hourNow = h;
+  hourPace = pace;
+}
+
+/** The pace in force (setHour). */
+export function paceOf(): number {
+  return hourPace;
 }
 
 /** The hour a mountain is lit at now. */
@@ -774,8 +786,9 @@ function journeyStops(biome: BiomeId): Palette[] {
 
 /** How far along its journey a run is: 0 at the start, n at the n-th stop, smooth between, flat where
  *  the light holds (so the world re-blends only while it moves). */
-export function journeyProgress(biome: BiomeId, metres: number): number {
+export function journeyProgress(biome: BiomeId, run: number): number {
   const stops = journeyOf(biome);
+  const metres = run * hourPace;
   let at = 0;
   for (let i = 0; i < stops.length; i++) {
     const k = Math.max(0, Math.min(1, (metres - stops[i].from) / (stops[i].at - stops[i].from)));
@@ -807,11 +820,11 @@ interface LaidPlace {
   roof?: boolean;
 }
 
-const LAID = { day: new WeakMap<Course, LaidPlace[]>(), alt: new WeakMap<Course, LaidPlace[]>() };
+const LAID = { day: new WeakMap<Course, LaidPlace[]>(), alt: new WeakMap<Course, LaidPlace[]>(), first: new WeakMap<Course, LaidPlace[]>() };
 
 /** A course's places, in order down the run, laid on first use (a walk of its sections, once). */
 function laidPlaces(course: Course): LaidPlace[] {
-  const cache = LAID[hourOf(course.biome)];
+  const cache = LAID[hourPace !== 1 ? 'first' : hourOf(course.biome)];
   let laid = cache.get(course);
   if (laid) return laid;
   laid = [];

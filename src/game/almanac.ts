@@ -59,8 +59,9 @@ export const CHARM_IDS: Readonly<Record<string, number>> = {
   slip: 0, comet: 1, kite: 2, frost: 3, star: 4, drum: 5, step: 6, stride: 7, owl: 8, hearth: 9, paper: 10, whirl: 11,
   memory: 12, festival: 13, bell: 14, spirit: 15, second: 16, feather: 17, stone: 18, bark: 19, lamp: 20, path: 21, quick: 22, wisp: 23,
 };
-/** The pool every rider starts with: two charms of each family (charms.ts STARTER_POOL). */
-export const STARTER_CHARMS: readonly string[] = ['comet', 'stride', 'owl', 'hearth', 'second', 'wisp'];
+/** The power-ups, every rider's from the first run (sim/core.ts POWER, by the charm keys they stand in for; DECISIONS 504:
+ *  six you can feel in the place of twenty-four to unlock). */
+export const STARTER_CHARMS: readonly string[] = ['feather', 'bark', 'kite', 'star', 'bell', 'paper'];
 
 export type Feature = 'contracts' | 'album' | 'rival' | 'longNight' | 'trials';
 
@@ -84,7 +85,6 @@ export interface Page {
   rewards: readonly Reward[];
 }
 
-const c = (charm: string): Reward => ({ kind: 'charm', charm });
 const t = (title: Parameters<typeof nm>[0]): Reward => ({ kind: 'title', title: nm(title) });
 const f = (trick: string): Reward => ({ kind: 'flourish', trick });
 
@@ -93,49 +93,49 @@ const f = (trick: string): Reward => ({ kind: 'flourish', trick });
  *  Gablefall's on 16, the Old Run's on 23, Gullhaven's on 29. ADDED_HOURS.) */
 export const ALMANAC: readonly Page[] = (
   [
-    [{ kind: 'gate', gates: 2 }, c('slip')],
-    [{ kind: 'feature', feature: 'contracts' }, c('step')],
+    [{ kind: 'gate', gates: 2 }],
+    [{ kind: 'feature', feature: 'contracts' }],
     [{ kind: 'feature', feature: 'album' }, t('title.rider')],
-    [{ kind: 'gate', gates: 3 }, c('paper')],
+    [{ kind: 'gate', gates: 3 }],
     [{ kind: 'sled', sled: 1 }, f('spinningTop')],
-    [{ kind: 'feature', feature: 'rival' }, c('bark')],
-    [c('kite')],
-    [{ kind: 'hour', mountain: 'pinecrest' }, c('feather')],
+    [{ kind: 'feature', feature: 'rival' }],
+    [{ kind: 'gifts', gifts: 150 }],
+    [{ kind: 'hour', mountain: 'pinecrest' }],
     [{ kind: 'mirror', mountain: 'pinecrest' }],
     [{ kind: 'feature', feature: 'longNight' }, { kind: 'legs', legs: 3 }, t('title.night-rider')],
-    [c('drum')],
+    [{ kind: 'gifts', gifts: 150 }],
     [{ kind: 'hour', mountain: 'frostfang' }],
-    [c('whirl')],
+    [{ kind: 'gifts', gifts: 150 }],
     [f('spin')],
     [{ kind: 'mirror', mountain: 'frostfang' }, t('title.glass-walker')],
-    [{ kind: 'hour', mountain: 'gablefall' }, c('quick')],
+    [{ kind: 'hour', mountain: 'gablefall' }],
     [{ kind: 'garage', shelf: 'scarf', id: 'almanacknot' }],
     [{ kind: 'hour', mountain: 'ember' }],
-    [c('festival')],
+    [{ kind: 'gifts', gifts: 150 }],
     [{ kind: 'mirror', mountain: 'ember' }, t('title.ash-runner')],
     [{ kind: 'open', mountain: 'lanternfall' }, f('backflip')],
-    [{ kind: 'legs', legs: 6 }, c('stone')],
+    [{ kind: 'legs', legs: 6 }],
     [{ kind: 'hour', mountain: 'oldrun' }, { kind: 'gifts', gifts: 200 }],
     [{ kind: 'hour', mountain: 'sakura' }],
     [{ kind: 'mirror', mountain: 'sakura' }, t('title.petal-chaser')],
-    [c('memory')],
+    [{ kind: 'gifts', gifts: 150 }],
     [f('railGrab')],
     [{ kind: 'garage', shelf: 'trail', id: 'almanacmoth' }],
-    [{ kind: 'hour', mountain: 'gullhaven' }, c('frost')],
+    [{ kind: 'hour', mountain: 'gullhaven' }],
     [{ kind: 'mirror', mountain: 'lanternfall' }, t('title.mirror-walker')],
     [f('lanternReach')],
     [{ kind: 'hour', mountain: 'lanternfall' }],
-    [{ kind: 'legs', legs: 10 }, c('bell')],
+    [{ kind: 'legs', legs: 10 }],
     [{ kind: 'gifts', gifts: 250 }],
     [{ kind: 'feature', feature: 'trials' }, t('title.trial-rider')],
-    [c('lamp')],
+    [{ kind: 'gifts', gifts: 150 }],
     [f('paperWheel')],
     [{ kind: 'garage', shelf: 'paint', id: 'almanacdusk' }],
-    [c('spirit')],
-    [c('path'), t('title.pathfinder')],
+    [{ kind: 'gifts', gifts: 150 }],
+    [t('title.pathfinder')],
     [f('craneFold')],
     [{ kind: 'garage', shelf: 'scarf', id: 'almanacveil' }],
-    [c('star')],
+    [{ kind: 'gifts', gifts: 150 }],
     [f('emberTwist')],
     [{ kind: 'gifts', gifts: 300 }, t('title.old-hand')],
     [{ kind: 'garage', shelf: 'trail', id: 'almanacember' }],

@@ -2,6 +2,7 @@ import { Color, SRGBColorSpace } from 'three';
 import { describe, expect, it } from 'vitest';
 import { charmGist, charmTakeLine } from '../src/game/charmcopy';
 import { charmName } from '../src/ui/deck/names';
+import { POWER } from '../src/sim/core';
 import { SIG, lanternSignals, wispUp } from '../src/game/charmsignals';
 import { ARCH_TOP, BURST_S, DRAW_AHEAD, GUTTER_S, MEDAL_FLOOR_PX, MEDAL_GAP, MEDAL_HALF, archPath, archState, charmGateGeometry, medalHalf, medalSpread, offersLine } from '../src/render/charmgates';
 import { FAMILY_HEX, GLYPH_COLS, GLYPH_ROWS, STYLE_DEEP_HEX, glyphCell, glyphIds } from '../src/render/charmglyphs';
@@ -227,20 +228,22 @@ describe('charm gates', () => {
   // (Round 11, clear4, DECISIONS 439: a gist may run to four words, so it reads one way: 'boosts, no saves' was read two
   // opposite ways and 'refill after boosts' did not say what refills. The offers line, and its width check, retired:
   // the arches wear their gists as tags (render/archtags.ts), and the line had had no caller since.)
-  it('names each charm with a gist of two to four words', () => {
+  // (22 December 2026, DECISIONS 504: the arch is one icon and a word or two; the eighteen older charms keep theirs.)
+  it('names each charm with a gist of four words or fewer, and the six power-ups with one or two', () => {
     for (const c of CHARMS) {
       const words = charmGist(c.id).split(' ').filter(Boolean).length;
-      expect(words).toBeGreaterThanOrEqual(2);
-      expect(words).toBeLessThanOrEqual(4);
+      expect(words, c.key).toBeGreaterThanOrEqual(1);
+      expect(words, c.key).toBeLessThanOrEqual(Object.values(POWER).includes(c.id as never) ? 2 : 4);
     }
   });
 
   // (Round 10: the take says the charm's name and its gist, four words or so, as a callout line does: the names deck's
   // words, by key.)
-  it('says what each charm does as it is taken, in a few words after its name', () => {
+  // (DECISIONS 504: the take is the name alone. The arch has just said what it does.)
+  it('says each charm\'s name as it is taken, and nothing more', () => {
     // (Round 10, wave B: the take names the thing a charm is; every reader at run 3 asked what a charm was.)
-    for (const c of CHARMS) expect(charmTakeLine(c.id)).toBe(`${charmName(c.key)} charm: ${charmGist(c.id)}`);
-    expect(charmTakeLine(CHARM.slip)).toBe('Slipstream Lantern charm: lantern fills behind ghosts');
+    for (const c of CHARMS) expect(charmTakeLine(c.id)).toBe(charmName(c.key));
+    expect(charmTakeLine(POWER.ball)).toBe('Snowball');
   });
 
   it('names the three offers left to right as the arches stand, an empty one left out', () => {

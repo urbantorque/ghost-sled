@@ -27,7 +27,8 @@ type Any = any;
 // are read from round 11's pools, kept byte for byte in tests/fixtures/pools-r11; the bundled window records are
 // replayed beside them below.)
 const poolOf = (id: string): { record: string }[] => (JSON.parse(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'pools-r11', `${id}.json`), 'utf8')) as { ghosts: { record: string }[] }).ghosts;
-const bundledOf = (id: string): { record: string }[] => (JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', 'ghosts', `${id}.json`), 'utf8')) as { ghosts: { record: string }[] }).ghosts;
+// (22 December 2026, DECISIONS 504: the bundled pools ride the core ride now, whose feel is its own; F3's are the fixtures.)
+const bundledOf = (id: string): { record: string }[] => (JSON.parse(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'pools-r12', `${id}.json`), 'utf8')) as { ghosts: { record: string }[] }).ghosts;
 const OFF: FeelConfig = Object.fromEntries(FEEL_NAMES.map((n) => [n, false]));
 const roll = (k: number) => ({ mood: Mood.None, event: ChaosEvent.None, seed: (0x1234 + k * 2654435761) >>> 0 });
 

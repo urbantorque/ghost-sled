@@ -5,7 +5,7 @@ import type { SimConfig } from '../sim/sim';
 // them apart from app.ts (which no test can import). app.ts runExtra, its demo, its Trial branch and its rival probe read
 // these four and nothing else of the window.
 
-type Rules = Pick<SimConfig, 'mech' | 'window'>;
+type Rules = Pick<SimConfig, 'mech' | 'window' | 'core'>;
 
 /** The dev switches that change a live run's rules (app.ts liveRules' call): `lamps` stands the lines on any run, `r10`
  *  rides round 10's rules, `r11` round 11's. `r11` is read behind import.meta.env.DEV alone, so a release never passes
@@ -16,20 +16,23 @@ export interface RulesDev {
   lamps?: boolean;
   r10?: boolean;
   r11?: boolean;
+  /** Round 12's window without the core ride (?r12rules, behind import.meta.env.DEV as r11 is). */
+  r12?: boolean;
 }
 
 /** A live run's rules, `runs` the save's runs before it: round 11's on every run (the ghosts' gift from run 1, the lamplit
  *  lines from run LINES_RUN) and the window beside them, the record's bits 28, 29 and 30 (DECISIONS 435, 454). */
 export function liveRules(runs: number, dev: RulesDev = {}): Rules {
-  const r: Rules = { mech: { lines: runs + 1 >= LINES_RUN || dev.lamps === true }, window: true };
+  const r: Rules = { mech: { lines: runs + 1 >= LINES_RUN || dev.lamps === true }, window: true, core: true };
   if (dev.r10) delete r.mech;
   if (!r.mech || dev.r11) delete r.window;
+  if (!r.window || dev.r12) delete r.core;
   return r;
 }
 
 /** A demo's rules: its record's own, the window only beside round 11's (replay.ts never reads one without the other). */
-export function recordRules(rec: Pick<SimConfig, 'mech' | 'window'>): Rules {
-  return { ...(rec.mech ? { mech: rec.mech } : {}), ...(rec.mech && rec.window ? { window: true } : {}) };
+export function recordRules(rec: Pick<SimConfig, 'mech' | 'window' | 'core'>): Rules {
+  return { ...(rec.mech ? { mech: rec.mech } : {}), ...(rec.mech && rec.window ? { window: true, ...(rec.core ? { core: true } : {}) } : {}) };
 }
 
 /** What a Trial keeps of the run's rules when it hands the sim its own mountain, chaos and pool (trial.ts trialConfig):

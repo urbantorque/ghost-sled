@@ -37,8 +37,8 @@ import { HINT_TIMING } from './timing';
 // layout where the browser says it (KeyA is Q on an AZERTY keyboard).
 
 /** The lesson a hint kind teaches (the kinds keep their save keys). */
-type Lesson = 'steer' | 'crouch' | 'jump' | 'boost' | 'land' | 'drift' | 'spin' | 'flip' | 'draft' | 'charm' | 'line' | 'lineMissed' | 'gift' | 'combo' | 'lights';
-const LESSON: Record<HintKind, Lesson> = { steer: 'steer', back: 'steer', crouch: 'crouch', pop: 'jump', boostPop: 'jump', dash: 'boost', stomp: 'land', drift: 'drift', spin: 'spin', flip: 'flip', flipSpin: 'flip', draft: 'draft', charm: 'charm', line: 'line', lineMissed: 'lineMissed', gift: 'gift', combo: 'combo', lights: 'lights' };
+type Lesson = 'steer' | 'crouch' | 'jump' | 'boost' | 'land' | 'drift' | 'spin' | 'flip' | 'draft' | 'charm' | 'wall' | 'line' | 'lineMissed' | 'gift' | 'combo' | 'lights';
+const LESSON: Record<HintKind, Lesson> = { steer: 'steer', back: 'steer', crouch: 'crouch', pop: 'jump', boostPop: 'jump', dash: 'boost', stomp: 'land', drift: 'drift', spin: 'spin', flip: 'flip', flipSpin: 'flip', draft: 'draft', charm: 'charm', wall: 'wall', line: 'line', lineMissed: 'lineMissed', gift: 'gift', combo: 'combo', lights: 'lights' };
 /** Round 11 (clear4): the tips that point at the lantern: the boost's, and the lights' ("Gold lights fill it"). */
 const AT_LANTERN = (k: HintKind | null): boolean => k === 'dash' || k === 'lights';
 export type Way = 'keys' | 'mouse' | 'touch' | 'pad';
@@ -71,7 +71,7 @@ export function lessonWords(kind: HintKind, mode: InputMode): string {
 }
 
 /** Which thumb a touch lesson uses: the left (drag) or the right (hold), or neither (it stands elsewhere). */
-const THUMB: Record<Lesson, 'l' | 'r' | null> = { steer: 'l', spin: 'l', crouch: 'r', jump: 'r', land: 'r', flip: 'r', drift: 'r', boost: null, draft: null, charm: null, line: null, lineMissed: null, gift: null, combo: null, lights: null };
+const THUMB: Record<Lesson, 'l' | 'r' | null> = { steer: 'l', spin: 'l', crouch: 'r', jump: 'r', land: 'r', flip: 'r', drift: 'r', boost: null, draft: null, charm: null, wall: null, line: null, lineMissed: null, gift: null, combo: null, lights: null };
 
 // ---------------------------------------------------------------- the player's own keyboard
 
@@ -86,6 +86,7 @@ const glyph = (name: IconName, cls = ''): HTMLElement => icon(name, `gs10-g${cls
 export function glyphs(l: Lesson, w: Way): HTMLElement[] {
   if (l === 'draft' || l === 'gift') return [glyph('ghost', 'is-ghost')];
   if (l === 'charm') return [glyph('arch', 'is-arch')];
+  if (l === 'wall') return [glyph('wall', 'is-gold')];
   if (l === 'line' || l === 'lineMissed') return [glyph('lantern', 'is-lamp')];
   // (Round 11, first2: the combo's clock. A fixed "×2" chip stood beside a combo at ×4, and "Combo" in the chip read as a
   // key to press.)

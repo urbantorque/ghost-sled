@@ -67,7 +67,7 @@ import { Rumble } from './rumble';
 import { WARD_CURVE } from './timescale';
 import { type InputSource, Run, type RunExtra, copySnap, emptySnap, lerpSnap } from './run';
 import { charmGatesOf, charmPoolOf, firstRunOf } from './charmpool';
-import { SHORT_OPEN_M, SHORT_STAGE, shortRun } from './shortrun';
+import { SHORT_LINE_M, SHORT_OPEN_M, SHORT_STAGE, shortRun } from './shortrun';
 import { SessionLog, localStore } from './sessionlog';
 import { lanternSignals } from './charmsignals';
 import { ALL_CHARMS, CHARMS, FIRST_GATE_Z } from '../sim/charms';
@@ -80,7 +80,7 @@ import { SYNERGY_KEYS } from './album';
 import { type LostTo, type PrimaryButton, type RunGoal, buttonWithCall, callOpen, goalPromiseOf, primaryButton, runGoal } from './goals';
 import { LANTERNS, litByTown, lightLantern } from './lanterns';
 import { setLanternRow } from '../render/lanternrow';
-import { type Hour, LIGHT_IDS, hasAltHour, hourOf, hourSwatches, lightReady, loadLight, loadLights, setHour } from '../render/palette';
+import { FIRST_PACE, type Hour, LIGHT_IDS, hasAltHour, hourOf, hourSwatches, lightReady, loadLight, loadLights, paceOf, setHour } from '../render/palette';
 import { type SpineOutcome, type SpineRun, type SpineSettlement, settleSpine } from './rank';
 import { albumModel, almanacModel, lanternRow, resultsSpine, titleSpine } from './spineview';
 import { flameNow } from './flame';
@@ -104,7 +104,7 @@ import { feelSave, feelStorage, feelSwitches, feelTag } from './feeldev';
 import { POOL_IDS, loadPool, poolFor, poolReady } from './pools';
 import { later, openLater } from './later';
 import { type GrudgeRow, type SettleResult, Settlement, cupMedalNow, dailyMedalNow, dailyStreakNow, isNemesis, type MedalThresholds, medalFor, medalsFor, settleBest, settleGrudge, settleRun, settleWinTop, oldScore, topScore, winTop } from './settle';
-import { inReach, openerHeldS } from './pacer';
+import { inReach, leftAlone, openerHeldS } from './pacer';
 import { PLAIN_SHOT, type TitleShot, devShot, reelField, titleShot } from './keyart';
 import { CROWN_GIFTS, DUEL_GIFTS, type Duel, KING, TWELVE, type TwelveOutcome, duelMountain, duelOn, duelRecord, duelStartLine, finalField, gateLine, hasBeaten, homeTime, lockText, mountainOpen, nextDuel, outcomeLine, poolStanding, readTwelve, settleTwelve, tallyLine, waitingRider, withheldRiders } from './twelve';
 import { type Standing, aheadOf, byStanding, clock, finishZOf, marginPhrase, placeAtFinish, predictedTime, recordStanding } from './standing';
@@ -138,6 +138,8 @@ const LOG_EVERY_MS = 5000;
 /** Dev-only overrides for play-tests and screenshots: ?mood=3&event=1&m=2&autoride=1. */
 const DEV = new URLSearchParams(location.search);
 const DEV_ON = import.meta.env.DEV || DEV.has('debug');
+/** The core ride (sim/core.ts, DECISIONS 504): the course a live run rides, as windowrules.ts liveRules hands it its rules. */
+const CORE = liveRules(0, { r10: DEV_ON && DEV.has('r10rules'), r11: import.meta.env.DEV && DEV.has('r11rules'), r12: import.meta.env.DEV && DEV.has('r12rules') }).core === true;
 /** Round 12, the feel lab (feeldev.ts): the dev server's feel build, `?debug&feel=airBoost,softCap`. Null in a release. */
 const FEEL = import.meta.env.DEV ? feelSwitches(DEV.get('feel'), DEV.get('sens')) : null;
 /** The attract reel starts at least 6 s into the replays: before that its riders sit on top of each
@@ -550,7 +552,7 @@ export class App {
     this.cup = cupMountain(this.trialWeek());
     this.trial = trialFor(this.trialWeek());
     // (The hours lane: the world's first light is the hour picked for the mountain it opens on.)
-    setHour(this.hourPicked() ? 'alt' : 'day');
+    this.lightHour();
     // (Round 10, the load lane: the title's own mountain's records are asked for now, so they arrive while the world is
     // built and the reel has them by the first frame; pools.ts.)
     void loadPool(this.mountain.id);
@@ -571,7 +573,7 @@ export class App {
   private build(): void {
     // (Round 11, the smooth1 lane: a save's first visit draws its snow lite until the full one is in, world.ts liteSnow:
     // a cold first visit's wait was the full snow's compile.)
-    this.world = new World(this.root, this.mountain.seed, qualityFor(this.tiers.tier), { liteSnow: this.save.data.runs === 0, starter: this.shortNow() });
+    this.world = new World(this.root, this.mountain.seed, qualityFor(this.tiers.tier), { liteSnow: this.save.data.runs === 0, starter: this.shortNow(), core: CORE });
     if (DEV_ON) this.world.devPipe(DEV);
     this.applyLook();
     this.audio.setQuality(detailOf(this.tiers.tier));
@@ -1230,7 +1232,7 @@ export class App {
     // taken on the title until the player rides: quality.ts hold, switchHeld.)
     this.tiers.hold(10);
     this.switchHeld = true;
-    this.world.setCourse(this.mountain.seed, this.shortNow());
+    this.world.setCourse(this.mountain.seed, this.shortNow(), CORE);
     // (The trials lane: the Trial picked is shown in its sky, so the title shows what its name says.)
     this.world.setMood(this.trialPick ? this.trial.chaos.mood : Mood.None);
     this.audio.setMood(Mood.None, biomeForSeed(this.mountain.seed), this.mountain.id);
@@ -1256,7 +1258,7 @@ export class App {
     this.trialOut = null;
     this.refreshDaily();
     this.applyHour();
-    this.world.setCourse(this.mountain.seed, this.shortNow());
+    this.world.setCourse(this.mountain.seed, this.shortNow(), CORE);
     this.world.setMood(this.trialPick ? this.trial.chaos.mood : Mood.None);
     // (The title is the mountain's key art, composed for the logo's side: it is never shown mirrored. The toggle says
     // what Ride rides.)
@@ -1318,6 +1320,15 @@ export class App {
    *  try the batch alone: ?charms=all (every charm can be dealt), ?charms=<mask>, ?gates=1|2|3, ?firstrun. */
   private demoExtra: RunExtra = {};
 
+  /** Metres to the next lit wall (course.ts wallRuns), under 0 along it; Infinity with none near. */
+  private wallIn(sim: Run['sim']): number {
+    for (const w of sim.course.wallRuns) {
+      const d = w.z0 - sim.s.z;
+      if (d > -30) return d;
+    }
+    return Infinity;
+  }
+
   private runExtra(demo: boolean): RunExtra {
     const stage: RunExtra = this.short ? { endStage: SHORT_STAGE, starter: true } : {};
     if (demo) return { ...this.demoExtra, ...stage };
@@ -1337,7 +1348,7 @@ export class App {
     // run 6, in every mode; the record says so. (Dev: ?lamps stands the lines on any run, ?r10rules rides round 10's.)
     // (Round 12, DECISIONS 454: and the window's, the record's bit 30, only beside them. Dev server: ?r11rules rides 11's.
     // windowrules.ts, pinned by tests/r12rules.test.ts.)
-    Object.assign(extra, liveRules(d.runs, { lamps: DEV_ON && DEV.has('lamps'), r10: DEV_ON && DEV.has('r10rules'), r11: import.meta.env.DEV && DEV.has('r11rules') }));
+    Object.assign(extra, liveRules(d.runs, { lamps: DEV_ON && DEV.has('lamps'), r10: DEV_ON && DEV.has('r10rules'), r11: import.meta.env.DEV && DEV.has('r11rules'), r12: import.meta.env.DEV && DEV.has('r12rules') }));
     // (Round 12, dev server only: the feel build's candidates, feeldev.ts. A release never sets one.)
     if (import.meta.env.DEV && FEEL?.sim) extra.feel = FEEL.sim;
     return extra;
@@ -1406,7 +1417,7 @@ export class App {
         // (Counted only when the medal wall opens and reads it: a board builds its mountain's whole course and plans
         // its set pieces, and five of them for a wall nobody has opened cost the first frame about 150 ms at 6x.)
         const stars = (): NonNullable<MountainCard['stars']> => {
-          const b = masteryBoard(courseFor(m.seed), m.id, readMastery(d.mastery?.[m.id]), d.climb?.[m.id]?.medal ?? 0);
+          const b = masteryBoard(courseFor(m.seed, false, CORE), m.id, readMastery(d.mastery?.[m.id]), d.climb?.[m.id]?.medal ?? 0);
           // (Round 9, U4: the board itself too, each star's goal, for the medal wall's board of the mountain.)
           return { got: b.filter((s) => s.done).length, of: b.length, board: b.map((s) => ({ label: s.label, group: s.group, done: s.done })) };
         };
@@ -1438,7 +1449,7 @@ export class App {
       }),
       selected: tp ? 'trial' : this.mountain.id,
       // (Round 8: the flame, days in a row with a run of any kind, takes the Daily-only streak line's place.)
-      daily: { key: today, best: d.daily.key === today ? d.daily.best : 0, time: d.daily.last === today ? d.daily.time : undefined, ready: this.dailyReady, medal: dailyMedalNow(d.daily, today), streak: flame.alive ? flame.streak : 0, flame: true, board: this.dayBoard ? { of: this.dayBoard.of, rows: this.dayBoard.riders.slice(0, BOARD_ROWS).map((r) => ({ name: boardName(r.rider), time: r.ticks / 60, ...(r.rider === this.dayMine?.rider ? { you: true } : {}) })) } : null },
+      daily: { key: today, best: d.daily.key === today ? d.daily.best : 0, time: d.daily.last === today ? d.daily.time : undefined, ready: this.dailyReady, biome: biomeForSeed(this.daily.seed), medal: dailyMedalNow(d.daily, today), streak: flame.alive ? flame.streak : 0, flame: true, board: this.dayBoard ? { of: this.dayBoard.of, rows: this.dayBoard.riders.slice(0, BOARD_ROWS).map((r) => ({ name: boardName(r.rider), time: r.ticks / 60, ...(r.rider === this.dayMine?.rider ? { you: true } : {}) })) } : null },
       best: tp ? 0 : topScore(d.best[this.mountain.id]),
       bestTime: tp ? 0 : (d.best[this.mountain.id]?.time ?? 0),
       oldBest: tp ? 0 : (oldBest(d, this.mountain.id)?.score ?? 0),
@@ -1466,6 +1477,7 @@ export class App {
         key: week,
         week: weekNumber(week),
         ready: this.cupReady,
+        biome: biomeForSeed(this.cup.seed),
         mood: moodWords(moodInfo(cupRoll.mood).key).name,
         event: cupRoll.event !== ChaosEvent.None ? eventWords(eventInfo(cupRoll.event).key).name : null,
         best: d.best[`cup:${week}`]?.time ?? 0,
@@ -1744,7 +1756,7 @@ export class App {
     this.skipHook(false);
     g.scene.dispose();
     this.garagePlace = null;
-    setHour(this.hourPicked() ? 'alt' : 'day');
+    this.lightHour();
     this.world.restoreLight();
     this.applyLook();
     this.refreshTitle();
@@ -1948,7 +1960,7 @@ export class App {
     for (const m of MOUNTAINS) {
       const set = SETS[m.id];
       if (!set || !d.mastery?.[m.id] || (d.sets?.[m.id] ?? 0) >= 3) continue;
-      const board = masteryBoard(courseFor(m.seed), m.id, readMastery(d.mastery[m.id]), d.climb?.[m.id]?.medal ?? 0);
+      const board = masteryBoard(courseFor(m.seed, false, CORE), m.id, readMastery(d.mastery[m.id]), d.climb?.[m.id]?.medal ?? 0);
       const now = setPiecesFor(board.filter((s) => s.done).length, board.length);
       const held = d.sets?.[m.id] ?? 0;
       for (let i = held; i < now; i++) {
@@ -2099,7 +2111,7 @@ export class App {
       if (this.phase === 'title' && !this.startRun()) this.audio.ui('go', 0, 0);
     };
     const leg = this.night ? MOUNTAINS.find((m) => m.id === nightLeg(this.night!).mountain) : undefined;
-    if (leg && courseFor(leg.seed) !== this.world.course) return this.startWhenReady(this.prepareCourse(leg, true), go);
+    if (leg && courseFor(leg.seed, false, CORE) !== this.world.course) return this.startWhenReady(this.prepareCourse(leg, true), go);
     this.startNext = go;
   }
 
@@ -2173,6 +2185,7 @@ export class App {
       withheld: withheldRiders(d.twelve),
       // (Round 9: the course's own line.)
       finishZ: finishZOf(this.mountain.seed),
+      ...(this.short ? { cleanTo: SHORT_LINE_M } : {}),
     });
     if (cup && mine) picks.push({ name: mine.name, kind: 'you', score: mine.score, record: mine.record, distance: mine.distance });
     return picks.map((g) => {
@@ -2207,7 +2220,7 @@ export class App {
    *  line puts it. Null for the Daily, the Cup and a mountain with no other hour. */
   private hourHere(): { name: string; phrase: string } | null {
     if (!MOUNTAINS.some((m) => m === this.mountain)) return null;
-    const alt = hasAltHour(courseFor(this.mountain.seed).biome);
+    const alt = hasAltHour(courseFor(this.mountain.seed, false, CORE).biome);
     // (Round 10: its words are the names deck's, by the mountain: the palette's own name stays the render's.)
     return alt && (hourOpen(this.save.data, this.mountain.id) || (DEV_ON && DEV.get('hour') === 'alt')) ? hourWords(this.mountain.id) : null;
   }
@@ -2218,7 +2231,7 @@ export class App {
   private hourPicked(): boolean {
     // (A Trial rides the hour its week names, open or not: a look only.)
     const tr = this.trialHere();
-    if (tr) return tr.hour && hasAltHour(courseFor(trialMountain(tr).seed).biome);
+    if (tr) return tr.hour && hasAltHour(courseFor(trialMountain(tr).seed, false, CORE).biome);
     if (this.night || !this.hourHere()) return false;
     return this.hourDev || (this.save.data.hours ?? []).includes(this.mountain.id);
   }
@@ -2227,10 +2240,18 @@ export class App {
    *  run; where the world already stands on that course and the hour changed, it relights it. Nothing sets it between
    *  a run's start and the title, so the results and the reel keep the hour of the run they show. */
   private applyHour(): void {
-    const course = courseFor(this.mountain.seed, this.shortNow());
+    const course = courseFor(this.mountain.seed, this.shortNow(), CORE);
     const was: Hour = hourOf(course.biome);
-    setHour(this.hourPicked() ? 'alt' : 'day');
-    if (hourOf(course.biome) !== was && this.world.course === course) this.world.relight();
+    const pace = paceOf();
+    this.lightHour();
+    if ((hourOf(course.biome) !== was || paceOf() !== pace) && this.world.course === course) this.world.relight();
+  }
+
+  /** Sets the selected mountain's hour. A save's short first run, and the title that offers it, open in the day's last
+   *  gold and ride down into the dusk (core ride, DECISIONS 504): the light the game is sold on is the first it shows. */
+  private lightHour(): void {
+    const first = this.shortNow();
+    setHour(first || this.hourPicked() ? 'alt' : 'day', first ? FIRST_PACE : 1);
   }
 
   /** The title's hour pick: the day, or the mountain's other hour, saved for this mountain. */
@@ -2253,8 +2274,8 @@ export class App {
     const alt = this.hourHere();
     // (Round 10, the load3 lane: the swatches are the mountain's light, so a switch waiting on it shows the pick once it
     // is in, showMountain.)
-    if (!alt || !lightReady(courseFor(this.mountain.seed).biome)) return null;
-    const sw = hourSwatches(courseFor(this.mountain.seed).biome);
+    if (!alt || !lightReady(courseFor(this.mountain.seed, false, CORE).biome)) return null;
+    const sw = hourSwatches(courseFor(this.mountain.seed, false, CORE).biome);
     return { name: alt.name, phrase: alt.phrase, on: this.hourPicked(), day: sw.day, alt: sw.alt };
   }
 
@@ -2314,7 +2335,7 @@ export class App {
     // built the leg's course itself, 83 to 85 ms inside it, then a frame of 117 to 133 (notes/r11-perf2.md 1b).)
     const night = this.night;
     const leg = MOUNTAINS.find((m) => m.id === nightLeg(night!).mountain);
-    if (!leg || courseFor(leg.seed) === this.world.course) return this.ride();
+    if (!leg || courseFor(leg.seed, false, CORE) === this.world.course) return this.ride();
     this.ui.titleVeil(leg.id, mountainName(leg.id), () => {
       if (this.phase !== 'title' || this.night !== night) return;
       const t0 = performance.now();
@@ -2535,7 +2556,7 @@ export class App {
     }
     if (DEV_ON && (DEV.has('mood') || DEV.has('event'))) chaos = { mood: Number(DEV.get('mood') ?? 0) as Mood, event: Number(DEV.get('event') ?? 0) as ChaosEvent, seed: chaos.seed || 7 };
     // (r7, dev only: ?variant=N rides every set piece's Nth variant, ?legend=1 or 2 the mountain's legend.)
-    if (DEV_ON && DEV.has('variant')) chaos = rollForVariant(courseFor(this.mountain.seed), chaos, Number(DEV.get('variant')));
+    if (DEV_ON && DEV.has('variant')) chaos = rollForVariant(courseFor(this.mountain.seed, false, CORE), chaos, Number(DEV.get('variant')));
     if (DEV_ON && DEV.has('legend')) chaos = { ...chaos, event: ChaosEvent.None, legend: Number(DEV.get('legend')) };
     // A leg of the Long Night: its chaos is the night's, rising leg by leg (modes.ts legChaos).
     if (leg) chaos = leg.chaos;
@@ -2552,7 +2573,7 @@ export class App {
     // (A save's very first run ends at the first stage line, on a course of its own: shortrun.ts.)
     this.short = this.shortNow(!!leg);
     this.applyHour();
-    this.world.setCourse(this.mountain.seed, this.short);
+    this.world.setCourse(this.mountain.seed, this.short, CORE);
     this.world.setMood(chaos.mood, true);
     this.applyMirror(this.mirrorRun);
     this.director.mirrored = this.mirrorRun;
@@ -2911,7 +2932,7 @@ export class App {
       missionsCrossed: () => this.missionsCrossedNow(),
       graveyards: this.graves,
       // A named mountain's authored set pieces; a Daily's or a Cup's biggest places.
-      marquee: planMarquee(courseFor(this.mountain.seed), this.mountain.id === 'daily' || this.mountain.id === 'cup' ? null : this.mountain.id, this.chaos),
+      marquee: planMarquee(courseFor(this.mountain.seed, false, CORE), this.mountain.id === 'daily' || this.mountain.id === 'cup' ? null : this.mountain.id, this.chaos),
       // (Round 12, q2, R1: the run's goal, said once on the snow and held on the pill in the last stretch.)
       goal: this.goal && this.goal.key === key ? this.goal : null,
     });
@@ -3041,11 +3062,11 @@ export class App {
   private prepareCourse(m: MountainDef | RideMountain, night: boolean): Promise<void> {
     // (A short first run's course is its own, with the great ramp on it; the run after it rides the plain one.)
     const starter = !night && this.shortNow();
-    if (courseFor(m.seed, starter) !== this.world.course) {
+    if (courseFor(m.seed, starter, CORE) !== this.world.course) {
       // (Its hour as startRun sets it: a night's legs ride the day, applyHour reads the mountain Run Again has picked.)
       if (night) setHour('day');
       else this.applyHour();
-      this.world.setCourse(m.seed, starter);
+      this.world.setCourse(m.seed, starter, CORE);
     }
     // (Round 11, the smooth3 lane: and its start's ground made ahead, world.ts whenStartReady.)
     return this.world.whenStartReady();
@@ -4120,7 +4141,7 @@ export class App {
         const g = pool.find((p) => p.name === r.name);
         return [r.key, g && (g.finishTick ?? -1) > 0 ? (g.finishTick as number) / 60 : null] as const;
       }));
-      const course = courseFor(this.mountain.seed);
+      const course = courseFor(this.mountain.seed, false, CORE);
       const fresh = settleMastery(course, this.mountain.id, rec, { gates: this.gatesThisRun, moments: this.director.marqueeDone, time: kept.time, riderTimes, clean: this.director.falls === 0 }, this.climbAtStart?.medal ?? 0, d.climb?.[key]?.medal ?? 0, rides);
       d.mastery[key] = rec;
       if (fresh.length) {
@@ -5368,6 +5389,7 @@ export class App {
 
     // Ghost poses and race events.
     const last = sim.course.stages[sim.endStage];
+    this.ghosts.leftAlone = leftAlone(sim.idleTicks);
     this.ghosts.pace(tick, sim.s.z, this.phase === 'run' && !sim.finished && !sim.s.crashed, sim.lineZ, this.short ? SHORT_OPEN_M : last.z1 - last.z0);
     this.ghostPoses.clear();
     for (const t of this.ghosts.tracks) {
@@ -5672,6 +5694,10 @@ export class App {
           this.spineFacts.tricks.push({ key, fresh: !this.spineFacts.tricks.some((t) => t.key === key) });
         }
         break;
+      case 'wall':
+        // (22 December 2026: a wall that paid is the wall's lesson done.)
+        if (e.phase === 'drop' || e.phase === 'launch') this.markHint('wall');
+        break;
       case 'charm':
         if (e.id >= 0) this.spineFacts.charms.push(CHARMS[e.id]?.key ?? String(e.id));
         // (Round 11, teach1: a charm taken from run 2 on is the gate's tip done.)
@@ -5923,6 +5949,7 @@ export class App {
         near: this.riderNear(sim),
         busy: !(this.ui.tipQuiet?.() ?? true),
         gateIn: this.teach.gateIn(sim),
+        wallIn: this.wallIn(sim),
         gateFirst: this.startHold !== null,
         lineSince: this.teach.lineSince,
         giftSince: this.teach.giftSince,

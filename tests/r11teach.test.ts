@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHARM, CHARMS, offersFor, STARTER_POOL } from '../src/sim/charms';
+import { CORE_POOL, POWER, coreOffers, corePool } from '../src/sim/core';
 import { charmPoolOf, FIRST_RUN_POOL } from '../src/game/charmpool';
 import { defaultSave } from '../src/game/save';
 import { cardKey, firstMet, hudTeachOf, SEASONED_RUNS, taughtRows, Teacher, WARD_COMBO_GAP_S, type TeachSim } from '../src/game/teach';
@@ -230,25 +230,27 @@ describe("the lamplit line's second tip (mech1's tip.lineMissed)", () => {
 });
 
 describe("run 1's arches", () => {
-  it('offer only charms that leave the lantern alone: Long Stride and Owl\'s Breath, the middle arch empty', () => {
+  // (DECISIONS 504: the avalanche and the spring runners, the two of the six that need no telling.)
+  it('offer the two power-ups that need no telling, the middle arch empty', () => {
     const fresh = defaultSave('Ada');
     expect(charmPoolOf(fresh)).toBe(FIRST_RUN_POOL);
     for (let seed = 1; seed < 40; seed++) {
-      const o = offersFor(seed * 7919, 0, charmPoolOf(fresh), []);
+      const o = coreOffers(seed * 7919, 0, corePool(charmPoolOf(fresh)), []);
       expect(o[1]).toBe(-1);
-      for (const id of o) if (id >= 0) expect([CHARM.stride, CHARM.owl]).toContain(id);
+      for (const id of o) if (id >= 0) expect([POWER.wave, POWER.spring]).toContain(id);
     }
-    // None of the four that change the lantern's rules.
-    for (const k of ['comet', 'second', 'wisp', 'hearth']) expect(FIRST_RUN_POOL & (1 << CHARMS.findIndex((c) => c.key === k))).toBe(0);
     const later = defaultSave('Ada');
     later.runs = 1;
-    expect(charmPoolOf(later)).toBe(STARTER_POOL);
+    expect(charmPoolOf(later)).toBe(CORE_POOL);
   });
 });
 
 describe('"How to ride"', () => {
   it('lists only what the save has been taught, in the order the first runs teach it', () => {
     expect(taughtRows({}, {}, 0)).toEqual([]);
+    // (The wall ride is new to every save: its tip alone lists it, never a count of runs.)
+    expect(taughtRows({ steer: 1, wall: 1 }, {}, 0)).toEqual(['steer', 'wall']);
+    expect(taughtRows({}, {}, SEASONED_RUNS + 1)).not.toContain('wall');
     expect(taughtRows({ steer: 1, crouch: 1, pop: 1 }, {}, 0)).toEqual(['steer', 'crouch', 'jump']);
     expect(taughtRows({ steer: 1, crouch: 1, pop: 1, [cardKey('lantern')]: 1, [cardKey('ward')]: 1 }, { dash: 1 }, 1)).toEqual(['steer', 'crouch', 'jump', 'lantern', 'boost', 'saved']);
     expect(taughtRows({}, {}, SEASONED_RUNS + 1)).toEqual(expect.arrayContaining(['steer', 'boost', 'saved', 'combo', 'charm', 'wake', 'drift']));

@@ -7,9 +7,9 @@ import { type Deck, deckOf } from './index';
 
 export const BOOKS = {
   // ---- a level's prizes, as a noun phrase (`prizeWords`); the first word is lower-case inside a sentence
-  'books.prize.charm': 'the {name} charm',
-  'books.prize.gate2': 'a second charm each run',
-  'books.prize.gate3': 'a third charm each run',
+  'books.prize.charm': 'the {name} power-up',
+  'books.prize.gate2': 'a second power-up each run',
+  'books.prize.gate3': 'a third power-up each run',
   'books.prize.contracts': 'today’s goals',
   'books.prize.album': 'the album',
   // (Round 12, r1, n23, n39, n54: a call is per mountain and ends when the rival is beaten. Six words: the title's quiet
@@ -38,9 +38,9 @@ export const BOOKS = {
   // (A level ahead whose prize's system is not named yet.)
   'books.prize.later': 'Something new to ride',
   // ---- what a reward is called on its card (game/almanac.ts rewardName): prizeWords reads this form, a screen its words
-  'books.reward.charm.name': 'Charm: {name}',
-  'books.reward.gate2.name': 'A second charm gate',
-  'books.reward.gate3.name': 'A third charm gate',
+  'books.reward.charm.name': 'Power-up: {name}',
+  'books.reward.gate2.name': 'A second power-up',
+  'books.reward.gate3.name': 'A third power-up',
   'books.reward.contracts.name': 'Daily contracts',
   'books.reward.album.name': 'The Spirit Album',
   'books.reward.rival.name': 'Call your rival',
@@ -56,7 +56,7 @@ export const BOOKS = {
   'books.reward.allLegs.name': 'Every leg of the Long Night',
   'books.reward.open.name': '{name}, open to ride',
   // (A prize as the title, the Progress room and a reward card name it, ui/words.ts prize.)
-  'books.card.charm': 'The {name} charm',
+  'books.card.charm': 'The {name} power-up',
   // (Round 10, wave B: the title's name in quotes, so a list of what opened reads it as one thing.)
   'books.card.title': 'The “{name}” title',
   'books.card.piece': 'The {name} {shelf}',
@@ -138,7 +138,7 @@ export const BOOKS = {
   'books.album.back': 'Back',
   'books.page.tricks': 'Tricks',
   'books.page.twelve': 'The Twelve',
-  'books.page.charms': 'Charms',
+  'books.page.charms': 'Power-ups',
   'books.page.night': 'The Long Night',
   // (Each sticker's name and where to find it, game/album.ts albumCatalogue.)
   'books.sticker.variant': '{name}, {v} of {of}',
@@ -155,7 +155,7 @@ export const BOOKS = {
   'books.hint.mirrorLevel': 'Finish {mountain} mirrored. A level reward opens it',
   'books.hint.trick': 'Land it',
   'books.hint.duel': 'Beat {name} on their own mountain',
-  'books.hint.charm': 'Pick it from a charm arch',
+  'books.hint.charm': 'Steer through its arch',
   'books.hint.synergy': 'Pick the two charms that make it',
   'books.sticker.night': { one: '1 leg of the Long Night', other: '{n} legs of the Long Night' },
   'books.hint.night': 'Ride the Long Night this far',
@@ -189,7 +189,7 @@ function prizeLowerWords(p: Prize, r: Reach): string | null {
   const n = p.name;
   switch (p.kind) {
     case 'charm':
-      return tb('books.prize.charm', { name: n.replace(/^Charm: /, '') });
+      return tb('books.prize.charm', { name: n.replace(/^Power-up: /, '') });
     case 'gate':
       return tb(/third/.test(n) ? 'books.prize.gate3' : 'books.prize.gate2');
     case 'feature':

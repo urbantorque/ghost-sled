@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import { Color, InstancedMesh, Matrix4, Quaternion, Vector3, type BufferAttribute, type ShaderMaterial } from 'three';
 import { courseFor } from '../src/sim/course';
 import { MOUNTAINS } from '../src/sim/mountains';
-import { FIRST_GATE_Z, charmFamily, laneX } from '../src/sim/charms';
+import { FIRST_GATE_Z, laneX } from '../src/sim/charms';
 import { BURST_S, CharmGates, archSlots, archState, charmGateGeometry, gateMaterial } from '../src/render/charmgates';
-import { FAMILY_INDEX } from '../src/render/charmglyphs';
+import { archFamily, FAMILY_INDEX } from '../src/render/charmglyphs';
 
 // Round 12, f4 (notes/r12-f4.md): the arches' per-instance data reaches the shader as uniform arrays read by
 // gl_InstanceID. Until then charmgates.ts sent its four instanced buffers again every frame an arch stood, and on this
@@ -33,7 +33,8 @@ function wanted(g: ReturnType<typeof gate>, lane: number, next: boolean, rz: num
   return {
     at,
     m: new Matrix4().compose(at, q, new Vector3(1, 1, 1)).toArray().map((v) => Math.fround(v)),
-    inst: [FAMILY_INDEX[charmFamily(id)], id, a.next],
+    // (DECISIONS 504: an arch's look, never its neighbour's: charmglyphs.ts archFamily.)
+    inst: [FAMILY_INDEX[archFamily(g.offers, lane)], id, a.next],
     seed: ((g.index * 0.618 + lane * 0.29) % 1 + 1) % 1,
     state: [a.burst, a.gutter, a.alpha, lane - 1].map((v) => Math.fround(v)),
   };
@@ -94,7 +95,7 @@ describe("the arches' slots", () => {
       expect([...cg.slots.m.subarray(lane * 16, lane * 16 + 16)]).toEqual(want.map((v) => Math.fround(v)));
       const a = archState(g, lane, true, rz, 0)!;
       const id = g.offers[lane];
-      expect([...cg.slots.inst.subarray(lane * 4, lane * 4 + 3)]).toEqual([FAMILY_INDEX[charmFamily(id)], id, a.next]);
+      expect([...cg.slots.inst.subarray(lane * 4, lane * 4 + 3)]).toEqual([FAMILY_INDEX[archFamily(g.offers, lane)], id, a.next]);
       expect(cg.slots.inst[lane * 4 + 3]).toBeCloseTo(((g.index * 0.618 + lane * 0.29) % 1 + 1) % 1, 6);
       expect([...cg.slots.state.subarray(lane * 4, lane * 4 + 4)]).toEqual([a.burst, a.gutter, a.alpha, lane - 1]);
       expect([...cg.slots.tint.subarray(lane * 3, lane * 3 + 3)]).toEqual([1, 1, 1]);

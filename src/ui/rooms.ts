@@ -5,12 +5,14 @@ import { LEGS } from '../game/modes';
 import { type Reach, xpNamed } from '../game/reached';
 import { SETS, SET_SHARES } from '../game/garage';
 import { STAR_GIFTS } from '../game/mastery';
-import { riderBust } from './art';
+import { mountainBiome, riderBust } from './art';
+import { poster } from './posters';
 import { barShare } from './almanac';
 import { h, sr, type Ctx } from './dom';
-import { fmt, metres, NBSP, progFigures } from './fmt';
+import { fmt, NBSP, progFigures } from './fmt';
 import { b9, ico9, medalDisc, openSheet, ordinal9, sheetFrame } from './kit9';
-import { medalDots, medalWords, pickerOrder, placeWords, reachIn } from './title';
+import type { IconName } from './icons';
+import { lockWords, medalDots, medalWords, pickerOrder, placeWords, reachIn } from './title';
 import { curly } from './words';
 import { prizesWords } from './deck/books';
 import { tr } from './deck/rooms';
@@ -148,8 +150,6 @@ function block(head: string, line: Node | string | null, action: HTMLElement | n
   return h('div', `gs9-block${cls ? ` ${cls}` : ''}`, h('div', '', h('h3', 'gs9-block-h', head), line ? h('p', 'gs9-block-p', line) : null), action, extra ? h('div', 'gs9-block-x', extra) : null);
 }
 
-const sep = (): HTMLElement => h('div', 'gs9-sep');
-
 /** A list row: its words, and its figure with its word at the far end. */
 function row(t: Array<Node | string | null>, v: Node | string | null, cls = ''): HTMLLIElement {
   return h('li', `gs9-row${cls ? ` ${cls}` : ''}`, h('span', 'gs9-row-t', ...t), v !== null ? h('span', 'gs9-row-v gs9-num', v) : null);
@@ -165,6 +165,11 @@ const aOr = (w: string): string => `${/^[aeiou]/i.test(w) ? 'an' : 'a'} ${w}`;
 function eventsRoom(f: Fill): void {
   const { m, r, o, body } = f;
   const sp = m.spine ?? null;
+  // Today's Daily (DECISIONS 504): the room opens on the mountain itself, its one line and its one button.
+  const dm = m.daily;
+  const dailyLine = dm.medal ? medalLine(dm.medal, dm.time && dm.time > 0 ? tr('rooms.daily.medalBest', { medal: MEDAL[dm.medal].toLowerCase(), time: clock(dm.time) }) : tr('rooms.daily.medal', { medal: MEDAL[dm.medal].toLowerCase() })) : tr('rooms.daily.line');
+  body.append(poster({ look: dm.biome ?? 'alpine', head: tr('rooms.daily.head'), line: dailyLine, act: choose(f, 'daily'), cls: 'is-hero' }));
+  if (dm.board) body.append(boardOf(dm.board));
   // Your days in a row: from the second day, as days in a row in the first ten runs; from run 11 your streak, its
   // seven days and its spare day (the word list's flame and ember).
   if (sp) {
@@ -181,35 +186,27 @@ function eventsRoom(f: Fill): void {
         li.setAttribute('aria-label', state === 'is-done' ? tr('rooms.streak.dayDone', { aria }) : state === 'is-next' ? tr('rooms.streak.dayNext', { aria }) : aria);
         days.append(li);
       }
-      const spare = fl.ember ? tr('rooms.streak.spare') : tr('rooms.streak.spareHow');
-      body.append(block(n > 0 ? tr('rooms.streak.head', { n }) : tr('rooms.streak.none'), `${line} ${spare}`, null, days, 'is-flame'), sep());
-    } else if (n >= 2) body.append(block(tr('rooms.days.head', { n }), line, null, null, 'is-flame'), sep());
+      body.append(block(n > 0 ? tr('rooms.streak.head', { n }) : tr('rooms.streak.none'), fl.ember ? tr('rooms.streak.spare') : line, null, days, 'is-flame'));
+    } else if (n >= 2) body.append(block(tr('rooms.days.head', { n }), line, null, null, 'is-flame'));
   }
-  // Today's Daily.
-  const dm = m.daily;
-  const dailyLine = dm.medal ? medalLine(dm.medal, dm.time && dm.time > 0 ? tr('rooms.daily.medalBest', { medal: MEDAL[dm.medal].toLowerCase(), time: clock(dm.time) }) : tr('rooms.daily.medal', { medal: MEDAL[dm.medal].toLowerCase() })) : tr('rooms.daily.line');
-  body.append(block(tr('rooms.daily.head'), dailyLine, choose(f, 'daily'), dm.board ? boardOf(dm.board) : null));
-  // This week's Cup and its league, from run 15.
+  // The week's Cup, from run 15, and its Trial, once Trials are open: two smaller posters side by side.
+  const week = h('div', 'gs9-week');
   const cup = r.cup ? (m.cup ?? null) : null;
   if (cup) {
-    body.append(sep());
-    const mood = cup.event ? tr('rooms.cup.moodEvent', { mood: cup.mood, event: aOr(cup.event) }) : tr('rooms.cup.mood', { mood: cup.mood });
-    const line = h('span', '', mood, cup.medal ? h('span', '', ' ', medalLine(cup.medal, cup.best > 0 ? tr('rooms.cup.medalBest', { medal: MEDAL[cup.medal].toLowerCase(), time: clock(cup.best) }) : tr('rooms.cup.medal', { medal: MEDAL[cup.medal].toLowerCase() }))) : null);
-    const lg = r.league ? (sp?.league ?? null) : null;
-    let league: HTMLElement;
-    if (lg && lg.place) {
-      const tb = b9(o.ctx, 'secondary', tr('rooms.league.button'), { icon: 'trophy', fk: 'league', aria: tr('rooms.league.buttonAria', { n: lg.division }), onClick: () => f.push(tr('rooms.league.view.title'), (b) => leagueTable(b, m), tb) });
-      league = h('div', 'gs9-det-act', h('p', 'gs9-block-p', tr('rooms.league.placeMoves', { place: tr('rooms.league.place', { division: divisionWords(lg.division), place: ordinal9(lg.place), of: LEAGUE_SIZE }), moves: leagueMoves(lg.division) })), tb);
-    } else league = h('p', 'gs9-block-p', tr('rooms.cup.join'));
-    body.append(block(tr('rooms.cup.head'), line, choose(f, 'cup'), league));
+    const line = cup.medal ? medalLine(cup.medal, cup.best > 0 ? tr('rooms.cup.medalBest', { medal: MEDAL[cup.medal].toLowerCase(), time: clock(cup.best) }) : tr('rooms.cup.medal', { medal: MEDAL[cup.medal].toLowerCase() })) : cup.event ? tr('rooms.cup.moodEvent', { mood: cup.mood, event: aOr(cup.event) }) : tr('rooms.cup.mood', { mood: cup.mood });
+    week.append(poster({ look: cup.biome ?? 'glacier', head: tr('rooms.cup.head'), line, act: choose(f, 'cup') }));
   }
-  // The week's Trial, once Trials are open.
   const t = r.trial ? (m.trial ?? null) : null;
   if (t) {
-    const held = t.medal ? medalLine(t.medal, t.best ? tr('rooms.trial.heldBest', { medal: MEDAL[t.medal], best: t.best }) : tr('rooms.trial.held', { medal: MEDAL[t.medal] })) : null;
-    const line = h('span', '', tr('rooms.trial.line', { name: t.name, rule: t.rule }), held ? h('span', '', ' ', held) : null);
-    const goals = t.targets ? h('p', 'gs9-block-p', t.unit ? tr('rooms.trial.goalsUnit', { a: t.targets[0], b: t.targets[1], c: t.targets[2], unit: t.unit, left: t.left }) : tr('rooms.trial.goals', { a: t.targets[0], b: t.targets[1], c: t.targets[2], left: t.left })) : null;
-    body.append(sep(), block(tr('rooms.trial.head'), line, choose(f, 'trial'), goals));
+    const line = t.medal ? medalLine(t.medal, t.best ? tr('rooms.trial.heldBest', { medal: MEDAL[t.medal], best: t.best }) : tr('rooms.trial.held', { medal: MEDAL[t.medal] })) : `${t.name}. ${t.left}.`;
+    week.append(poster({ look: mountainBiome(t.mountain) ?? 'volcanic', head: tr('rooms.trial.head'), line, act: choose(f, 'trial') }));
+  }
+  if (week.childElementCount) body.append(week);
+  // Your place in the Cup's league, a press from its table.
+  const lg = cup && r.league ? (sp?.league ?? null) : null;
+  if (lg && lg.place) {
+    const tb = b9(o.ctx, 'secondary', tr('rooms.league.button'), { icon: 'trophy', fk: 'league', aria: tr('rooms.league.buttonAria', { n: lg.division }), onClick: () => f.push(tr('rooms.league.view.title'), (b) => leagueTable(b, m), tb) });
+    body.append(block(tr('rooms.league.view.title'), tr('rooms.league.place', { division: divisionWords(lg.division), place: ordinal9(lg.place), of: LEAGUE_SIZE }), tb));
   }
 }
 
@@ -291,9 +288,43 @@ function leagueTable(body: HTMLElement, m: TitleModel): void {
 
 // ---------------------------------------------------------------- Progress
 
+/** The one goal the room leads with (DECISIONS 504; five stacked systems stood here): the rider of The Twelve who races
+ *  you next, over their mountain; before The Twelve are named, or while the next one's mountain is shut, the mountain to
+ *  open; with nothing left to chase, the crown. */
+function goalPoster(f: Fill): HTMLElement | null {
+  const { m, r, o } = f;
+  const tw = r.twelve ? (m.twelve ?? null) : null;
+  const go = (id: string, name: string, here: boolean, aria: string): HTMLElement =>
+    b9(o.ctx, 'secondary', tr('rooms.twelve.go'), {
+      icon: 'arrowR',
+      fk: 'goal-go',
+      sound: 'confirm',
+      aria,
+      onClick: () => {
+        f.close();
+        document.querySelector<HTMLElement>('.gs9-title [data-fk="ride"]')?.focus({ preventScroll: true });
+        if (!here || m.selected !== id) o.travel(id, name, () => o.hd.onSelectMountain(id));
+      },
+    });
+  const nx = tw?.next ?? null;
+  if (nx) {
+    const face = h('span', 'gs9-poster-face');
+    face.innerHTML = riderBust(nx.hat, nx.accent);
+    face.setAttribute('aria-hidden', 'true');
+    return poster({ look: mountainBiome(nx.mountainId) ?? 'alpine', head: tr('rooms.goal.beat', { name: nx.name }), line: nx.time ? tr('rooms.twelve.time', { time: nx.time, mountain: nx.mountain }) : nx.mountain, act: go(nx.mountainId, nx.mountain, nx.here, tr('rooms.twelve.goAria', { mountain: nx.mountain, name: nx.name })), extra: face, cls: 'is-hero' });
+  }
+  if (tw?.final) return poster({ look: mountainBiome(tw.final.mountainId) ?? 'lantern', head: tr('rooms.goal.last'), line: tr('rooms.twelve.final', { mountain: tw.final.mountain }), act: go(tw.final.mountainId, tw.final.mountain, tw.final.here, tr('rooms.goal.lastAria', { mountain: tw.final.mountain })), cls: 'is-hero' });
+  const shut = pickerOrder(m.mountains).find((c) => c.locked);
+  if (shut) return poster({ look: shut.biome, head: tr('rooms.goal.open', { mountain: shut.name }), line: curly(lockWords(shut, r)), act: null, cls: 'is-hero' });
+  if (tw?.crowned) return poster({ look: 'lantern', head: tr('rooms.goal.crown'), line: tr('rooms.twelve.crowned'), act: null, cls: 'is-hero' });
+  return null;
+}
+
 function progressRoom(f: Fill): void {
   const { m, r, o, body } = f;
   const sp = m.spine ?? null;
+  const hero = goalPoster(f);
+  if (hero) body.append(hero);
   // Your level (Rider Rank, shown from 1: page 0 is level 1) and what the next one gives.
   if (sp) {
     const b = sp.bar;
@@ -301,56 +332,41 @@ function progressRoom(f: Fill): void {
     fill.style.transform = `scaleX(${barShare(b).toFixed(4)})`;
     const bar = h('span', 'gs9-bar', fill);
     bar.setAttribute('aria-hidden', 'true');
-    const xp = fmt(b.need);
     const prizes = b.next && b.next.length > 0 ? prizesWords(b.next, r) : null;
     // (Round 11, teach1: XP is said from run 11, game/reached.ts XP_RUN.)
     const named = xpNamed(r.run);
+    const xp = fmt(b.need);
     const next = !b.next || b.next.length === 0 ? tr('rooms.level.done') : prizes ? tr(named ? 'rooms.level.next' : 'rooms.level.nextBare', { prizes, xp }) : tr(named ? 'rooms.level.nextLevel' : 'rooms.level.nextLevelBare', { n: b.page + 2, xp });
-    const ch = r.almanac ? sp.chapter : null;
-    const chapter = ch ? h('p', 'gs9-block-p', tr('rooms.level.month', { name: ch.name, page: ch.page, of: ch.of })) : null;
     const al = r.almanac ? b9(o.ctx, 'secondary', tr('rooms.level.rewards'), { icon: 'book', fk: 'almanac', onClick: () => o.hd.onOpenAlmanac?.() }) : null;
-    body.append(block(tr('rooms.level.head', { n: b.page + 1 }), curly(next.replace(/(\d) XP/, `$1${NBSP}XP`)), al, h('div', 'gs9-stack', bar, chapter)));
+    body.append(block(tr('rooms.level.head', { n: b.page + 1 }), curly(next.replace(/(\d) XP/, `$1${NBSP}XP`)), al, bar));
   }
-  // The Twelve, from run 3.
+  // Every long count is a press away: its picture, its name and its figure, and nothing else.
+  const tiles = h('div', 'gs9-tiles');
+  const tile = (name: IconName, head: string, figure: string, fk: string, press: (el: HTMLElement) => void): void => {
+    const t = b9(o.ctx, 'secondary', [ico9(name, 'gs9-tile-i'), h('span', 'gs9-tile-h', head), h('span', 'gs9-tile-n gs9-num', figure)], { fk, cls: 'gs9-tile', aria: tr('rooms.tileAria', { head, figure }), onClick: () => press(t) });
+    tiles.append(t);
+  };
+  const goals = sp && r.contracts ? [...sp.contracts, ...(sp.form ? [sp.form] : [])] : [];
+  const todo = goals.length + m.missions.length;
+  if (todo > 0) tile('check', tr('rooms.goals.head'), tr('rooms.count', { n: goals.filter((c) => c.done).length + m.missions.filter((c) => c.done).length, of: todo }), 'goals', (el) => f.push(tr('rooms.goals.head'), (b) => goalList(b, m, f), el));
   const tw = r.twelve ? (m.twelve ?? null) : null;
-  if (tw) {
-    const busts = h('div', 'gs9-busts');
-    for (const rg of tw.rungs) {
-      const s = h('span', `gs9-bust is-${rg.state}`);
-      s.innerHTML = riderBust(rg.hat, rg.accent);
-      s.style.setProperty('--rider', rg.accent);
-      s.setAttribute('role', 'img');
-      s.setAttribute('aria-label', tr(`rooms.twelve.bust.${rg.state}`, { name: rg.name, mountain: rg.mountain }));
-      busts.append(s);
-    }
-    const nx = tw.next;
-    const line = tw.crowned ? tr('rooms.twelve.crowned') : nx ? tr('rooms.twelve.next', { name: nx.name, mountain: nx.mountain, bio: twelveBio(nx.key, nx.bio) }) : tw.final ? tr('rooms.twelve.final', { mountain: tw.final.mountain }) : tw.waiting ? tr('rooms.twelve.waiting', { name: tw.waiting.rider.name, mountain: tw.waiting.rider.mountain, opens: tw.waiting.opens }) : (tw.hook ?? '');
-    const all = b9(o.ctx, 'secondary', tr('rooms.twelve.all'), { icon: 'rider', fk: 'twelve', onClick: () => f.push(tr('rooms.twelve.view'), (b) => ladder(b, m, f), all) });
-    body.append(block(tr('rooms.twelve.head', { n: tw.beaten, of: tw.of }), curly(line), all, busts));
-  }
-  // The Long Night, once open and named.
-  const ln = r.longNight ? (sp?.longNight ?? null) : null;
-  if (ln) {
-    const deep = ln.best ? tr('rooms.night.deepest', { n: ln.best.legs, m: metres(ln.best.z) }) : tr('rooms.night.none');
-    const go = b9(o.ctx, 'secondary', tr('rooms.night.ride'), {
-      icon: 'play',
-      fk: 'night',
-      sound: 'confirm',
-      aria: tr('rooms.night.rideAria'),
-      onClick: () => {
-        f.close();
-        o.hd.onRideMode?.({ kind: 'night' });
-      },
-    });
-    body.append(block(tr('rooms.night.head'), `${nightLegs(ln.legs)} ${deep}`, go));
-  }
-  // The album, from run 12.
-  if (sp?.album && r.album) body.append(block(tr('rooms.album.head'), tr('rooms.album.line', { got: sp.album.got, of: sp.album.of }), b9(o.ctx, 'secondary', tr('rooms.album.open'), { icon: 'sticker', fk: 'album', onClick: () => o.hd.onOpenAlbum?.() })));
-  // The medals: each mountain's, your place there and its stars, the Cup's and the Trial's.
+  if (tw) tile('rider', tr('rooms.twelve.view'), tr('rooms.count', { n: tw.beaten, of: tw.of }), 'twelve', (el) => f.push(tr('rooms.twelve.view'), (b) => ladder(b, m, f), el));
   const golds = m.mountains.reduce((n, c) => n + (c.medals ? c.medals.stages.filter((x) => x >= 3).length + (c.medals.run >= 3 ? 1 : 0) : 0), 0);
-  const md = b9(o.ctx, 'secondary', tr('rooms.medals.open'), { icon: 'trophy', fk: 'medals', onClick: () => f.push(tr('rooms.medals.head'), (b) => medalWall(b, m, f), md) });
-  body.append(block(tr('rooms.medals.head'), tr(r.stars ? 'rooms.medals.inStars' : r.ladder ? 'rooms.medals.inPlace' : 'rooms.medals.golds', { n: golds, of: m.mountains.length * 4 }), md));
-  // What there is to do, in one place (the greenlight review: today's goals stood in the Daily's room, a second list).
+  tile('trophy', tr('rooms.medals.head'), tr('rooms.count.golds', { n: golds, of: m.mountains.length * 4 }), 'medals', (el) => f.push(tr('rooms.medals.head'), (b) => medalWall(b, m, f), el));
+  if (sp?.album && r.album) tile('sticker', tr('rooms.album.head'), tr('rooms.count', { n: sp.album.got, of: sp.album.of }), 'album', () => o.hd.onOpenAlbum?.());
+  const ln = r.longNight ? (sp?.longNight ?? null) : null;
+  if (ln)
+    tile('lantern', tr('rooms.night.head'), ln.best ? tr('rooms.night.legsBest', { n: ln.best.legs }) : tr('rooms.night.ride'), 'night', () => {
+      f.close();
+      o.hd.onRideMode?.({ kind: 'night' });
+    });
+  body.append(tiles);
+}
+
+/** Today's goals, the extra one and the missions: one list of what there is to do, a press in. */
+function goalList(body: HTMLElement, m: TitleModel, f: Fill): void {
+  const { r } = f;
+  const sp = m.spine ?? null;
   // Today's goals and the extra one (the word list's contracts and form contract), from run 3.
   if (sp && sp.contracts.length > 0 && r.contracts) {
     const list = h('ul', 'gs9-list');
@@ -358,20 +374,15 @@ function progressRoom(f: Fill): void {
     const pays = (xp: number): string => (xpNamed(r.run) ? tr('rooms.goals.xp', { xp }) : '');
     for (const c of sp.contracts) list.append(row([check(c.done), c.text], c.done ? tr('rooms.done') : pays(c.xp), c.done ? 'is-done' : ''));
     if (sp.form) list.append(row([check(sp.form.done), tr('rooms.goals.extra', { text: sp.form.text.charAt(0).toLowerCase() + sp.form.text.slice(1) })], sp.form.done ? tr('rooms.done') : pays(sp.form.xp), sp.form.done ? 'is-done' : ''));
-    // (Round 9, U4: the count says what is listed, the extra goal with the day's three.)
-    const done = sp.contracts.filter((c) => c.done).length + (sp.form?.done ? 1 : 0);
-    const of = sp.contracts.length + (sp.form ? 1 : 0);
-    body.append(block(tr('rooms.goals.head'), tr('rooms.goals.line', { done, of }), null, list));
+    body.append(block(tr('rooms.goals.today'), null, null, list));
   }
-  // The missions.
   if (m.missions.length > 0) {
     const list = h('ul', 'gs9-list');
     for (const mv of m.missions) {
       const [v, t] = progFigures(Math.min(mv.progress, mv.target), mv.target, mv.dp);
       list.append(row([check(mv.done), mv.text], mv.done ? tr('rooms.done') : tr('rooms.missions.of', { v, t }), mv.done ? 'is-done' : ''));
     }
-    const left = m.missions.filter((x) => !x.done).length;
-    body.append(block(tr('rooms.missions.head'), left > 0 ? tr('rooms.missions.left', { n: left }) : tr('rooms.missions.done'), null, list));
+    body.append(block(tr('rooms.missions.head'), m.missions.some((x) => !x.done) ? tr('rooms.missions.one') : tr('rooms.missions.done'), null, list));
   }
 }
 

@@ -29,7 +29,8 @@ import { titleRide } from '../src/ui/title';
 
 const PINE = MOUNTAINS[0];
 const LINE_Z = 1450;
-const pool = (JSON.parse(readFileSync('src/data/ghosts/pinecrest.json', 'utf8')) as { ghosts: { record: string }[] }).ghosts;
+// (Riders who reached the line: a pool may hold one who did not.)
+const pool = (JSON.parse(readFileSync('src/data/ghosts/pinecrest.json', 'utf8')) as { ghosts: { record: string; finishTick: number }[] }).ghosts.filter((g) => g.finishTick > 0);
 const fresh = () => defaultSave('Ada');
 
 /** Rides a record's own inputs, to its end or `to` ticks. */

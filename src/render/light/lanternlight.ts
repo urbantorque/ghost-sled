@@ -29,6 +29,8 @@ export const LIGHT: MountainLight = {
     p.low = c('#2E2A4A');
     p.lowLit = c('#5A5484');
     p.ridge = [c('#C6BCE4'), c('#9486CC'), c('#5E52A4')];
+    // (Core ride, DECISIONS 504: its own skyline, two horns over the valley of lanterns. It had Pinecrest's crown.)
+    p.massif.peak = 'horns';
     p.massif.rock = c('#3A3470');
     p.massif.glow = c('#FFC0A8');
     p.clouds = { low: 0.8, high: 0.5, top: 0.3, lit: c('#F4E6F2'), shade: c('#A092CC'), rim: c('#FFC8B4'), shadow: 0.25 };

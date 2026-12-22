@@ -215,7 +215,7 @@ const poolsSaid = new Set<string>();
  *  (ghosts.ts poolAsk: the window on a build that has it), and a hash of the bots' own code (src/bot), the cache's key
  *  beside the sim version: a pool cached by an older bot or other rules is never read again. */
 const botHashes = new Map<string, string>();
-export function poolRules(M: Mods): { window: boolean; bot: string } {
+export function poolRules(M: Mods): { window: boolean; core: boolean; bot: string } {
   let bot = botHashes.get(M.root);
   if (!bot) {
     const h = createHash('sha1');
@@ -224,7 +224,8 @@ export function poolRules(M: Mods): { window: boolean; bot: string } {
     bot = h.digest('hex').slice(0, 10);
     botHashes.set(M.root, bot);
   }
-  return { window: M.ghosts.poolAsk ? M.ghosts.poolAsk(0, 0, 10, 0).window === true : false, bot };
+  const ask = M.ghosts.poolAsk ? M.ghosts.poolAsk(0, 0, 10, 0) : null;
+  return { window: ask?.window === true, core: ask?.core === true, bot };
 }
 
 /** The Daily's and the Cup's rivals, generated as the app's worker generates them (10 riders, 16 bot runs, a
@@ -232,17 +233,17 @@ export function poolRules(M: Mods): { window: boolean; bot: string } {
  *  pool is the same for everyone. Each pool's rules go to the ride log (stderr). */
 function generatedPool(M: Mods, seed: number, salt: number, tagline: string, cacheDir: string | null): Any[] {
   const pr = poolRules(M);
-  const file = cacheDir ? resolve(cacheDir, `pool-${seed >>> 0}-${salt >>> 0}-v${M.sim.SIM_VERSION}-${pr.window ? 'window' : 'r11'}-b${pr.bot}.json`) : '';
+  const file = cacheDir ? resolve(cacheDir, `pool-${seed >>> 0}-${salt >>> 0}-v${M.sim.SIM_VERSION}-${pr.core ? 'core' : pr.window ? 'window' : 'r11'}-b${pr.bot}.json`) : '';
   let ghosts: Any[] | null = null;
   if (file && existsSync(file)) ghosts = JSON.parse(readFileSync(file, 'utf8'));
   if (!poolsSaid.has(tagline)) {
     poolsSaid.add(tagline);
-    process.stderr.write(`pool ${tagline}: rules ${pr.window ? 'window' : 'r11'}, bot ${pr.bot}, sim v${M.sim.SIM_VERSION}, ${ghosts ? 'cached' : 'made'}
+    process.stderr.write(`pool ${tagline}: rules ${pr.core ? 'core' : pr.window ? 'window' : 'r11'}, bot ${pr.bot}, sim v${M.sim.SIM_VERSION}, ${ghosts ? 'cached' : 'made'}
 `);
   }
   if (!ghosts) {
     let runs: Any[] = [];
-    const made = M.pool.generatePool(seed, 10, salt, { budgetRuns: 16, maxTicks: 60 * 60 * 3.5, riders: 3, fast: 2, fastTries: 3, report: (r: Any[]) => (runs = r), window: pr.window });
+    const made = M.pool.generatePool(seed, 10, salt, { budgetRuns: 16, maxTicks: 60 * 60 * 3.5, riders: 3, fast: 2, fastTries: 3, report: (r: Any[]) => (runs = r), window: pr.window, ...(pr.core ? { core: true } : {}) });
     const finish = new Map(runs.filter((r) => r.sim.finished).map((r) => [r.record.name, r.sim.s.finishTick]));
     ghosts = made.map((g: Any) => ({ ...g, ...(finish.has(g.name) ? { finishTick: finish.get(g.name) } : {}) }));
     if (file) {
@@ -465,6 +466,7 @@ function ride(M: Mods, p: PlannedRun): RodeRun {
     const s = sim.s;
     // (Round 9: the course's own line and last stage, as app.ts paces them: the riders stop reading you at its last stage.)
     const lastStage = sim.course.stages ? sim.course.stages[sim.course.stages.length - 1] : null;
+    if (M.pacer.leftAlone && sim.idleTicks !== undefined) gm.leftAlone = M.pacer.leftAlone(sim.idleTicks);
     gm.pace(sim.tick, s.z, !sim.finished && !s.crashed, lineZ, short ? (p.shortOpen ?? M.short.SHORT_OPEN_M) : lastStage ? lastStage.z1 - lastStage.z0 : undefined);
     if (coach) coachStep(sim);
     // The first minute, a second at a time: your metres and each rider's gap to you (for reading a first run's race).
@@ -797,7 +799,7 @@ export function career(M: Mods, o: CareerOptions): CareerRun[] {
     // The duel on this mountain (app.ts duelHere), and the field (app.ts pickField).
     // (Round 8: the duels wait for a save's third run, duelOn's `runs`; an older build ignores it.)
     const duel = mi >= 0 ? M.twelve.duelOn(d.twelve, mi, open, d.runs) : null;
-    const entries = fieldFor(M, d, { key, pool, chaos, kind, duel, promised: promised?.key === key ? promised : null });
+    const entries = fieldFor(M, d, { key, pool, chaos, kind, duel, promised: promised?.key === key ? promised : null, short: !!o.short && !!M.short && M.short.shortRun(d, { mountain: key, friend: false, other: false }) });
     promised = null;
     const bestAtStart = d.best[key] ? { ...d.best[key] } : null;
     const climbAtStart = d.climb?.[key] ? JSON.parse(JSON.stringify(d.climb[key])) : null;
@@ -1081,7 +1083,7 @@ function raceFromOf(M: Mods, run: number): number {
 }
 
 /** The field the app would lay (app.ts pickField). */
-export function fieldFor(M: Mods, d: Any, o: { key: string; pool: Any[]; chaos: Any; kind: 'pool' | 'daily' | 'cup'; duel: Any; promised: Any; friend?: { name: string; score: number; record: string } | null }): Any[] {
+export function fieldFor(M: Mods, d: Any, o: { key: string; pool: Any[]; chaos: Any; kind: 'pool' | 'daily' | 'cup'; duel: Any; promised: Any; friend?: { name: string; score: number; record: string } | null; short?: boolean }): Any[] {
   const ownRec = d.best[o.key];
   const own = ownRec && M.save.recordOk(ownRec.record) ? ownRec : undefined;
   const grudge = M.save.rideableGrudge(d, o.key);
@@ -1113,6 +1115,7 @@ export function fieldFor(M: Mods, d: Any, o: { key: string; pool: Any[]; chaos: 
     withheld: M.twelve.withheldRiders?.(d.twelve) ?? [],
     // (Round 9: the course's own line, as app.ts gives the field: a run on the Old Run's 3,000 m finishes there.)
     finishZ: ((mm: Any) => (mm && M.standing.finishZOf ? M.standing.finishZOf(mm.seed) : undefined))(M.mountains.MOUNTAINS.find((x: Any) => x.id === o.key.replace(/^mirror:/, ''))),
+    ...(o.short ? { cleanTo: M.short.SHORT_LINE_M } : {}),
   });
   if (cup && mine) picks.push({ name: mine.name, kind: 'you', score: mine.score, record: mine.record, distance: mine.distance });
   return picks.map((g: Any) => {
@@ -1463,6 +1466,8 @@ export function barExpression(M: Mods, runs: readonly RunFacts[]): { vocabulary:
  *  the live rules, whichever mountain a friend's link opens), and `friend` the link's rider in the field. */
 export interface FirstRunOptions {
   raceFrom?: number;
+  /** Pinecrest's run 1 as a new player gets it: the short race to the first line. */
+  short?: boolean;
   friend?: { name: string; score: number; record: string } | null;
 }
 
@@ -1472,9 +1477,11 @@ export function firstRun(M: Mods, pilot: string, seed: number, mi = 0, live = fa
   const chaos = M.chaos.rollChaos(seed, 0, 0);
   // (A mountain past Pinecrest is ridden as if it were open, with no duel: the expression bar's rides.)
   const duel = mi === 0 ? M.twelve.duelOn(undefined, 0, (i: number) => M.twelve.mountainOpen(d, M.mountains.MOUNTAINS[i]), 0) : null;
-  const entries = fieldFor(M, d, { key: mountain.id, pool: M.pools[mountain.id], chaos, kind: 'pool', duel, promised: null, friend: o.friend ?? null });
+  const entries = fieldFor(M, d, { key: mountain.id, pool: M.pools[mountain.id], chaos, kind: 'pool', duel, promised: null, friend: o.friend ?? null, short: !!o.short && mi === 0 });
   let extra: Any = M.almanac ? { charmPool: M.almanac.almanacPool(d), charmGates: M.almanac.almanacGates(d), firstRun: true } : undefined;
   if (live) extra = { ...(extra ?? {}), ...(M.rules ? M.rules.liveRules(d.runs) : M.mech ? { mech: { lines: d.runs + 1 >= M.mech.LINES_RUN } } : {}) };
+  // (The race a new player gets: to the first stage's line, shortrun.ts.)
+  if (o.short && mi === 0 && M.short) extra = { ...(extra ?? {}), endStage: M.short.SHORT_STAGE, starter: true };
   // (Round 12, p1: on the live rules Pinecrest's first run is a save's run 1, and its race is held, voice.ts RACE_FROM_S. A
   // mountain past Pinecrest opens on passes, so its first run is a save's run 2 at the soonest (Frostfang, 4 passes) and
   // mostly run 3 or later, with the race from the start; it is ridden here with none held.)

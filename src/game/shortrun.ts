@@ -27,6 +27,9 @@ export const SHORT_STAGE = 0;
  *  six on 16 and within a second of the next rider on half, the novice 2nd or 3rd, the skilled pilots first. */
 export const SHORT_OPEN_M = 20;
 
+/** Its line, metres: the riders of its field are ones who reach it without a fall (field.ts cleanTo). */
+export const SHORT_LINE_M = 1450;
+
 /** Metres a rider's ghost is lifted at `z` over the great ramp, `v` its speed (m/s): up the ramp's face, then a flight
  *  off its lip, measured from the ground its record rode. */
 export function greatLift(r: { z: number; len: number; h: number }, z: number, v: number): number {

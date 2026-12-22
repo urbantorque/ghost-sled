@@ -20,6 +20,8 @@ export const HOWTO = {
   'howto.crouch.line': 'Hold to crouch. Crouching is faster.',
   'howto.jump.head': 'Jump',
   'howto.jump.line': 'Release to jump.',
+  'howto.wall.head': 'Wall Ride',
+  'howto.wall.line': 'Climb a wall, then drop back in. The higher you climb, the faster you leave.',
   'howto.land.head': 'Perfect Landing',
   'howto.land.line': 'Tap when landing.',
   'howto.land.mouse': 'Click when landing.',
@@ -33,8 +35,8 @@ export const HOWTO = {
   'howto.saved.line': 'Keep it lit and it takes a crash for you.',
   'howto.combo.head': 'Combo',
   'howto.combo.line': 'Moves in a row multiply. A fall loses the combo. Moves fill your lantern.',
-  'howto.charm.head': 'Charms',
-  'howto.charm.line': 'Ride through one. It changes this run.',
+  'howto.charm.head': 'Power-ups',
+  'howto.charm.line': 'Steer through one. It lasts the run.',
   'howto.wake.head': 'A Ghost’s Wake',
   'howto.wake.line': 'Stay in their wake, then pass.',
   'howto.drift.head': 'Drift',
@@ -44,7 +46,7 @@ export const HOWTO = {
   'howto.flip.head': 'Flip',
   'howto.flip.line': 'Hold in the air to flip.',
   /** Round 12 (q1): the charms held on the run being ridden, each by its name and what it does (the books' words). */
-  'howto.charms.head': 'Charms Held',
+  'howto.charms.head': 'Power-ups Held',
   // (The lamplit line's and the ghosts' gift's rows are the mech1 lane's words: src/ui/deck/mech.ts, sheet.*.)
   /** A combo's chip on its row, as the HUD draws it. */
   'howto.combo.chip': '×2',

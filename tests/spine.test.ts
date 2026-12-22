@@ -14,6 +14,7 @@ import { OPENER_LEAD, OPENER_MIN, OPENER_STEADY, openerOf, openerRate } from '..
 import { isPaint, paintById } from '../src/game/paints';
 import { XP, nextPage, settleSpine, xpTicks, type SpineRun } from '../src/game/rank';
 import { defaultSave, type SaveData } from '../src/game/save';
+import { CORE_POOL } from '../src/sim/core';
 import { FINISH_Z } from '../src/game/standing';
 import { FIRST_DUEL_RUN, KING, TWELVE, duelMountain, duelOn, mountainOpen, nextDuel } from '../src/game/twelve';
 import { MOUNTAINS } from '../src/sim/mountains';
@@ -41,18 +42,20 @@ function save(): SaveData {
 }
 
 describe('the Almanac', () => {
-  it('has fifty pages, a reward on every one, and the first ten each change how a run plays', () => {
+  // (DECISIONS 504: pages 3, 7 and 8 gave charms; with six power-ups from the start they give gifts.)
+  it('has fifty pages, a reward on every one, and seven of the first ten change how a run plays', () => {
     expect(ALMANAC).toHaveLength(PAGES);
     for (const p of ALMANAC) expect(p.rewards.length).toBeGreaterThan(0);
     const plays = new Set(['charm', 'gate', 'feature', 'sled', 'mirror', 'legs']);
-    for (const p of ALMANAC.slice(0, 10)) if (p.n !== 3) expect(p.rewards.some((r) => plays.has(r.kind)), `page ${p.n}`).toBe(true);
+    for (const p of ALMANAC.slice(0, 10)) if (![3, 7, 8].includes(p.n)) expect(p.rewards.some((r) => plays.has(r.kind)), `page ${p.n}`).toBe(true);
   });
 
-  it('opens every charm into the pool by page 43, from the six starters', () => {
+  // (DECISIONS 504: the twenty-four charms gave way to six power-ups, every rider's from the first run.)
+  it('holds the six power-ups from the start, and no page adds to them', () => {
     const d = save();
     expect(almanacPool(d)).toBe(STARTER_CHARMS.reduce((m, k) => m | (1 << CHARM_IDS[k]), 0));
     d.rank = { xp: xpToPage(43), claimed: 43 };
-    expect(almanacPool(d)).toBe((1 << 24) - 1);
+    expect(almanacPool(d)).toBe(CORE_POOL);
   });
 
   it('stands one charm gate, a second from page 1 and a third from page 4', () => {

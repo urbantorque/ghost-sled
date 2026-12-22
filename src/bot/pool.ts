@@ -61,6 +61,8 @@ export interface PoolOptions {
    *  rider of the pool, so a Daily's and a Cup's field ride the player's rules, the lines as a player has them from run
    *  6. Absent: round 10's rules, as the bundled pools were made. */
   window?: boolean;
+  /** The core ride (core.ts), beside the window. */
+  core?: boolean;
 }
 
 /** The fast end (round 7). A pool stepped evenly through the bots' results holds two or three riders
@@ -130,7 +132,7 @@ export function generatePool(seed: number, count: number, salt: number, opts: Po
   const rng = new Rng(hash32(seed, salt, 0x9057));
   const budget = Math.max(count, opts.budgetRuns ?? Math.max(count + 4, Math.round(count * 2.4)));
   const maxTicks = opts.maxTicks ?? 60 * 60 * 5;
-  const rules: BotRules = opts.window ? { window: true } : {};
+  const rules: BotRules = opts.window ? { window: true, ...(opts.core ? { core: true } : {}) } : {};
   const runs: PoolRun[] = [];
   // Every run, in the order made, for the fields of the runs after it.
   const made: { skill: number; track: Track; signature: boolean }[] = [];

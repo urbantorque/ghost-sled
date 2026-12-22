@@ -145,6 +145,26 @@ function onString(i: number, n: number, z: number, finishZ: number): number {
   return tight * (place + wander) - STRING_OPENS * Math.min(1, Math.max(0, z / finishZ));
 }
 
+/** The riders wait for one who rides (DECISIONS 504). A sled nobody has steered or crouched for IDLE_FROM_S is left:
+ *  over the next IDLE_OVER_S the string draws on until its back is IDLE_AHEAD metres in front, still in sight, and the
+ *  first touch brings it back. (On the short first race they waited for anyone to the last 20 m, so a sled left alone
+ *  came 2nd of 6, a fall and all.) */
+export const IDLE_FROM_S = 5;
+export const IDLE_OVER_S = 4;
+export const IDLE_AHEAD = 14;
+/** The quickest a rider may go by a sled left alone: past PACE_MAX, for the slow ones have its whole length to make up. */
+export const IDLE_MAX = 1.4;
+
+/** How far a sled has been left to itself, 0 (ridden) to 1, from the ticks since its rider last did anything. */
+export function leftAlone(idleTicks: number): number {
+  return Math.min(1, Math.max(0, (idleTicks / 60 - IDLE_FROM_S) / IDLE_OVER_S));
+}
+
+/** The metres the whole string is drawn on ahead of a sled left alone (stringOffset's own, on top). */
+export function idleOffset(left: number, z: number, finishZ: number): number {
+  return left * (IDLE_AHEAD - STRING_BACK + WANDER + STRING_OPENS * Math.min(1, Math.max(0, z / finishZ)));
+}
+
 /** A real time (seconds) a rider who read you can be raced on, against your time or your pace to the line. */
 export function inReach(real: number | null, yours: number): boolean {
   return real !== null && real >= yours * REACH;
@@ -156,9 +176,9 @@ export function reading(z: number, finishZ: number, open = PACE_OPEN): boolean {
 }
 
 /** The next rate from the current one and the rate that would land a rider on its place, never under `least`. */
-export function paceRate(cur: number, want: number, least = PACE_MIN): number {
+export function paceRate(cur: number, want: number, least = PACE_MIN, most = PACE_MAX): number {
   const step = Math.max(-PACE_EASE, Math.min(PACE_SLEW, want - cur));
-  return Math.max(least, Math.min(PACE_MAX, cur + step));
+  return Math.max(least, Math.min(most, cur + step));
 }
 
 /** Your speed, read steadily (m/s). */

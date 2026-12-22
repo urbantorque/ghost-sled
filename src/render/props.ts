@@ -576,6 +576,15 @@ export class Props {
     this.dirty = true;
   }
 
+  /** Something was smashed at z: its chunk is built again without it (a grown snowball fells what a sled cannot, core.ts). */
+  smashed(z: number): void {
+    const i = Math.floor(z / CHUNK_LEN);
+    for (let k = i - 1; k <= i + 1; k++) this.cache.delete(k);
+    this.dirty = true;
+  }
+
+  private gone: ReadonlySet<number> = new Set();
+
   /** `nearChunk` is the player's chunk: the instances up to it are what the rear-view mirror needs. */
   update(from: number, to: number, collected: Set<number>, destroyed: Set<number>, nearChunk = to): void {
     if (!this.started) {
@@ -585,6 +594,11 @@ export class Props {
         this.idleOpen = true;
         this.pump();
       }, LANDMARK_START_MS);
+    }
+    // (A new run stands everything the last one felled up again.)
+    if (destroyed !== this.gone) {
+      if (this.gone.size > 0) this.cache.clear();
+      this.gone = destroyed;
     }
     if (!this.dirty && from === this.range.from && to === this.range.to) return;
     this.range = { from, to };
@@ -854,7 +868,7 @@ export class Props {
     const chunk = c.chunk(i);
     this.collecting = new Map();
     for (const o of chunk.obstacles) {
-      if (o.soft) continue;
+      if (o.soft || this.gone.has(o.id)) continue;
       if (o.kind === 'log') {
         const dx = o.x2 - o.x;
         const dz = o.z2 - o.z;

@@ -52,6 +52,11 @@ for the landing. **Gablefall** (after Frostfang) is a hill town so snowed in tha
 step under the last, the alleys hopped, the street below the slow way and its corner drifts the way back up. Each
 new mountain's other hour opens on an Almanac page of its own, and its mirror when its home riders are beaten.
 
+**The ride.** A sled left alone is the slowest thing on the mountain. Turning from side to side, tucking, drifting,
+riding a wall and landing well build drive, and drive is speed. Climb a wall to store more: drop back in and it pays, or
+let go up there and the sled is thrown off the lip. Every mountain has one great ramp (`src/sim/core.ts`,
+DECISIONS 504).
+
 **The race.** From your second run on a mountain seven ghosts ride with you, spread from a little quicker than
 your best recent run to your slowest: whichever run you have, someone is near. Every one is a real record.
 
@@ -65,9 +70,10 @@ steer centred and hold to flip. Let go of a grab just before touchdown and it is
 grab held into the snow lands clean; a deep one held into the snow on a big flight is a fall. Eighteen named tricks,
 one of them each sled's own move (two quick taps).
 
-**Charms.** Up to three gates a run, each three arches of light side by side: the arch you ride through is your charm
-for the rest of the run, with no menu and no stop. Twenty-four charms in three families (speed, style and survival)
-and seven named pairs; the middle arch is always a survival charm, so a rider who only steers still takes one.
+**Power-ups.** Up to three gates a run, each two arches of light with nothing between them: the arch you ride through is
+yours for the rest of the run, with no menu and no stop. There are six: Glide Wings, Snowball, Ghost Grapple,
+Avalanche, Wall Runners and Spring Runners. An arch gives nothing to a sled nobody has steered. (Records from before
+22 December 2026 replay with the twenty-four charms they were ridden with.)
 
 **Spirit Flow.** Style that outlives a banked combo builds a level from 0 to 6. It multiplies the lantern's gain and
 the points, gives a little speed, and is drawn on the rider: richer colour, a flame off the scarf, wind lines, sparks
@@ -77,19 +83,19 @@ and brighter ghosts.
 to a marker 300 m on. A clean close pass steals a wisp. The pool's riders race, draft and duel each other too.
 
 **Rider Rank and the Almanac.** Every run pays experience into one rank, and each rank turns a page of a fifty-page
-Almanac. The first ten pages each change play (the second and third charm gates, more charms, daily contracts, the
+Almanac. The first ten pages each change play (the second and third power-up gates, daily contracts, the
 album, a sled, a mirror mountain, the Long Night). A daily flame, three daily contracts, Cup leagues and monthly
 chapters that never expire give reasons to come back. Gifts stay the one currency; nothing bought wins a race; there
 are no ads.
 
 **After The Twelve.** Mirror mountains turn a course left for right (picture, steering and sound). The Long Night
-rides whole mountains back to back, carrying the lantern, the get-ups and the last three charms from leg to leg.
+rides whole mountains back to back, carrying the lantern, the get-ups and the last three power-ups from leg to leg.
 Every mountain has a second hour to earn (Pinecrest at Dusk, Frostfang at Noon, Ember at Night, Sakura in the Evening,
 Lanternfall at First Light, the Old Run by Lamplight, Gullhaven at Moonrise, Gablefall at Evensong), picked
 under Ride. With eight mountains the Long Night is sixteen legs, the eight and then the eight mirrored.
 
 **Trials (from Almanac page 35, or the crown).** Every week a twist on a named mountain, all eight by turns since
-the week of 21 December 2026, the same for everyone: mirrored, a mood, the other hour or an event, one charm family,
+the week of 21 December 2026, the same for everyone: mirrored, a mood, the other hour or an event, one family of power-ups,
 and what counts (the clock, the clock without a get-up, style points or perfect landings). Its bronze, silver and
 gold are set by the week's own field of riders; pick it on the Cup's card. Dev: `?debug&trials`,
 `?debug&week=2026-W50` (another week's Cup and Trial), `&demo=N` rides the Nth rider of the Trial's field.

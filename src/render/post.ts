@@ -1270,7 +1270,9 @@ export class PostFX {
     u.uUseBloom.value = this.bloomEnabled ? 1 : 0;
     u.uBloom.value = this.moodBloom * this.params.bloomScale;
     u.uFoot.value = this.moodFoot * this.params.footScale;
-    u.uSpeed.value = this.params.speed * (0.5 + 0.5 * this.moodGlass);
+    // (Core ride, DECISIONS 504: half the smear at the frame's edges. At speed the walls and what stands on them were a
+    // blur, just where the ride now asks you to look.)
+    u.uSpeed.value = this.params.speed * 0.5 * (0.5 + 0.5 * this.moodGlass);
     // (A calm mountain's lens keeps none of the punch's split either: a slingshot fires one every few
     // seconds in a pack, and the frame's edges were split red and blue more often than not.)
     u.uPunch.value = this.params.punch * this.fringeK * this.moodGlass;

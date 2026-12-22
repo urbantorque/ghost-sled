@@ -1,4 +1,4 @@
-import { CHARM, type CharmFamily } from '../sim/charms';
+import { CHARM, type CharmFamily, charmFamily } from '../sim/charms';
 
 // The charms' glyphs and their families' colours (round 8, G2). Each of the 24 charms has one small pictogram, drawn
 // once into an atlas on idle time (a 2D canvas, white on clear; the shader tints it), so a gate's three arches, a
@@ -21,6 +21,23 @@ export const STYLE_DEEP_HEX = '#9B3DF2';
 
 /** The family's index: its arch's shape (charmgates.ts) and its place in FAMILY_HEX. */
 export const FAMILY_INDEX: Record<CharmFamily, number> = { speed: 0, style: 1, survival: 2 };
+
+const FAMILIES: readonly CharmFamily[] = ['speed', 'style', 'survival'];
+
+/** The look an arch wears at its gate: its charm's family's, unless an arch to its left wears that already, then the
+ *  next one free. (Three charms at a gate are one of each family. The core ride's two power-ups are any two of six,
+ *  DECISIONS 504, and two green arches side by side had to be read to be told apart.) */
+export function archFamily(offers: readonly number[], lane: number): CharmFamily {
+  const worn: CharmFamily[] = [];
+  for (let l = 0; l <= lane; l++) {
+    if (offers[l] < 0) continue;
+    let f = charmFamily(offers[l]);
+    while (worn.includes(f)) f = FAMILIES[(FAMILIES.indexOf(f) + 1) % 3];
+    if (l === lane) return f;
+    worn.push(f);
+  }
+  return charmFamily(offers[lane] ?? 0);
+}
 
 /** The atlas: 8 columns by 4 rows of 64 px cells; a charm's cell is its id. */
 export const GLYPH_CELL = 64;
@@ -56,12 +73,15 @@ const DRAW: Record<number, (g: Ctx) => void> = {
     line(g, 30, 25, 10, 38);
   },
   [CHARM.kite]: (g) => {
-    // A kite on its string.
-    poly(g, [[38, 8], [52, 22], [38, 40], [24, 22]], true);
+    // The ghost grapple: a hook on its line.
+    line(g, 8, 8, 30, 26);
     g.beginPath();
-    g.moveTo(38, 40);
-    g.bezierCurveTo(30, 48, 22, 44, 12, 56);
+    g.moveTo(26, 30);
+    g.quadraticCurveTo(38, 18, 50, 30);
+    g.quadraticCurveTo(58, 46, 42, 54);
+    g.quadraticCurveTo(30, 56, 28, 44);
     g.stroke();
+    poly(g, [[22, 48], [28, 40], [36, 46]], false);
   },
   [CHARM.frost]: (g) => {
     // A snowflake.
@@ -79,10 +99,11 @@ const DRAW: Record<number, (g: Ctx) => void> = {
     }
   },
   [CHARM.star]: (g) => {
-    // A falling star: five points and its streak.
-    star(g, 40, 24, 13, 5.5);
-    line(g, 28, 34, 10, 52);
-    line(g, 33, 40, 22, 52);
+    // The avalanche: a peak and its slide.
+    poly(g, [[6, 50], [28, 14], [42, 36]], false);
+    disc(g, 32, 48, 7);
+    disc(g, 46, 44, 9);
+    disc(g, 20, 52, 5);
   },
   [CHARM.drum]: (g) => {
     // A drum with a drift's ring swung round it.
@@ -126,9 +147,10 @@ const DRAW: Record<number, (g: Ctx) => void> = {
     rrect(g, 14, 44, 36, 10, 3, true);
   },
   [CHARM.paper]: (g) => {
-    // A paper ribbon folding in the wind.
-    poly(g, [[8, 40], [20, 22], [30, 36], [42, 16], [54, 30]], false);
-    poly(g, [[8, 48], [20, 30], [30, 44], [42, 24], [54, 38]], false);
+    // The spring runners: a coil and the leap off it.
+    poly(g, [[14, 54], [44, 48], [14, 42], [44, 36], [14, 30]], false);
+    line(g, 29, 26, 29, 8);
+    poly(g, [[19, 17], [29, 7], [39, 17]], false);
   },
   [CHARM.whirl]: (g) => {
     // A spiral.
@@ -156,17 +178,13 @@ const DRAW: Record<number, (g: Ctx) => void> = {
     disc(g, 50, 10, 3.5);
   },
   [CHARM.bell]: (g) => {
-    // A bell on its rope.
+    // The wall runners: a bank and the way up it.
     g.beginPath();
-    g.moveTo(16, 46);
-    g.quadraticCurveTo(20, 42, 20, 32);
-    g.quadraticCurveTo(20, 16, 32, 16);
-    g.quadraticCurveTo(44, 16, 44, 32);
-    g.quadraticCurveTo(44, 42, 48, 46);
-    g.closePath();
-    g.fill();
-    disc(g, 32, 52, 4.5);
-    line(g, 32, 6, 32, 16);
+    g.moveTo(6, 54);
+    g.quadraticCurveTo(44, 54, 50, 12);
+    g.stroke();
+    poly(g, [[38, 20], [50, 9], [58, 22]], false);
+    line(g, 8, 40, 24, 38);
   },
   [CHARM.spirit]: (g) => {
     // Three rising waves of flow.
@@ -193,16 +211,10 @@ const DRAW: Record<number, (g: Ctx) => void> = {
     g.stroke();
   },
   [CHARM.feather]: (g) => {
-    // A feather.
-    g.beginPath();
-    g.moveTo(14, 54);
-    g.quadraticCurveTo(26, 30, 50, 10);
-    g.stroke();
-    g.beginPath();
-    g.moveTo(50, 10);
-    g.quadraticCurveTo(52, 34, 24, 44);
-    g.quadraticCurveTo(30, 22, 50, 10);
-    g.fill();
+    // The glide wings.
+    poly(g, [[32, 44], [6, 20], [14, 40], [32, 50]], true);
+    poly(g, [[32, 44], [58, 20], [50, 40], [32, 50]], true);
+    line(g, 32, 18, 32, 40);
   },
   [CHARM.stone]: (g) => {
     // A stone lantern: its cap, its light box and its foot.
@@ -213,17 +225,11 @@ const DRAW: Record<number, (g: Ctx) => void> = {
     rrect(g, 18, 48, 28, 6, 2, true);
   },
   [CHARM.bark]: (g) => {
-    // A shield with the bark's grain in it.
-    g.beginPath();
-    g.moveTo(32, 8);
-    g.lineTo(52, 16);
-    g.quadraticCurveTo(52, 44, 32, 56);
-    g.quadraticCurveTo(12, 44, 12, 16);
-    g.closePath();
-    g.stroke();
-    line(g, 26, 20, 26, 44);
-    line(g, 38, 20, 38, 44);
-    line(g, 32, 16, 32, 50);
+    // The snowball, and what it goes through.
+    disc(g, 26, 38, 17);
+    line(g, 46, 24, 56, 14);
+    line(g, 50, 36, 60, 36);
+    line(g, 38, 16, 42, 6);
   },
   [CHARM.lamp]: (g) => {
     // A small oil lamp and its flame.
@@ -292,18 +298,6 @@ function rrect(g: Ctx, x: number, y: number, w: number, h: number, r: number, fi
   g.closePath();
   if (fill) g.fill();
   else g.stroke();
-}
-
-function star(g: Ctx, x: number, y: number, r: number, ri: number): void {
-  g.beginPath();
-  for (let k = 0; k < 10; k++) {
-    const a = -Math.PI / 2 + (k * Math.PI) / 5;
-    const rr = k % 2 === 0 ? r : ri;
-    if (k === 0) g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
-    else g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
-  }
-  g.closePath();
-  g.fill();
 }
 
 /** A teardrop flame standing on (x, y), `w` wide and `h` tall. */

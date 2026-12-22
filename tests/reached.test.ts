@@ -106,8 +106,8 @@ describe('the screens ask the reach', () => {
     const album = { kind: 'feature', name: 'The Spirit Album' };
     expect(prizeWords(album, reachAt(2), true)).toBeNull();
     expect(prizeWords(album, reachAt(12), true)).toBe('the album');
-    expect(prizeWords({ kind: 'gate', name: 'A second charm gate' }, reachAt(1), true)).toBe('a second charm each run');
-    expect(prizeWords({ kind: 'charm', name: 'Charm: Kite String' }, reachAt(1))).toBe('The Kite String charm');
+    expect(prizeWords({ kind: 'gate', name: 'A second power-up' }, reachAt(1), true)).toBe('a second power-up each run');
+    expect(prizeWords({ kind: 'charm', name: 'Power-up: Ghost Grapple' }, reachAt(1))).toBe('The Ghost Grapple power-up');
   });
 
   it("keeps The Twelve and the ladder off the title's words before their runs", async () => {

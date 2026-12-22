@@ -83,6 +83,9 @@ export interface FieldInput {
   withheld?: readonly string[];
   /** The course's finish line (round 9: a new mountain's own length; absent, the five's). */
   finishZ?: number;
+  /** Riders who did not fall in this many metres are taken first (DECISIONS 504: a short first race, to its line, so
+   *  that none of them lies down in front of a sled left alone). */
+  cleanTo?: number;
 }
 
 export interface FieldPick {
@@ -111,12 +114,11 @@ export const ANCHOR_MAX = 420;
  *  read you (pacer.ts). A Daily or a Cup shares its field, so two true beginners ride far behind it there,
  *  and anyone finds a rider near them. */
 export const ANCHOR_DEFAULT = 150;
-/** A save's very first run on a bundled mountain (round 8, the race's floor): what a steady hand that only steers
- *  rides there (the lab's `line` pilot on run 1, scripts/playtest/r8-floor.ts; tests/r8bars.test.ts holds it
- *  within 6%). The field is laid round it (firstRoles): three riders quicker than a run that only steers or does
- *  nothing, so the podium is earned, and two a little slower, so a beginner who rides has someone to beat. The riders
- *  still read you (pacer.ts) until the last stage, which they ride on their own pace. A Daily or a Cup is shared and
- *  keeps ANCHOR_DEFAULT. */
+/** A save's very first run on a bundled mountain (round 8, the race's floor): the pace its field is laid round
+ *  (firstRoles): three riders quicker than it, so the podium is earned, and two slower, whom a beginner beats and a sled
+ *  left alone does not (tests/r8bars.test.ts holds both). (Round 8 took it from a run that only steers; since the core
+ *  ride, DECISIONS 504, that run is far slower and the pace is about a beginner's.) The riders still read you (pacer.ts)
+ *  until the last stage, which they ride on their own pace. A Daily or a Cup is shared and keeps ANCHOR_DEFAULT. */
 export const FIRST_RUN_PACE: Readonly<Record<string, number>> = { pinecrest: 138, frostfang: 138, ember: 128, sakura: 132, lanternfall: 136, oldrun: 92, gullhaven: 157, gablefall: 124 };
 /** Predicted times the anchor reads per key (the most recent). */
 export const ANCHOR_RUNS = 5;
@@ -298,7 +300,7 @@ function firstRoles(a: number, count: number): Role[] {
     { role: 'opener', target: 1.1 * a, lo: 1.05 * a, hi: 1.16 * a },
     { role: 'pack', target: 0.96 * a, lo: 0.93 * a, hi: 0.98 * a },
     { role: 'pace', target: 0.93 * a, lo: 0.9 * a, hi: 0.95 * a },
-    { role: 'opener', target: 1.19 * a, lo: 1.13 * a, hi: 1.3 * a },
+    { role: 'opener', target: 1.19 * a, lo: 1.13 * a, hi: 1.24 * a },
     { role: 'pace', target: 0.87 * a, lo: 0.8 * a, hi: 0.9 * a },
   ];
   const more = [1.05, 1.24, 1.12, 1.3];
@@ -348,8 +350,8 @@ function check(record: string | undefined | null): { distance: number; time: num
 }
 
 /** A rider who did not go down in its first FIRST_CLEAN_M metres (a pool from before falls were recorded has none). */
-function cleanStart(g: PoolGhostData): boolean {
-  return !(g.falls ?? []).some((m) => m < FIRST_CLEAN_M);
+function cleanStart(g: PoolGhostData, to = FIRST_CLEAN_M): boolean {
+  return !(g.falls ?? []).some((m) => m < to);
 }
 
 /** The candidate ladder (see the header): never a ghost of a different non-plain mood. */
@@ -432,9 +434,11 @@ export function pickField(i: FieldInput): FieldPick[] {
     const fits = (g: PoolGhostData) => !used.has(g) && spaced(g);
     let found: PoolGhostData | null = null;
     let widened = false;
-    for (let k = 0; k <= 3 && !found; k++) {
+    // (Asked for riders who stay up (cleanTo), every window is looked through for one before a rider who falls is taken.)
+    for (let q = i.cleanTo ? 0 : 4; q <= 7 && !found; q++) {
+      const k = q % 4;
       const w = widen(r, k);
-      const any = cands.filter((g) => timeOf(g) >= w.lo && timeOf(g) <= w.hi && fits(g));
+      const any = cands.filter((g) => timeOf(g) >= w.lo && timeOf(g) <= w.hi && fits(g) && (q > 3 || cleanStart(g, i.cleanTo)));
       if (!any.length) continue;
       // (Round 12, p1: a first run's opener with a clean start first, FIRST_CLEAN_M; the window as it was. And one who reads
       // you, never the promised rider or the grudge on its merits, so the opener, the last reader (pacer.ts openerOf), is

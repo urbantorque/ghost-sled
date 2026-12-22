@@ -11,6 +11,7 @@ import type { KitRider } from '../sim/kit';
 import { Lines } from './lines';
 import type { RideStyle } from './roster';
 import { AirPlan, Flight, PlanResult, Rot, RotParams, actionAt, predictFlight, runPlan, solveFlip, solveSpin, steerAt } from './model';
+import { POWER } from '../sim/core';
 import { CHARM, LANE_W, STARTER_POOL, charmFamily, synergiesOf } from '../sim/charms';
 import { GRAB_LATCH, TRICK } from '../sim/tricks';
 import { type MomentGate, type MomentPath, type MomentPlay, gateX, pathOff } from '../sim/moments';
@@ -21,6 +22,9 @@ import type { LampLine } from '../sim/mech';
 // It perceives late, updates its inputs a few times per second, plans lines, kickers, drifts and
 // tricks with an internal body model, and makes the mistakes people make. Everything random comes
 // from one seeded Rng, so a profile always produces the same run.
+
+/** How long a wall's line of lights runs (m; course.ts WALL_LINE_N by WALL_LINE_STEP). */
+const WALL_RUN_M = 52;
 
 export interface BotProfile {
   /** 0 (first run ever) to 1 (expert). */
@@ -603,9 +607,23 @@ export class Bot {
     // (Round 12, the window: along a lamplit line, lamp to lamp.)
     if (this.lamp) return lampX(this.lamp, z);
     // (Down a slalom of sitting gates the line is the slalom itself, one smooth swing gate to gate.)
-    const x = this.lines.safeX(z) + (this.slalom ? this.slalomOff(this.slalom, z) : this.off) + this.charmOff(z);
+    const x = this.lines.safeX(z) + (this.slalom ? this.slalomOff(this.slalom, z) : this.off) + this.charmOff(z) + this.wallOff(z);
     // (Round 9: a new mountain's line for this rider as it is at this thought.)
     return this.kitLine && !this.inStreet ? x + this.course.lineFor(z, this.rider) - this.lines.safeX(z) : x;
+  }
+
+  /** The core ride: metres off the line up the lit wall ahead, for a rider who goes for them (the better, the likelier;
+   *  each wall its own coin): in from 55 m out, up to the line of lights, and back down off it. */
+  private wallOff(z: number): number {
+    if (!this.sim.c) return 0;
+    for (const w of this.course.wallRuns) {
+      const u = z - w.z0;
+      if (u < -55 || u > WALL_RUN_M + 45) continue;
+      if (hashFloat(this.key, w.z0, 0x3a11) > 0.15 + 0.75 * this.t.skill) return 0;
+      const edge = this.course.centerX(z) + w.side * (this.course.halfWidth(z) + 2.6) - this.lines.safeX(z);
+      return edge * (u < 4 ? smoothstep(-55, 4, u) : u < WALL_RUN_M * 0.62 ? 1 : 1 - smoothstep(WALL_RUN_M * 0.62, WALL_RUN_M + 45, u));
+    }
+    return 0;
   }
 
   /** The lane this rider rides for at each charm gate, chosen once its offers are dealt (-1 not yet). */
@@ -619,7 +637,7 @@ export class Bot {
       if (z < g.z - 110 || z > g.z + 25) continue;
       if (g.lane >= 0 && z > g.z) return 0;
       let lane = this.lanes[g.index];
-      if (lane < 0 && g.offers[1] >= 0) lane = this.lanes[g.index] = this.pickLane(g.offers);
+      if (lane < 0 && (g.offers[0] >= 0 || g.offers[1] >= 0)) lane = this.lanes[g.index] = this.pickLane(g.offers);
       if (lane < 0 || lane === 1) return 0;
       const u = z < g.z - 40 ? smoothstep(g.z - 110, g.z - 40, z) : z <= g.z + 5 ? 1 : 1 - smoothstep(g.z + 5, g.z + 25, z);
       // (Aim a metre inside the arch's middle, toward the line: the lane is 4.6 m wide.)
@@ -651,7 +669,7 @@ export class Bot {
       const id = offers[lane];
       if (id < 0) continue;
       let score = want[charmFamily(id)] * (0.6 + 0.8 * rng.next());
-      if ((this.style === 'master' || this.style === 'wild' || t.skill > 0.8) && synergiesOf(held | (1 << id)).length > synergiesOf(held).length) score += 4;
+      if ((this.style === 'master' || this.style === 'wild' || t.skill > 0.8) && !this.sim.c && synergiesOf(held | (1 << id)).length > synergiesOf(held).length) score += 4;
       if (score > bestScore) {
         bestScore = score;
         best = lane;
@@ -2427,6 +2445,8 @@ function lampX(line: LampLine, z: number): number {
  *  round 10's, as every pool so far was made. */
 export interface BotRules {
   window?: boolean;
+  /** The core ride (core.ts), beside the window. */
+  core?: boolean;
 }
 
 /** Plays one bot run on the real Sim and also returns the finished Sim (for stats) and its track. With a field
@@ -2436,7 +2456,8 @@ export function runBot(seed: number, chaos: ChaosRoll, profile: BotProfile, maxT
   const charmPool = profile.charmPool ?? STARTER_POOL;
   // (Round 12: a window run rides round 11's rules too, lines and all, as a record with bit 30 must.)
   const win = rules.window === true;
-  const sim = new Sim(win ? { seed, chaos, sled: profile.sled, charmPool, mech: { lines: true }, window: true } : { seed, chaos, sled: profile.sled, charmPool });
+  const core = win && rules.core === true;
+  const sim = new Sim(win ? { seed, chaos, sled: profile.sled, charmPool, mech: { lines: true }, window: true, ...(core ? { core: true } : {}) } : { seed, chaos, sled: profile.sled, charmPool });
   const bot = new Bot(sim, profile);
   const rec = new InputRecorder();
   const cap = maxTicks + 2;
@@ -2456,7 +2477,7 @@ export function runBot(seed: number, chaos: ChaosRoll, profile: BotProfile, maxT
       const s = sim.s;
       for (const tr of tracks) {
         const p = pointAt(tr, sim.tick - 1);
-        if (p && !p.finished && draftsOn(s, p)) {
+        if (p && !p.finished && draftsOn(s, p, sim.power(POWER.hook))) {
           input |= DRAFT_BIT;
           break;
         }
@@ -2490,7 +2511,7 @@ export function runBot(seed: number, chaos: ChaosRoll, profile: BotProfile, maxT
     chaos,
     sled: profile.sled,
     charmPool,
-    ...(win ? { mech: { lines: true }, window: true } : {}),
+    ...(win ? { mech: { lines: true }, window: true, ...(core ? { core: true } : {}) } : {}),
     inputs: rec.encode(),
     ticks: rec.tickCount,
     score: sim.score,

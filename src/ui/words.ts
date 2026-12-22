@@ -4,7 +4,7 @@ import { tb } from './deck/books';
 import { tr } from './deck/results';
 
 // Round 9 (U1, U2): an Almanac reward named as a player would name the prize, for the title's quiet line, the
-// Progress room and the results' reward card. "Charm: Kite String" reads "The Kite String charm"; a garage piece names
+// Progress room and the results' reward card. "Power-up: Snowball" reads "The Snowball power-up"; a garage piece names
 // its shelf ("The Almanac Knot scarf"); never "+1", never "Page 5". From prototypes/r9/words.ts (milestone 0).
 
 // (Round 10: the words are the books' and the results' decks'.)
@@ -12,7 +12,7 @@ const SHELF: Record<string, string> = { scarf: tb('books.shelf.scarf'), trail: t
 
 /** The prize, as a noun phrase that can start a sentence. */
 export function prize(r: { kind?: RewardCard['kind']; name: string }): string {
-  const charm = /^Charm: (.+)$/.exec(r.name);
+  const charm = /^Power-up: (.+)$/.exec(r.name);
   if (charm) return tb('books.card.charm', { name: charm[1] });
   const title = /^Title: (.+)$/.exec(r.name);
   if (title) return tb('books.card.title', { name: title[1] });

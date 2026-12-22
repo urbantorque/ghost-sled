@@ -119,7 +119,8 @@ describe('the quiet line', () => {
     const bar = rankBar(31299);
     const spine = { bar } as unknown as NonNullable<TitleModel['spine']>;
     const t = plain(aimOf(title({ mountains: all, spine })).text);
-    expect(t).toMatch(/^[\d,]+ XP to the /);
+    // (DECISIONS 504: this page's charm is gifts now.)
+    expect(t).toMatch(/^[\d,]+ XP to (the |\d+ gifts$)/);
     expect(bare(t)).toBe(0);
   });
 
@@ -192,7 +193,7 @@ describe("the results' words", () => {
   const cases: ResultsModel[] = [
     base({ spine: spine({ kind: 'again', text: 'Run Again', sub: '300 XP to Rider Rank 8', aria: 'Run Again' }, [{ kind: 'sled', name: 'A new sled', page: 5, chapter: null }, { kind: 'flourish', name: 'A flourish for Spinning Top', page: 5, chapter: null }]) }),
     base({ spine: spine({ kind: 'mission', text: 'Run Again', sub: 'Mission: ride 800 m in one run. 12 m short', aria: 'Run again' }) }),
-    base({ runAgainLabel: { text: 'Next Duel: Old Wren', aria: 'Duel' }, spine: spine({ kind: 'duel', text: 'Next Duel: Old Wren', sub: 'On Pinecrest, head to head', aria: 'Duel' }, [{ kind: 'charm', name: 'Charm: Kite String', page: 2, chapter: null }]) }),
+    base({ runAgainLabel: { text: 'Next Duel: Old Wren', aria: 'Duel' }, spine: spine({ kind: 'duel', text: 'Next Duel: Old Wren', sub: 'On Pinecrest, head to head', aria: 'Duel' }, [{ kind: 'charm', name: 'Power-up: Ghost Grapple', page: 2, chapter: null }]) }),
     base({ finish: null, distance: 2140, crashCause: 'Hugged a tree', spine: spine({ kind: 'again', text: 'Run Again', sub: null, aria: 'Run Again' }) }),
     base({ raceLine: { text: 'Daily: Bronze. Silver at 2:27.6.', tone: 'event' }, spine: spine({ kind: 'again', text: 'Run Again', sub: null, aria: 'Run Again' }) }),
   ];
@@ -212,7 +213,7 @@ describe("the results' words", () => {
 
   it('name every prize of a page in words', () => {
     expect(storyReward(cases[0])).toMatchObject({ name: 'A new sled' });
-    expect(storyReward(cases[2])).toMatchObject({ name: 'The Kite String charm' });
+    expect(storyReward(cases[2])).toMatchObject({ name: 'The Ghost Grapple power-up' });
   });
 
   it('say the gifts as one figure: a prize of gifts joins the run’s own and is not turned over', () => {

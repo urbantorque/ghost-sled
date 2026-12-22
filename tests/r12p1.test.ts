@@ -489,7 +489,8 @@ describe("a first run's opener (field.ts FIRST_CLEAN_M, pacer.ts openerEnd): Pin
   });
 
   it("Pinecrest's opener is no longer the record that fell at 83 m; it was before the rule", () => {
-    const pool = full('pinecrest');
+    // (22 December 2026, DECISIONS 504: read on the pools it was found on, now the fixtures.)
+    const pool = withSlowRiders((JSON.parse(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'pools-r12', 'pinecrest.json'), 'utf8')) as { ghosts: PoolGhostData[] }).ghosts, 'pinecrest');
     const pip = pool.find((g) => g.name === 'Pip Thistle');
     expect(pip?.falls?.[0]).toBe(83);
     for (const seed of seeds) {

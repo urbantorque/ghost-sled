@@ -14,7 +14,7 @@ export const TRIAL = {
   'trial.rule.clean': 'Fastest without a fall',
   'trial.rule.score': 'Most points',
   'trial.rule.perfects': 'Most perfect landings',
-  'trial.only': '{rule}, {family} charms only',
+  'trial.only': '{rule}, {family} power-ups only',
   'trial.family.speed': 'speed',
   'trial.family.style': 'style',
   'trial.family.survival': 'survival',
@@ -46,7 +46,7 @@ export const TRIAL = {
 
   // ---- the start, on the HUD's card: the rule, and the family dealt or the week's name
   'trial.start': 'Trial: {rule}',
-  'trial.start.family': '{family} charms only',
+  'trial.start.family': '{family} power-ups only',
 
   // ---- the stage line in a run: the next medal the run can still take
   'trial.stage.fell': 'You fell: no medal',

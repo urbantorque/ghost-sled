@@ -1857,3 +1857,29 @@ critics passed; what they did not pass stays out of the picture (DECISIONS 372 o
   willow of marigold, lanterns let go), a podium a smaller show, an ordinary finish warm, a wreck gentle (the snow
   settling round the rider). Nothing an event draws sits over the rider. Ghosts in glass take the trick poses. Low
   keeps every beat but the light up the rider and the cooling; reduced motion keeps every beat and drops the motion.
+
+## 17. The core ride: the look (22 December 2026, DECISIONS 504)
+
+Where this section and an earlier one disagree, this one holds.
+
+- **A first run is the title's picture, ridden.** On a save's short first race the hour runs 2.2 times as fast as the
+  metres (`palette.ts` FIRST_PACE): gold to 320 m, full dusk by 860 m, the lamps lit at its arch. Every whole mountain
+  keeps its own pace.
+- **Snow has a shape.** The snow's shade leans a fifth of the way to its own dark on every mountain (`materials.ts`
+  SHADE_DEEP), so a bank, a wall and a crest read before the sled is on them.
+- **The edges stay legible.** The speed smear at the frame's edges is half what it was: the walls are where the ride asks
+  a player to look.
+- **Ghosts are the stars.** The three nearest cast their own light on the snow (one on Low), 6.5 m across it, stronger by
+  night than by day. Each draws a comet's tail between its runners, brightest under its sled and gone in under two
+  seconds. A ghost just passed flares to 13 m for half a second. Reduced motion drops the flare and keeps the light.
+- **Every mountain has its own skyline.** Lanternfall's is two horns of dark rock, the taller to one side, leaning toward
+  each other over a deep gate of sky. It had stood under Pinecrest's crown.
+- **A gate is two arches, and they are never the same colour or shape.** A power-up wears its family's look unless the
+  arch beside it already does; then it takes the next one free (`charmglyphs.ts` archFamily). Over each: one icon and
+  one or two words.
+- **One display face.** Kanit ExtraBold Italic (`tokens.css` 'GS Display', DECISIONS 505) sets the wordmark, headings,
+  mountain names, places, callouts and big buttons. Body text, small words, keycaps and any figure that runs while it is
+  read stay in the system face. Tracking on the display face is never tighter than -0.02em.
+- **Rooms open on a picture.** The Daily, the Cup, the Trial and Progress each lead with a poster: the mountain as the
+  game draws it, sinking into ink where the words stand, a heading over its whole width, then one line and one button.
+  The Garage shows every sled and piece, on a dusk ground so a pale one stands off it.

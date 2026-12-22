@@ -17,7 +17,7 @@ export const NIGHT = {
   'night.srMirrored': 'Leg {n} of {of}: {mountain}, mirrored.',
   'night.srWeather': 'Next: {deep}.',
   'night.srCarry': { one: 'You carry {pct} of a lantern and 1 fall left.', other: 'You carry {pct} of a lantern and {n} falls left.' },
-  'night.srCharms': 'Your charms: {list}.',
+  'night.srCharms': 'Your power-ups: {list}.',
   // (The results' one button after a night, app.ts nightResults.)
   'night.again': 'Ride the Long Night',
   'night.again.why': 'From its first leg',

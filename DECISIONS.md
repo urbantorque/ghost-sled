@@ -8577,3 +8577,59 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      - *No bit needed:* the first run's ramp and get-up are in no record (`SimConfig.starter`), so 454 stands.
      - *Still the owner's:* people watched (`?log` shows where each left), a real iPhone, Safari and Firefox, the sound,
        whether to host 502's service, and the CrazyGames upload, now of this zip.
+504. **The core ride: the designer's review of 22 December, built on the owner's word** ("Agree with all your
+     suggestions, implement all of these recommendations"). On the branch `core-ride`; not merged or published.
+     - *Hands-off comes last* (reverses 493's "Keep today's handling"): a sled left alone drags more, and turning,
+       drifting, tucking, walls and clean landings build a drive that drags less (`src/sim/core.ts`). A sled nobody
+       steered beat the lab's novice on four mountains of eight. Now, over two first runs on each, it is 6th of 6 on
+       all eight, and the novice beats it on all sixteen, 1st to 4th on fifteen of them.
+     - *The short first race too* (found by riding it, not by the lab, whose first runs were whole mountains): its ghosts
+       waited for anyone, so a sled left alone came 2nd of 6 after a fall. They now wait for a rider who rides: with no
+       steering or crouch for 5 s the string draws on ahead, still in sight, and the first touch brings it back
+       (`pacer.ts` leftAlone). Its field is riders who reach that line without a fall. Over six seeds: left alone, 6th
+       every time; the clumsiest beginner, 1st or 2nd.
+     - *No key held down wins either:* one key held hugged a wall and beat the novice on five mountains, and a tuck held
+       with no steering matched a mid rider. A wall tires after 2 s and rests before it pays again; a tuck alone builds
+       only a third of the drive.
+     - *Walls are the signature move:* climb to store speed, drop in or launch off the lip. On the five main mountains a
+       climbed wall saves 2.5 to 3.6 s over the snow beside it. Lights and the ghosts' lines go up there, and the first
+       run says "Ride up the wall" once.
+     - *Six power-ups for twenty-four charms:* Glide Wings, Snowball, Ghost Grapple, Avalanche, Wall Runners, Spring
+       Runners. Two arches, one either side, nothing between; an icon and a word or two. A first run gets Avalanche and
+       Spring Runners.
+     - *Found by measuring:* on one roll in five an untouched sled drifted through an arch, and Glide Wings alone flew it
+       down 50 s quicker; one hop on the Old Run was 24 s in the air. An arch gives nothing to a sled nobody has steered
+       since the last one, and a glide holds 1.25 s.
+     - *The course:* a great ramp on every mountain, and on the five main ones blind crests and tighter bends.
+     - *The look:* the first run goes from gold to dusk; deeper shade, less smear at the edges; ghosts carry a light on
+       the snow and a comet's tail, and passing through one flashes; Lanternfall's skyline has its own horns.
+     - *The menus:* the Garage shows each sled and piece; the Daily is a poster with the Cup's and the Trial's beside it;
+       Progress leads with one goal, the rest a press away. 24 lines of the rooms' deck, unread by any screen, are gone.
+     - *Old records are safe:* bit 31 of a record says the core ride and is only read beside bit 30. Without it every
+       record rides to the hash it had (pinned from af58aaff on 24 records, `tests/core.test.ts`). A best from before
+       still stands and is marked as ridden on the old rules. `SIM_VERSION` stays 10.
+     - *The bundled ghosts are made again* on these rules, all eight mountains; round 12's are kept in
+       `tests/fixtures/pools-r12`. The Daily's board refuses a run on the old rules (`dailyboard.ts`).
+     - *Found by looking:* the two arches at a gate could wear one colour, and had to be read to be told apart; they now
+       never do (`charmglyphs.ts` archFamily). The Garage's rows were squeezed until a sled's name was cut off.
+     - *How to Ride* lists the wall ride once its tip has shown; it had left the signature move out.
+     - *The posters* are the game's own pictures, one a mountain, 211 KB in all and fetched only when a room that shows
+       one opens (`scripts/posters.js` takes them again).
+     - *Nothing taken away:* charms a save opened are kept in it. The Almanac's charm pages give gifts instead, and an
+       album page's charm stickers are the six's.
+     - *Checked:* tsc clean; the suite green, 3,375 tests and 2 expected fails. Headless Chrome on the production build:
+       all eight mountains ridden on High, Pinecrest on Low, Ember at phone size; the title, Daily, Progress, Garage,
+       Settings and How to Ride on a desk and a phone; reduced motion; a first race with no hands on it, 6th of 6. No
+       console error. The build is 95.2 MB whole, of 110.
+     - *Not done:* one person watched (`PLAYTEST.md`); real riders' ghosts online (502); a real phone, Safari or Firefox; the sound heard; frame rates measured.
+505. **A display typeface: Kanit ExtraBold Italic, on the owner's word** ("Download it", 22 December).
+     - *Why:* the wordmark and every heading were set in whatever system font a player's device had, so the logo itself was
+       a different drawing on Windows, a Mac and Android.
+     - *What:* one file, 20,840 bytes, from `@fontsource/kanit` 5.3.1, under the SIL Open Font License (its notice beside
+       it, `src/assets/fonts/LICENSE.md`). Fetched first, so the loading screen's wordmark is the title's.
+     - *Where:* the wordmark, headings, mountain names, places, callouts, big buttons, and the names on a shared picture
+       or clip. Body text, small words and keycaps stay in the system font.
+     - *Not the running figures:* its digits are of many widths and it has no tabular set, so the clock, a combo's points
+       and the speed keep the text face (`tokens.css` --display-fig).
+     - *Found by looking:* the old font's tight tracking ran Kanit's letters into each other; loosened at the four places
+       that had it.

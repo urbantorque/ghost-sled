@@ -645,9 +645,9 @@ describe('the field is the one a job makes with no Run Again', () => {
     const pool = out.find((m) => m.type === 'pool') as Extract<WorkerOut, { type: 'pool' }>;
     const trial = out.find((m) => m.type === 'trial') as Extract<WorkerOut, { type: 'trial' }>;
     // (As the worker asks the pool, with nothing told.)
-    const plain = generatePool(0x51ed, 3, 5, { budgetRuns: 3, maxTicks: 60 * 12, riders: 3, fast: 2, fastTries: 3, window: true });
+    const plain = generatePool(0x51ed, 3, 5, { budgetRuns: 3, maxTicks: 60 * 12, riders: 3, fast: 2, fastTries: 3, window: true, core: true });
     expect(JSON.stringify(pool.ghosts)).toBe(JSON.stringify(plain));
-    const field = trialField(trialFor('2026-W50'), 60 * 6, true);
+    const field = trialField(trialFor('2026-W50'), 60 * 6, true, undefined, true);
     expect(JSON.stringify(trial.ghosts)).toBe(JSON.stringify(field.map((r) => r.ghost)));
     expect(JSON.stringify(trial.tallies)).toBe(JSON.stringify(field.map((r) => r.tally)));
     // (Each job told its progress before its answer, step by step, under its own ask.)

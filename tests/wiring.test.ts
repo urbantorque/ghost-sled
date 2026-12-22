@@ -46,13 +46,14 @@ function saveAt(n: number): SaveData {
 const hourOf = (o: { reward: { kind: string; mountain?: string } }): string | null => (o.reward.kind === 'hour' ? (o.reward.mountain ?? null) : null);
 
 describe('the new mountains’ other hours on the Almanac', () => {
-  it('sit on pages that held only a charm or gifts, each kept, between the five’s hours as each mountain opens between theirs', () => {
+  // (22 December 2026, DECISIONS 504: the charms left the Almanac, so two of the three pages hold the hour alone.)
+  it('sit on pages that held only a charm or gifts, the gifts kept, between the five’s hours as each mountain opens between theirs', () => {
     expect(ADDED_HOURS).toEqual({ gablefall: 16, oldrun: 23, gullhaven: 29 });
     for (const [m, page] of Object.entries(ADDED_HOURS)) {
       const p = ALMANAC[page - 1];
       expect(p.rewards[0], m).toEqual({ kind: 'hour', mountain: m });
       // (Never an emptied page: the charm or the gifts it held are still on it, and nothing else.)
-      expect(p.rewards.slice(1).map((r) => r.kind), m).toEqual([page === 23 ? 'gifts' : 'charm']);
+      expect(p.rewards.slice(1).map((r) => r.kind), m).toEqual(page === 23 ? ['gifts'] : []);
     }
     // The five's as they were.
     const five = ALMANAC.flatMap((p) => p.rewards.filter((r) => r.kind === 'hour' && !NEW.includes(r.mountain)).map((r) => `${(r as { mountain: string }).mountain}@${p.n}`));
@@ -157,10 +158,11 @@ describe('the new mountains’ mirrors', () => {
 });
 
 describe('the album’s new pages', () => {
-  it('holds 311 stickers (212 for the five and the rest, 266 as the three registered): each new page 33, as a page of the five is laid', () => {
+  // (DECISIONS 504: 311 and 212 until the twenty-four charms\' stickers became the six power-ups\'.)
+  it('holds 293 stickers (194 for the five and the rest): each new page 33, as a page of the five is laid', () => {
     const all = albumCatalogue();
-    expect(all).toHaveLength(311);
-    expect(all.filter((s) => !NEW.includes(s.mountain))).toHaveLength(212);
+    expect(all).toHaveLength(293);
+    expect(all.filter((s) => !NEW.includes(s.mountain))).toHaveLength(194);
     const c = albumCompletion(undefined).byMountain;
     for (const id of NEW) {
       expect(c[id].of, id).toBe(33);
@@ -210,9 +212,11 @@ describe('the title reel on the new mountains', () => {
       const names = pool(m.id).map((g) => g.name);
       const field = reelField(names, m.id, [KING.name]);
       expect(field.map((i) => names[i]), m.id).not.toContain(KING.name);
-      // (No field meets him in today's pools: every reel is the same with the rule or without it.)
-      expect(reelField(names, m.id), m.id).toEqual(field);
-      if (!NEW.includes(m.id)) expect(field, m.id).toEqual(REEL_FIELD.map((f) => Math.floor(names.length * f)));
+      // (On the core ride's pools he stands on one of Ember's picks, DECISIONS 504: the next rider up rides for him, and
+      // every other pick is the same with the rule or without it.)
+      const plain = reelField(names, m.id);
+      expect(field, m.id).toEqual(plain.map((i) => (names[i] === KING.name ? i + 1 : i)));
+      if (!NEW.includes(m.id)) expect(plain, m.id).toEqual(REEL_FIELD.map((f) => Math.floor(names.length * f)));
     }
     // Where he stands on a pick, the next rider up the pool rides in his place.
     const names = Array.from({ length: 50 }, (_, i) => (i === 30 ? KING.name : `rider ${i}`));

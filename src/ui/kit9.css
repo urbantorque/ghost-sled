@@ -89,6 +89,7 @@
 
 .gs9-sheet-h {
   font-size: var(--fs-xl);
+  font-family: var(--display);
   font-style: italic;
   font-weight: var(--fw-display);
   line-height: var(--lh-tight);
@@ -123,6 +124,7 @@
 .gs9-block-h {
   font-size: var(--fs-l);
   font-weight: var(--fw-display);
+  font-family: var(--display);
   font-style: italic;
   line-height: var(--lh-tight);
   padding-bottom: 0.06em;
@@ -661,10 +663,11 @@
   position: relative;
   padding: 0 0.12em 0.22em 0;
   font-size: clamp(30px, calc(var(--u) * 2.3), 46px);
+  font-family: var(--display);
   font-style: italic;
   font-weight: var(--fw-display);
   line-height: 1;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.01em;
   text-transform: uppercase;
   text-shadow: 0.05em 0.045em 0 var(--c-ghost), 0.1em 0.09em 0 rgba(18, 25, 51, 0.55);
 }
