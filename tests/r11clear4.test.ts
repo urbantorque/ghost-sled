@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Beat } from '../src/game/beats';
 import { HintCoach, TIP_READ_S, type HintCounts, type HintFrame, type HintStep } from '../src/game/hints';
-import { LANTERN_IN_S, Teacher, type TeachSim } from '../src/game/teach';
+import { Teacher, type TeachSim } from '../src/game/teach';
 import type { SimEvent } from '../src/sim/sim';
 import { BeatRouter } from '../src/ui/beatsui';
 import type { GameUI, HintKind, HudTeach } from '../src/ui/contract';
@@ -106,47 +106,35 @@ describe("the wake's tip", () => {
   });
 });
 
-describe("run 1's lantern on its own beat", () => {
-  it('comes onto the HUD LANTERN_IN_S after the lessons, and the lights it takes from then are the tip moment', () => {
+describe("run 1's lantern", () => {
+  it('comes onto the HUD when it saves you, and the lights taken from then are the tip moment', () => {
     const t = new Teacher();
     const { u, teach } = ui();
-    const h: Record<string, number> = { steer: 1, crouch: 1 };
+    const h: Record<string, number> = { steer: 1, crouch: 1, pop: 1 };
     t.begin(0, h, {}, sim(), u);
     const light: SimEvent[] = [{ type: 'light', gain: 20 } as unknown as SimEvent];
-    t.frame(0.1, light, sim(), h, u);
-    expect(t.lightsSince).toBe(Infinity);
-    h.pop = 1;
-    t.sync(h, {}, u);
+    t.frame(0.1, light, sim(100), h, u);
+    t.frame(9, light, sim(120), h, u);
     expect(teach.at(-1)?.lantern).toBe(false);
-    t.frame(LANTERN_IN_S + 0.05, [], sim(), h, u);
+    expect(t.lightsSince).toBe(Infinity);
+    t.frame(0.1, [{ type: 'ward', cause: 'tree', cells: 1 } as unknown as SimEvent], sim(20), h, u);
     expect(teach.at(-1)?.lantern).toBe(true);
-    // (After reading 1: its arrival is itself the tip's moment, so the meter never comes in without its words.)
+    t.frame(0.1, light, sim(40), h, u);
     expect(t.lightsSince).toBe(0);
-    t.frame(0.1, light, sim(), h, u);
-    expect(t.lightsSince).toBe(0);
-    t.frame(0.5, [], sim(), h, u);
+    t.frame(0.5, [], sim(40), h, u);
     expect(t.lightsSince).toBeCloseTo(0.5, 5);
-  });
-
-  it('comes in at once when a cell lights first', () => {
-    const t = new Teacher();
-    const { u, teach } = ui();
-    const h: Record<string, number> = {};
-    t.begin(0, h, {}, sim(), u);
-    t.frame(0.1, [], sim(100), h, u);
-    expect(teach.at(-1)?.lantern).toBe(true);
   });
 });
 
 type Call = [string, ...unknown[]];
-function rig(firsts: string[] = []) {
+function rig(firsts: string[] = [], runNo = 3) {
   const calls: Call[] = [];
   const rec =
     (tag: string) =>
     (...a: unknown[]) => {
       calls.push([tag, ...a]);
     };
-  const hud = { flashPass: rec('hud.flashPass'), news: rec('hud.news'), say: rec('hud.say'), showScore: rec('hud.showScore'), holdScore: rec('hud.holdScore'), flowState: rec('hud.flowState'), rankNow: rec('hud.rankNow'), lanternSpent: rec('hud.lanternSpent'), runNo: 1, comboTaught: true, lanternEmpty: false } as unknown as Hud;
+  const hud = { flashPass: rec('hud.flashPass'), news: rec('hud.news'), say: rec('hud.say'), showScore: rec('hud.showScore'), holdScore: rec('hud.holdScore'), flowState: rec('hud.flowState'), rankNow: rec('hud.rankNow'), lanternSpent: rec('hud.lanternSpent'), runNo, comboTaught: true, lanternEmpty: false } as unknown as Hud;
   const fx = { pop: rec('fx.pop'), side: rec('fx.side'), cashIn: rec('fx.cashIn'), lost: rec('fx.lost'), retireStamp: rec('fx.retireStamp'), ward: rec('fx.ward') } as unknown as Fx;
   const notices = { yieldToCrash: rec('notices.yieldToCrash'), passed: rec('notices.passed'), hasFirst: (w: string) => firsts.includes(w) } as unknown as Notices;
   return { calls, router: new BeatRouter(hud, fx, notices), of: (tag: string) => calls.filter((c) => c[0] === tag) };
@@ -174,7 +162,14 @@ describe("a crash's burst", () => {
     expect(r.of('hud.showScore').length).toBeGreaterThanOrEqual(1);
   });
 
-  it('keeps the wipeout and the falls left', () => {
+  it('keeps the wipeout and the falls left (on a first ride, the falls left alone: the fall is seen)', () => {
+    const tumble = [
+      { ...base, type: 'tumble', phase: 'start', cause: 'tree', left: 2, free: false, x: 0, z: 900 },
+      { ...base, type: 'tumble', phase: 'end', cause: 'tree', left: 2, free: false, x: 0, z: 900 },
+    ] as unknown as Beat[];
+    const first = rig([], 1);
+    first.router.handle(tumble);
+    expect(first.of('fx.pop').map((c) => String(c[1]).replace(/\u00A0/g, ' '))).toEqual(['2 falls left']);
     const r = rig();
     r.router.handle([
       { ...base, type: 'tumble', phase: 'start', cause: 'tree', left: 2, free: false, x: 0, z: 900 },

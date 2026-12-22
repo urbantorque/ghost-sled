@@ -243,7 +243,7 @@ describe('n3 and n17: the lesson reserve, and a tip whose moment is spent waitin
   });
 
   it("the lights' tip comes after a row's 7 s, landing lines every 2 s: its 6 s count only while the Voice lets it", () => {
-    const { v, step, now } = rig(1);
+    const { v, step, now } = rig(3);
     const c = new HintCoach();
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1 };
     const row: Ask = { id: 'row', place: 'low', rank: RANK.row, words: 'row', hush: 'line' };
@@ -280,7 +280,7 @@ describe('n3 and n17: the lesson reserve, and a tip whose moment is spent waitin
 
 describe("n7, n22 (the critics' recheck): a tip's refused time is its moment's", () => {
   it("time refused at one gold light does not stretch the next one's 6 s", () => {
-    const { v, step } = rig(1);
+    const { v, step } = rig(3);
     const c = new HintCoach();
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1 };
     let may = false;

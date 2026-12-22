@@ -1,9 +1,11 @@
 import { paceOf } from './slowriders';
 import { type RiderPoint, type RivalEvent, RivalWatch, draftsOn } from '../sim/rivals';
 import { riderByName } from '../bot/roster';
+import type { Ramp } from '../sim/course';
+import { greatLift } from './shortrun';
 import type { GhostKind } from '../ui/contract';
 import type { GhostRole } from './beats';
-import { AIR_RATE, OPENER_HEAD, OPENER_AIR, openerEnd, openerLead, openerOf, openerRate, PACE_AIM, PACE_EVERY, PACE_FROM, easeSpeed, ownOnMap, paceRate, playedOnMap, PACE_OPEN, reading, slowMap, stringOffset } from './pacer';
+import { AIR_RATE, OPENER_HEAD, OPENER_AIR, OPENER_MIN, PACE_MIN, openerEnd, openerLead, openerOf, openerRate, PACE_AIM, PACE_EVERY, PACE_FROM, easeSpeed, ownOnMap, paceRate, playedOnMap, PACE_OPEN, reading, slowMap, stringOffset } from './pacer';
 import { FINISH_Z, type Standing } from './standing';
 import {
   F_AIRPITCH,
@@ -341,6 +343,12 @@ export class GhostManager {
    *  run 2 until 6 s; pacer.ts openerHeldS: none on a run 1 a friend's link opened), set by the app as each run starts:
    *  on a save's own run 1 the opener answers you until 20 s after it (pacer.ts openerEnd). */
   raceFromS = 0;
+  /** The stage whose line this race ends on (a short first run, shortrun.ts), or null for the course's own finish. Set
+   *  before the field: every place, pass and margin then reads each rider at the line you race to. */
+  lineStage: number | null = null;
+  /** A short first run's great ramp (course.ts GREAT_RAMP): its riders' records were ridden without it, so they are
+   *  lifted over it as you are (shortrun.ts greatLift). Null on every other run. */
+  great: Ramp | null = null;
   onReady: (() => void) | null = null;
   /** Round 11 (the smooth1 lane): the bot jobs (the Daily's, the Cup's and the Trial's riders) not yet answered, and
    *  whether a run holds them (holdJobs). Round 12 (the g1 lane, G3): in the order asked, all in one worker of their own
@@ -377,7 +385,7 @@ export class GhostManager {
       const at = (tick: number): number => (tick < 0 ? tick : unclock(t, tick));
       t.ticks = at(m.ticks);
       t.crashTick = at(m.crashTick);
-      t.finishTick = at(m.finishTick);
+      t.finishTick = at(this.overLine(m));
       t.stageTicks = m.stageTicks.map(at);
       t.distance = m.distance;
       t.tricks = t.pace === 1 && t.swing === 0 ? m.tricks : m.tricks.map((v, i) => (i % 4 === 0 ? at(v) : v));
@@ -639,6 +647,11 @@ export class GhostManager {
     out.warded = (flags1 & FLAG_WARDED) !== 0;
     out.fall = flags1 & FLAG_FALLING ? 1 : flags1 & FLAG_DOWN ? 2 : flags1 & FLAG_UP ? 3 : 0;
     unpackTrick(flags1, out);
+    if (this.great !== null) {
+      const up = greatLift(this.great, out.z, out.speed);
+      out.y += up;
+      if (up > 0.5 && out.z > this.great.z + this.great.len) out.grounded = false;
+    }
     return true;
   }
 
@@ -698,6 +711,10 @@ export class GhostManager {
     // (Round 9: the course's own line and last stage.)
     const reads = riding && reading(z, finishZ, open);
     const aim = z + (this.paceV * PACE_AIM) / 60;
+    // (A save's short first run: the whole field waits for a rider who falls, as the opener does. On a whole mountain a
+    // rider left behind by a fall has the length of it to be caught in; here the line comes first, shortrun.ts.)
+    const waits = reads && this.lineStage !== null;
+    const least = waits ? OPENER_MIN : PACE_MIN;
     let i = 0;
     for (const t of this.tracks) {
       if (!t.entry.reads) continue;
@@ -715,9 +732,9 @@ export class GhostManager {
         const ahead = this.zAt(t, tick) > z;
         waiting = openerLead(vNow, this.openerPeak) < 0;
         t.rate = openerRate(t.rate, ahead ? (this.ownAt(t, z + (vNow * PACE_AIM) / 60 + openerLead(vNow, this.openerPeak), s) - own) / PACE_AIM : t.pace, ahead, t.pace, waiting);
-      } else t.rate = reads ? paceRate(t.rate, (this.ownAt(t, aim + stringOffset(k, this.readers, aim, finishZ), s) - own) / PACE_AIM) : paceRate(t.rate, t.pace);
+      } else t.rate = reads ? paceRate(t.rate, (this.ownAt(t, aim + stringOffset(k, this.readers, aim, finishZ), s) - own) / PACE_AIM, least) : paceRate(t.rate, t.pace);
       const flying = (t.frames[s * FRAME_STRIDE + F_FLAGS] & FLAG_GROUNDED) === 0;
-      t.warp = { from: tick, at: own, rate: flying ? Math.max(t.rate, waiting ? OPENER_AIR : AIR_RATE) : t.rate };
+      t.warp = { from: tick, at: own, rate: flying ? Math.max(t.rate, waiting || (waits && t.rate < PACE_MIN) ? OPENER_AIR : AIR_RATE) : t.rate };
       if (!t.warps) {
         t.warps = [];
         t.swing0 = t.swing;
@@ -741,12 +758,18 @@ export class GhostManager {
     return (hi + 1) * SAMPLE_EVERY;
   }
 
+  /** The tick a run crossed the line this race ends on (its own ticks), or -1 if it never did. */
+  private overLine(o: Pick<OwnRun, 'finishTick' | 'stageTicks'>): number {
+    return this.lineStage === null ? o.finishTick : (o.stageTicks[this.lineStage] ?? -1);
+  }
+
   /** What still lies ahead of a rider reading you moves with its clock. What it has done stands. */
   private retime(t: GhostTrack, o: OwnRun, w: Warp): void {
     const ahead = (v: number): number => Math.round(w.from + (v - w.at) / w.rate);
     if (o.ticks > w.at) t.ticks = ahead(o.ticks);
     if (o.crashTick > w.at) t.crashTick = ahead(o.crashTick);
-    if (o.finishTick > w.at) t.finishTick = ahead(o.finishTick);
+    const over = this.overLine(o);
+    if (over > w.at) t.finishTick = ahead(over);
     for (let i = 0; i < o.stageTicks.length; i++) if (o.stageTicks[i] > w.at) t.stageTicks[i] = ahead(o.stageTicks[i]);
     const tr = t.tricks;
     if (tr) for (let i = 0; i < o.tricks.length; i += 4) if (o.tricks[i] > w.at) tr[i] = ahead(o.tricks[i]);

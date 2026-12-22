@@ -1,0 +1,101 @@
+/*
+  `?log`'s page (ui/logview.ts, 21 December 2026): the session log to read and copy, in place of the game. Built from
+  tokens.css alone: the one card, the three ranks of button, the system sans with tabular figures. The page scrolls and
+  its words can be selected, which the game's own document forbids (index.html).
+*/
+
+.gs-log {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  padding: var(--st) var(--sr) var(--sb) var(--sl);
+  background: var(--c-ink);
+  color: var(--c-text);
+  font: 500 15px/1.45 var(--font);
+  font-variant-numeric: tabular-nums;
+  -webkit-user-select: text;
+  user-select: text;
+  touch-action: pan-y;
+}
+
+.gs-log > * {
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.gs-log h1,
+.gs-log h2 {
+  margin: 0;
+  font-weight: 900;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.gs-log h1 {
+  font-size: 30px;
+  font-style: italic;
+}
+
+.gs-log h2 {
+  font-size: 19px;
+}
+
+.gs-log p {
+  margin: var(--sp-1) 0 0;
+}
+
+.gs-log-dim {
+  color: var(--text-dim);
+}
+
+.gs-log-left {
+  font-weight: 800;
+}
+
+.gs-log-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-4) 0 var(--sp-5);
+}
+
+.gs-log-acts > * {
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.gs-log-list {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.gs-log-rows {
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gs-log-rows > li {
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, 1fr);
+  padding: 3px 0;
+}
+
+.gs-log-t {
+  color: var(--text-dim);
+}
+
+.gs-log-v {
+  overflow-wrap: anywhere;
+}
+
+.gs-log-rows > .is-fall .gs-log-v {
+  color: var(--c-time);
+}
+
+.gs-log-rows > .is-line .gs-log-v {
+  color: var(--c-best);
+  font-weight: 700;
+}

@@ -401,7 +401,8 @@ export function settleGrudge(atStart: Grudge | null, o: GrudgeOutcome): { grudge
 export function settleRun(d: SaveData, sum: RunSummary, prior: Settlement | null, key?: string, medals?: MedalThresholds | null): SettleResult {
   if (!prior) d.runs++;
   const markBefore = unlockMark(d);
-  d.ghostsPassed += Math.max(0, sum.ghostsPassed - (prior?.passed ?? 0));
+  // (A short first run opens no mountain, by its line or by the ghosts it beat to it: the next run is the whole one.)
+  if (!sum.short) d.ghostsPassed += Math.max(0, sum.ghostsPassed - (prior?.passed ?? 0));
   // A finish opens the next mountain (unlock.ts), whatever place it took.
   if (sum.finished) openByFinish(d, key ?? sum.mountain);
   // Missions refill from the biomes open now, so a mountain this run unlocked joins the rotation.

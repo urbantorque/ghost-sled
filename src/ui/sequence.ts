@@ -292,7 +292,7 @@ export function resultsMoment(m: ResultsModel): Moment {
   const at = m.trial || night ? {} : on(m);
   if (!place) return { kind: 'finish', figure: clock(fin.seconds), of: '', word: tr('results.moment.across'), time: null, medal: 0, fact, ...at };
   const kind: MomentKind = place.rank === 1 ? 'win' : place.rank <= 3 && place.of >= 4 ? 'podium' : 'finish';
-  const word = tr(kind === 'win' ? 'results.moment.first' : kind === 'podium' ? 'results.moment.podium' : 'results.moment.across');
+  const word = tr(kind === 'win' ? (m.stageOnly ? 'results.moment.firstLine' : 'results.moment.first') : kind === 'podium' ? 'results.moment.podium' : 'results.moment.across');
   return { kind, figure: ordinal(place.rank), of: tr('results.moment.of', { n: place.of }), word, time: clock(fin.seconds), medal: 0, fact, ...at };
 }
 
@@ -449,6 +449,8 @@ export function storyButton(m: ResultsModel): StoryButton {
 function buttonWords(m: ResultsModel): StoryButton {
   const p = m.spine?.primary ?? null;
   const label = m.runAgainLabel?.text ?? p?.text ?? tr('results.button.again');
+  // A save's short first run leads to the whole mountain, and says so.
+  if (m.stageOnly) return { label, why: tr('results.reason.full'), aria: m.runAgainLabel?.aria ?? label };
   // The spine's line, when the label is the spine's (a friend's challenge names its own label and has no line).
   const raw = p && p.text === label ? p.sub : null;
   // A mountain this run opened becomes the button when the spine's choice is a plain run again (app.ts sends Run Again
@@ -526,7 +528,6 @@ export interface StoryHooks {
   /** The bar's fill starts: the run's finished missions are paid now (their chimes and coins). */
   paid(): void;
   /** Photo mode over the scene as it stands (absent: no button). */
-  photo?: () => void;
   /** You beat a friend's challenge: send yours back (absent: no button). */
   sendBack?: () => void;
   /** Round 10: the garage, from the second run while nothing has been bought there (absent: no button). */
@@ -649,7 +650,7 @@ export class Story {
       // (Its short name, as the title's chips and the button say it: "Frostfang".)
       const n = h('span', 'gs9-got-n', shortMountain(reward.name));
       n.setAttribute('translate', 'no');
-      const how = h('span', 'gs9-got-l', tr('results.card.finish', { from: mountainShort(reward.from) }));
+      const how = h('span', 'gs9-got-l', m.stageOnly ? tr('results.card.finishFull') : tr('results.card.finish', { from: mountainShort(reward.from) }));
       got.classList.add('is-next');
       got.append(art, h('span', 'gs9-got-k', tr('results.card.next')), n, how);
     }
@@ -690,9 +691,9 @@ export class Story {
     go.dataset.beat = '4';
     // (Round 10, D1: the foot grows as the player reaches what it opens. A first finish has Home and Details alone,
     // both quiet. From the second run, the garage while nothing has been bought there (an offer of gifts shows once
-    // something has), and Photo. The offers ride first, as the game gives them.)
+    // something has). The offers ride first, as the game gives them. The greenlight review: Photo is in Details with the
+    // run's other keepsakes, so the foot holds what leads to a race and the two ways out.)
     const first = firstFinish(m.runs);
-    const photo = first ? undefined : this.hooks.photo;
     const garage = first ? undefined : this.hooks.garage;
     const send = this.hooks.sendBack;
     const foot = h(
@@ -700,8 +701,6 @@ export class Story {
       'gs9-foot',
       ...offers,
       garage ? b9(ctx, 'secondary', tr('results.foot.garage'), { icon: 'gift', fk: 'garage', aria: tr('results.aria.garage'), onClick: () => garage() }) : null,
-      // (Photo is secondary, as on the pause card. Round 9, the polish lane.)
-      photo ? b9(ctx, 'secondary', tr('results.foot.photo'), { icon: 'camera', fk: 'photo', onClick: () => photo() }) : null,
       send ? b9(ctx, 'secondary', tr(m.sendItBack ? 'results.foot.send' : 'results.foot.challenge'), { icon: 'link', fk: 'send', aria: tr(m.sendItBack ? 'results.aria.send' : 'results.aria.challenge'), onClick: () => send() }) : null,
       b9(ctx, 'quiet', tr('results.foot.home'), { icon: 'back', fk: 'home', sound: 'back', onClick: () => this.hooks.home() }),
       b9(ctx, 'quiet', tr('results.foot.details'), { icon: 'chevR', fk: 'details', aria: tr('results.aria.details'), onClick: () => this.hooks.details() }),

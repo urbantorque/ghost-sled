@@ -525,7 +525,7 @@ export class World {
   private readonly releasePrograms: () => void;
 
   /** Round 11 (the smooth1 lane): `liteSnow` draws a first visit's snow lite until the full one is in (liteSnow). */
-  constructor(container: HTMLElement, seed: number, quality: QualitySettings, opts: { liteSnow?: boolean } = {}) {
+  constructor(container: HTMLElement, seed: number, quality: QualitySettings, opts: { liteSnow?: boolean; starter?: boolean } = {}) {
     this.quality = quality;
     // Contract C10: the rider writes stencil 1 and ghosts never draw over it, so the canvas (where Low
     // renders the scene directly) carries a stencil buffer; it is cleared with depth every frame
@@ -550,7 +550,7 @@ export class World {
     this.renderer.domElement.style.opacity = '0';
     container.appendChild(this.renderer.domElement);
 
-    this.course = courseFor(seed);
+    this.course = courseFor(seed, opts.starter === true);
     this.palette = getPalette(this.course.biome, Mood.None);
     applyPalette(this.palette);
     this.terrain = new Terrain(this.course, quality.terrain, quality.shadows);
@@ -1325,8 +1325,9 @@ export class World {
     void this.warm();
   }
 
-  setCourse(seed: number): void {
-    const c = courseFor(seed);
+  /** Another course. `starter`: the short first run's, with its great ramp (course.ts GREAT_RAMP). */
+  setCourse(seed: number, starter = false): void {
+    const c = courseFor(seed, starter);
     if (c === this.course) return;
     // (Round 10, the load3 lane: a mountain's light is a chunk of its own, palette.ts loadLight. The app asks for it
     // before a switch; one that comes first is made once it is in, behind a compile's veil, the old place held till then.)
@@ -1336,7 +1337,7 @@ export class World {
         loadLight(c.biome).then(() => {
           if (this.lightFor !== seed) return;
           this.lightFor = null;
-          this.setCourse(seed);
+          this.setCourse(seed, starter);
         }),
       );
       void this.warm();
@@ -1691,6 +1692,12 @@ export class World {
     this.graves = placed;
     this.props.setGraveyards(placed);
     this.ghosts.setGraveyards(placed);
+  }
+
+  /** A save's short first run (game/shortrun.ts): the stage whose line it ends on, where the finish's arch then stands,
+   *  or null for the course's own finish alone. Set on the title of a new save and at each run's start. */
+  setStageFinish(stage: number | null): void {
+    this.setPieces.setStageFinish(stage);
   }
 
   /** The cairns placed this run (for the ghost layer's tags and play-tests). */

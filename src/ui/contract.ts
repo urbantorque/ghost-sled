@@ -211,7 +211,7 @@ export interface TitleModel {
   selected: string;
   /** medal: today's best Daily medal (0 none, 1 bronze, 2 silver, 3 gold); streak: Daily days in a row, or with
    *  `flame` (round 8) the flame's days in a row with a run of any kind, which takes the Daily-only line's place. */
-  daily: { key: string; best: number; ready: boolean; medal?: number; streak?: number; flame?: boolean; time?: number };
+  daily: { key: string; best: number; ready: boolean; medal?: number; streak?: number; flame?: boolean; time?: number; board?: DailyBoard | null };
   best: number;
   /** Your best finish time on the selected mountain, seconds (0 for none). */
   bestTime?: number;
@@ -371,6 +371,9 @@ export interface ResultsModel {
   distance: number;
   /** Set when the run reached the line. Without it, the wreck's card. */
   finish?: ResultsFinish | null;
+  /** A save's short first run, over its line (game/shortrun.ts): a race won or lost at the first stage's end, and not the
+   *  mountain finished. The one button is the whole mountain's. */
+  stageOnly?: boolean;
   /** The finish line, metres ("85 m short of the finish"). */
   finishZ?: number;
   best: number;
@@ -406,6 +409,9 @@ export interface ResultsModel {
   adblockNote?: boolean;
   /** Show the "Challenge a friend" button. */
   canChallenge: boolean;
+  /** A Daily finish the day's board of real riders would take (platform/online.ts): to post, or posted and its place.
+   *  Absent where there is no board. */
+  post?: { place?: number; of?: number };
   unlocked: string[];
   /** The same unlocks with their biome, for the reveal card and its Ride action (names stay above). */
   unlockedMountains?: UnlockedMountain[];
@@ -557,12 +563,20 @@ export interface SettingsModel {
 /** Round 11 (teach1, T4): a row of the "How to ride" sheet, each shown once its lesson or tip has been (ui/howto.ts). */
 export type HowToRow = 'steer' | 'crouch' | 'jump' | 'land' | 'lantern' | 'boost' | 'saved' | 'combo' | 'charm' | 'wake' | 'drift' | 'spin' | 'flip' | 'line' | 'gift';
 
+/** The day's fastest real riders, and how many have posted (platform/online.ts). */
+export interface DailyBoard {
+  of: number;
+  rows: { name: string; time: number; you?: boolean }[];
+}
+
 export interface UIHandlers {
   onRide(): void;
   onRunAgain(): void;
   onRevive(): void;
   onDouble(): void;
   onChallenge(): void;
+  /** Post this Daily finish to the day's board. */
+  onPostDaily?(): void;
   /** Watch your run (round 7): the highlight reel cut from the run's own record. */
   onWatchReel?(): void;
   /** Ride home as a spirit after a wreck (round 5): outside the race, to the finish town. */

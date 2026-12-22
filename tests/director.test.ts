@@ -23,6 +23,9 @@ interface FakeSim {
     x: number; y: number; z: number; heading: number; speed: number; grounded: boolean; drifting: boolean; driftCharge: number; driftTier: number;
     driftDir: number; drafting: boolean; flow: number; crashed: boolean; finished: boolean; finishTick: number;
   };
+  /** A whole run's line and last stage, as the sim's getters give them (sim.ts endStage). */
+  lineZ: number;
+  endStage: number;
   course: { stages: Array<{ index: number; name: string; z0: number; z1: number }>; chunk: () => { obstacles: never[] } };
   combo: { active: boolean; pending: number; multiplier: number; window: number; timer: number };
   dyn: {
@@ -42,6 +45,8 @@ function fakeSim(): FakeSim {
     score: 0,
     distance: 100,
     s: { x: 0, y: 0, z: 100, heading: 0, speed: 20, grounded: true, drifting: false, driftCharge: 0, driftTier: 0, driftDir: 0, drafting: false, flow: 0, crashed: false, finished: false, finishTick: -1 },
+    lineZ: 4500,
+    endStage: 2,
     course: { stages: [{ index: 0, name: 'Stage 1', z0: 0, z1: 1450 }, { index: 1, name: 'Stage 2', z0: 1450, z1: 2950 }, { index: 2, name: 'Stage 3', z0: 2950, z1: 4500 }], chunk: () => ({ obstacles: [] }) },
     combo: { active: false, pending: 0, multiplier: 1, window: 156, timer: 0 },
     dyn: { triggerZ: Infinity, avalanche: { phase: 0 }, yeti: { phase: 0, hopped: false }, storm: [], stormPhase: 0, trainPhase: 0 },

@@ -21,10 +21,7 @@ export const HINT = {
   'hint.crouch': 'Hold to crouch',
   // Jump, from a second before a lip while the button is held.
   'hint.jump': 'Release to jump',
-  // Said once, as the jump it taught leaves the lip.
-  'hint.jump.done': 'Good jump',
-  // ...and as the crouch is held: what it is for (a critic: "nothing says it makes me faster").
-  'hint.crouch.done': 'Crouching is faster',
+  // (Done, each lesson is ticked and says no more: the greenlight review cut "Good jump" and "Crouching is faster".)
   // The boost: it spends a lit lantern. (Round 11: a tip at the first quiet lit cell, from run 1, under the lantern on
   // keys and a pad, beside its button on touch: "Tap to boost" left a critic unsure it meant the button.)
   'hint.boost.keys': 'Press to boost',

@@ -105,7 +105,7 @@ export const COPY_FILES = ['src/ui/momentcopy.ts', 'src/ui/reelcopy.ts', 'src/ui
  *  tool, not a dev-only one: any build answers it, a release too, but only the page's address opens it, never a screen a
  *  player reaches, so its words are a tester's. Its words still live in the deck (deck/fps.ts), held to the deck's bars
  *  by tests/deckscreens.test.ts. */
-export const DEV_FILES = new Set(['src/ui/harness.ts', 'src/game/devsave.ts', 'src/game/feeldev.ts', 'src/audio/jukebox.ts', 'src/audio/probe.ts', 'src/platform/mock.ts', 'src/platform/mockfx.ts', 'src/audio/listen.ts', 'src/render/postfx/tiers.ts', 'src/render/postfx/passprobe.ts', 'src/ui/fpscard.ts', 'src/ui/deck/fps.ts']);
+export const DEV_FILES = new Set(['src/ui/harness.ts', 'src/game/devsave.ts', 'src/game/feeldev.ts', 'src/audio/jukebox.ts', 'src/audio/probe.ts', 'src/platform/mock.ts', 'src/platform/mockfx.ts', 'src/audio/listen.ts', 'src/render/postfx/tiers.ts', 'src/render/postfx/passprobe.ts', 'src/ui/fpscard.ts', 'src/ui/deck/fps.ts', 'src/ui/logview.ts', 'src/ui/deck/log.ts']);
 
 /** A UI file's one screen ('file'), or a game or data file's screens read from what it is for ('guess'). */
 const FILE_SCREEN: Record<string, { s: Screen[]; how: 'file' | 'guess' }> = {

@@ -5,11 +5,10 @@ import { LESSON_RUN } from './hints';
 
 // Round 11 (teach1, T1 to T4: DECISIONS 435, notes/r11-teach0.md 7): the game layer's half of the teaching map, beside
 // the lesson coach (hints.ts). What a run has to teach and when it may, kept out of app.ts:
-//   - the lantern joins the HUD on run 1 once its three lessons are done (or its first cell lights), and from the start
-//     on every later run; the boost's key cap from the moment its tip has shown;
+//   - the lantern joins the HUD on run 1 when it saves you, and from the start on every later run; the boost's key cap from the moment its tip has shown;
 //   - a thing met for the first time on the save gets its middle card once: the first lit cell ("Lantern lit / Gold
 //     lights fill it"), the first ward ("Your lantern saved you / It took the crash"), the first combo paid once run 1's
-//     lessons are done ("Combo +4,296 / Moves fill your lantern");
+//     lessons are done ("Combo +4,296 / Moves fill your lantern", from run 3);
 //   - charge reaching the lantern sends a mote to it: each light taken, and a style move's share (the sim's own
 //     count of skill charge, so a mote is never shown for charge that did not land);
 //   - the combo's lantern cell: the skill charge its moves have sent since it began;
@@ -33,10 +32,6 @@ export const FIRST_COMBO_POINTS = 1500;
 /** A lamp taken this long (s) after the last one starts a new line. */
 export const LINE_GAP_S = 4;
 
-/** Round 11 (clear4): on run 1 the lantern comes onto the HUD this long (s) after its three lessons are done (the jump's
- *  check has had its moment), or when a cell lights. It came with the combo's tip, the race card and two passes in 1.3 s. */
-export const LANTERN_IN_S = 1.5;
-
 /** Round 11 (first2): the combo's first card waits this long (s) after a save (the save's card has that moment). */
 export const WARD_COMBO_GAP_S = 3;
 
@@ -55,6 +50,9 @@ export const START_HOLD_MAX_TICKS = 20 * 60;
 /** The save's lesson counts, where the first-time cards are kept too. */
 export type Counts = Record<string, number>;
 
+/** The run (0-based) each first-time card may first come on. */
+const CARD_RUN: Readonly<Record<FirstKind, number>> = { falls: 0, ward: 0, lantern: 1, combo: 2 };
+
 /** The key a first-time card is kept under in save.hints. */
 export const cardKey = (what: FirstKind): string => `card.${what}`;
 
@@ -66,20 +64,15 @@ export function firstMet(what: FirstKind, h: Counts, runs: number): boolean {
   return what === 'lantern' && runs >= 2 && (h.dash ?? 0) > 0;
 }
 
-/** Run 1's three lessons are learned (steer, crouch, jump). */
-export function firstLessonsDone(h: Counts): boolean {
-  return (h.steer ?? 0) > 0 && (h.crouch ?? 0) > 0 && (h.pop ?? 0) > 0;
-}
-
-/** What the HUD may show of the lantern this run (HudTeach): on run 1 once its lessons are done; the key cap once the
- *  boost's tip has shown or a boost has been spent. */
+/** What the HUD may show of the lantern this run (HudTeach): from run 2 (run 1's comes with its first save,
+ *  frame()); the key cap once the boost's tip has shown or a boost has been spent. */
 export function hudTeachOf(h: Counts, seen: Counts, runs: number): HudTeach {
   // (Round 11, clear3: and the wake and the drift once taught, so no style word comes before its lesson.)
   const met = (k: string): boolean => (h[k] ?? 0) > 0 || (seen[k] ?? 0) > 0 || runs > SEASONED_RUNS;
   // (Round 11, clear3: a move done by chance before its lesson's run does not name it: "Max drift +700" on run 2 named a
   // thing taught on run 4. Its tip shown teaches it at once.)
   const taught = (k: HintKind): boolean => (seen[k] ?? 0) > 0 || runs > SEASONED_RUNS || ((h[k] ?? 0) > 0 && runs >= (LESSON_RUN[k] ?? 0));
-  return { lantern: runs >= 1 || firstLessonsDone(h), boost: (seen.dash ?? 0) > 0 || (h.dash ?? 0) > 0 || runs > SEASONED_RUNS, ward: firstMet('ward', h, runs), lit: firstMet('lantern', h, runs), wake: taught('draft'), drift: taught('drift'), combo: firstMet('combo', h, runs) || met('combo'), gift: taught('gift') };
+  return { lantern: runs >= 1, boost: (seen.dash ?? 0) > 0 || (h.dash ?? 0) > 0 || runs > SEASONED_RUNS, ward: firstMet('ward', h, runs), lit: firstMet('lantern', h, runs), wake: taught('draft'), drift: taught('drift'), combo: firstMet('combo', h, runs) || met('combo'), gift: taught('gift') };
 }
 
 /** The rows of "How to ride" a save has been taught, in the sheet's order: each once its lesson or tip has shown (or
@@ -121,18 +114,13 @@ export class Teacher {
   /** The sim's skill charge as of the last frame, and as the running combo began. */
   private skillWas = 0;
   private comboFrom = -1;
-  /** Round 11 (first2): the running (or last) combo's moves lit a whole cell, and the cells lit as they did. */
-  private comboLit = false;
-  private comboCells = 0;
   /** Run seconds, and when this run met the save's first lamplit line and first gift (-1: not yet). */
   private clock = 0;
   private lineAt = -1;
   private giftAt = -1;
   private missAt = -1;
-  /** Round 11 (clear4): when this run last took a gold light with the lantern on the HUD (the lights' tip's moment), and
-   *  how long run 1's lessons have been done with the lantern still off the HUD. */
+  /** Round 11 (clear4): when this run last took a gold light with the lantern on the HUD (the lights' tip's moment). */
   private lightAt = -1;
-  private doneFor = 0;
   /** When this run last took a lamp (a lamp after LINE_GAP_S without one is a new line's first). */
   private lastLamp = -1e9;
   /** A combo paid into this run's points (the results' points line); one paid this frame. */
@@ -140,8 +128,6 @@ export class Teacher {
   paidNow = false;
   /** Round 11 (first2): when this run's lantern (or a charm) last took a crash. */
   private wardAt = -1e9;
-  /** Round 11 (first2): the lantern's charge as of the last frame. */
-  private lanternNow = 0;
   /** When the lit lantern's card was last asked for (a set piece holding the slot refuses it: it is asked again). */
   private litAsked = -1e9;
 
@@ -151,16 +137,13 @@ export class Teacher {
     this.hintsOff = hintsOff;
     this.skillWas = sim.stats.litBySkill;
     this.comboFrom = -1;
-    this.comboLit = false;
     this.wardAt = -1e9;
-    this.lanternNow = sim.s.lantern;
     this.paidNow = false;
     this.clock = 0;
     this.lineAt = -1;
     this.giftAt = -1;
     this.missAt = -1;
     this.lightAt = -1;
-    this.doneFor = 0;
     this.lastLamp = -1e9;
     this.paid = false;
     this.sent = false;
@@ -205,14 +188,12 @@ export class Teacher {
   /** A first-time card, once a save: true when it is shown (and kept as met). */
   first(what: FirstKind, h: Counts, ui: GameUI, n?: number): boolean {
     if (firstMet(what, h, this.runs)) return false;
-    if (what === 'combo' && (this.runs < 1 && !firstLessonsDone(h))) return false;
+    // (The greenlight review: a save's first run shows only its fall's and its save's card, and the combo's waits for run
+    // 3, when the Voice lets combos speak: voice.ts heldBack. Refused here, so none is kept as met unseen.)
+    if (this.runs < CARD_RUN[what]) return false;
     // (Round 11, first2: "Moves fill it too" follows "Gold lights fill it": the combo's card waits for the lantern's. A
     // first capture had the combo's card 13 s before the lantern's, and its "too" pointed at nothing.)
     if (what === 'combo' && !firstMet('lantern', h, this.runs)) return false;
-    // (Round 11, first2: and on the first two runs, for a combo whose moves lit a cell, so "Moves fill it too" comes as
-    // the meter fills. Run 1's first combo card came just after a boost had emptied it: "the meter doesn't move".)
-    // (And with a cell still lit as it pays: a boost between spent it, and the card stood over an empty meter.)
-    if (what === 'combo' && this.runs < 2 && (!this.comboLit || this.lanternNow < 100)) return false;
     if (what === 'combo' && this.clock - this.wardAt < WARD_COMBO_GAP_S) return false;
     if (!(ui.first?.(what, n) ?? false)) return false;
     h[cardKey(what)] = 1;
@@ -250,30 +231,14 @@ export class Teacher {
         if (e.what === 'lamp') this.lastLamp = this.clock;
       }
     }
-    this.lanternNow = sim.s.lantern;
-    // (Round 11, clear4: run 1's lantern onto the HUD, LANTERN_IN_S after its lessons are done, or as a cell lights.)
-    if (!this.teach.lantern && this.runs < 1) {
-      this.doneFor = firstLessonsDone(h) ? this.doneFor + dt : 0;
-      if (this.doneFor >= LANTERN_IN_S || sim.s.lantern >= 100) {
-        this.teach = { ...this.teach, lantern: true };
-        this.send(ui);
-        // (After reading 1: its arrival is the lights' tip's moment, so the meter never comes in without words. It
-        // waited for a gold light taken in a quiet moment, and came at 28 s over a full meter.)
-        if ((h.lights ?? 0) < 1) this.lightAt = this.clock;
-      }
+    // (The greenlight review: run 1's lantern comes onto the HUD when it saves you, with the card that says so, and else
+    // on run 2 with its own. It came once the three lessons were done, one more thing to read in the first half minute.)
+    if (!this.teach.lantern && this.runs < 1 && this.wardAt === this.clock) {
+      this.teach = { ...this.teach, lantern: true };
+      this.send(ui);
     }
     const skill = sim.stats.litBySkill;
-    const moved = skill > this.skillWas + 0.5;
-    if (sim.combo.active) {
-      if (this.comboFrom < 0) this.comboLit = false;
-      if (moved && events.some((e) => e.type === 'lantern' && e.phase === 'lit')) {
-        this.comboLit = true;
-        this.comboCells = Math.floor(sim.s.lantern / 100);
-      } else if (this.comboLit && Math.floor(sim.s.lantern / 100) < this.comboCells) this.comboLit = false;
-      // (Round 11, first2: a cell spent since (a boost, a save) takes it back: "Moves fill it too" came over a meter
-      // that had lit a cell and spent it on a boost 2 s before, and both readers saw "the meter doesn't move".)
-    }
-    if (moved) {
+    if (skill > this.skillWas + 0.5) {
       ui.lanternGain?.('move', skill - this.skillWas);
       this.skillWas = skill;
     } else if (skill < this.skillWas) this.skillWas = skill;

@@ -76,6 +76,9 @@ export interface FieldInput {
   promised?: { name: string; score: number; record: string } | null;
   /** The mountain's save key (round 8): a very first run's field is laid round FIRST_RUN_PACE for it. */
   key?: string;
+  /** The records of real people's rides in the pool (a Daily's board, dailyboard.ts): one whose pace suits a place in the
+   *  field rides there before any bot. */
+  real?: ReadonlySet<string>;
   /** Riders who may not ride yet, by name (round 8: The Hollow King before his duel, twelve.ts withheldRiders). */
   withheld?: readonly string[];
   /** The course's finish line (round 9: a new mountain's own length; absent, the five's). */
@@ -442,7 +445,9 @@ export function pickField(i: FieldInput): FieldPick[] {
       const all = clean.length ? clean : readers.length ? readers : any;
       // A signature rider in the window rides before the crowd (round 5): the race is people you come to
       // know. Only inside the role's own window, so the pace of the field is unchanged.
-      const named = all.filter((g) => riderByName(g.name) !== null);
+      // (A real rider before either: the bots fill the places nobody real is near.)
+      const people = all.filter((g) => i.real?.has(g.record));
+      const named = people.length ? people : all.filter((g) => riderByName(g.name) !== null);
       const inside = named.length ? named : all;
       const ties = inside.filter((g) => Math.abs(timeOf(g) - r.target) <= FIELD_TIE_S);
       if (ties.length > 1) found = ties[Math.min(ties.length - 1, Math.floor(rand() * ties.length))];

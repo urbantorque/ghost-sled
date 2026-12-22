@@ -33,6 +33,8 @@ export function lessonAsk(k: HintKind): Ask {
  * for the lesson, and with hints on only the first combo's card taught the combo.)
  */
 export function askLesson(v: Voice, k: HintKind): boolean {
+  // (One a first run leaves unsaid keeps nothing back for itself.)
+  if (v.held(lessonAsk(k))) return false;
   if (v.state(lessonAsk(k))) return true;
   if (v.on && v.t - v.lastNew < NEWS_MS) v.reserve(RANK.lesson);
   return false;

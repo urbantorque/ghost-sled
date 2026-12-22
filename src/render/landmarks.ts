@@ -4,7 +4,8 @@ import { MOODS, Mood } from '../sim/chaos';
 import { CHUNK_LEN, Course, Section, SectionKind } from '../sim/course';
 import type { BiomeId } from '../sim/mountains';
 import { CrowdUniforms, FIGURE_H, crowdColors, crowdMaterial, figureGeometry, restyleCrowd } from './crowd';
-import { ENCLOSED, Kind, Piece, Rail, SPANS, SiteCtx, pieceFor } from './landmarkKit';
+import { ENCLOSED, Kind, Piece, Rail, SPANS, SiteCtx, mergePiece, pieceFor } from './landmarkKit';
+import { stageFinish } from './places';
 import { inClearing, liftLine, type Clearing } from './dressing';
 import type { FarSite } from './farshadow';
 import { Chairs } from './liftline';
@@ -103,6 +104,8 @@ const CROWD_MED = 380;
 /** A street's crowd drawn round the rider: from this far behind to this far ahead (sim metres). */
 const WINDOW_BACK = 25;
 const WINDOW_AHEAD = 150;
+/** Half the length of a stage line's own finish (stageSite): the arch, its paint and a little of the run each side. */
+const STAGE_LEN = 12;
 /** How far behind the rider a site stays drawn, and how far once something ahead wants its slot. */
 const BEHIND = 160;
 const BEHIND_SHORT = 30;
@@ -686,6 +689,16 @@ export class SitePlan {
     drafts.push(...out);
   }
 
+  /** The site of a stage's line, flown (a short first run's finish, SetPieces.setStageFinish): no part of the plan. */
+  stageSite(stage: number): Site {
+    const c = this.course;
+    const z = c.stages[stage].z1;
+    const x = c.centerX(z);
+    const s: Site = { n: -1, kind: 'finish', span: true, side: 1, z, x, y: c.ground(x, z), yaw: -Math.atan((c.centerX(z + 1) - c.centerX(z - 1)) / 2), post: c.halfWidth(z) + BANK_KEEP, clear: 0, len: STAGE_LEN, air: null, airZ: 0, flown: false };
+    this.fly(s);
+    return s;
+  }
+
   /** Flies a site: how high what stands over the run must stand in this mood, or that it cannot. */
   private fly(s: Site): void {
     const c = this.course;
@@ -1031,6 +1044,10 @@ export class SetPieces {
   private keepBuf: Clearing[] = [];
   private nearBuf: Site[] = [];
   private riderZ = 0;
+  /** A short first run's line (setStageFinish): the stage it ends, its arch, and the arch's site once it is made. */
+  private stageEnd: number | null = null;
+  private stageAt: Site | null = null;
+  private readonly stageMesh: Mesh;
   /** Round 11 (the smooth1 lane): the start's pieces (prepareStart), kept however far off the rider is. */
   private readonly startPins = new Set<number>();
   /** Round 11: every start piece is made (until the pieces are made again). */
@@ -1058,6 +1075,10 @@ export class SetPieces {
       this.slots.push(mesh);
       this.root.add(mesh);
     }
+    this.stageMesh = new Mesh(new BufferGeometry(), this.plain);
+    this.stageMesh.visible = false;
+    this.stageMesh.matrixAutoUpdate = false;
+    this.root.add(this.stageMesh);
     this.crowdMat = crowdMaterial(this.uniforms);
     // (Dressed for this course from the start, and marked so: restyleCrowd built the same figure again otherwise.)
     const geo = figureGeometry(course.biome);
@@ -1140,6 +1161,35 @@ export class SetPieces {
     this.stages.setCourse(course, palette);
   }
 
+  /** A save's short first run ends at a stage's line (game/shortrun.ts): the finish's arch and paint stand there while it
+   *  is set, and nothing does otherwise (null). Made on idle time, on the title before the run. */
+  setStageFinish(stage: number | null): void {
+    if (stage === this.stageEnd) return;
+    this.stageEnd = stage;
+    this.dropStage();
+  }
+
+  /** The arch goes, and is made again on idle time where one is still due (another course, or another mood's colours). */
+  private dropStage(): void {
+    this.stageAt = null;
+    this.stageMesh.visible = false;
+    this.stageMesh.geometry.dispose();
+    this.stageMesh.geometry = new BufferGeometry();
+    if (this.stageEnd !== null) whenIdle(() => this.makeStage());
+  }
+
+  private makeStage(): void {
+    if (this.stageEnd === null || this.stageAt) return;
+    const s = this.plan.stageSite(this.stageEnd);
+    const m = this.stageMesh;
+    m.geometry = mergePiece(stageFinish(this.ctxFor(s)));
+    m.position.set(s.x, s.y, -s.z);
+    m.quaternion.setFromAxisAngle(this.up, s.yaw);
+    m.updateMatrix();
+    m.updateMatrixWorld(true);
+    this.stageAt = s;
+  }
+
   /** The visual lift's far shadows (farshadow.ts), read only: every piece on show whose span touches sim [z0, z1],
    *  with its frame (one record, reused between calls). A piece made ahead and not yet on show casts nothing: its
    *  shadow would lie on the snow with no caster in the frame. */
@@ -1171,6 +1221,11 @@ export class SetPieces {
   /** The forest the props must keep clear between sim z0 and z1 (SitePlan.clearings). */
   clearings(z0: number, z1: number, out: Clearing[]): void {
     this.plan.clearings(z0, z1, out);
+    // (The towers of a short run's arch stand clear of the trees.)
+    if (this.stageEnd === null) return;
+    const z = this.course.stages[this.stageEnd].z1;
+    if (z + STAGE_LEN < z0 || z - STAGE_LEN > z1) return;
+    for (const side of [-1, 1]) out.push({ side, e: this.course.edgeLimit(z) + 4, z0: z - STAGE_LEN, z1: z + STAGE_LEN, w: 7 });
   }
 
   /** Bumped whenever the pieces in view change (a town comes into view, or is made): the chimneys' smoke
@@ -1207,7 +1262,7 @@ export class SetPieces {
     const c = this.course;
     const list = this.keepBuf;
     list.length = 0;
-    this.plan.clearings(z - 1, z + 1, list);
+    this.clearings(z - 1, z + 1, list);
     const off = x - c.centerX(z);
     return inClearing(list, off < 0 ? -1 : 1, Math.abs(off) - c.halfWidth(z), z);
   }
@@ -1244,6 +1299,7 @@ export class SetPieces {
     this.shown = this.shown.map(() => null);
     // The crowd dresses for the mountain (crowd.ts).
     restyleCrowd(this.crowd.geometry, this.course.biome);
+    this.dropStage();
   }
 
   /** Windows lit at this site: a night mood, or where the journey's light has gone by. */
@@ -1459,6 +1515,13 @@ export class SetPieces {
     // site from the start to it on the very first frame cost that frame about 120 ms at 6x.)
     if (this.madeOpen) plan.flyTo(z + 3 * CHUNK_LEN + 60);
     this.pump();
+    // (A short run's arch, in view as any site is: made here only where idle time never came.)
+    if (this.stageEnd !== null) {
+      const to = this.course.stages[this.stageEnd].z1 - z;
+      if (to < ahead + QUEUE_AHEAD) this.makeStage();
+      this.stageMesh.visible = this.stageAt !== null && to > -BEHIND - STAGE_LEN && to < ahead + 60;
+      this.stageMesh.castShadow = this.shadows;
+    }
     this.uniforms.uLamps.value = this.litAt(z) ? 1 : 0;
     // The sites in view, nearest first.
     const near = this.nearBuf;

@@ -2005,11 +2005,12 @@ describe("The critics' recheck (q1)", () => {
   });
 
   // (n3, n18: "a paid combo always leaves a trace" failed on runs 1 to 10.)
-  it('a paid combo leaves its figure on screen on runs 1 and 3: under the chase, under a set piece\'s chip, 0.5 s before a gate row, and before it is taught', () => {
+  it('a paid combo leaves its figure on screen from run 3: under the chase, under a set piece\'s chip, 0.5 s before a gate row, and before it is taught', () => {
     const danger = hudAsks().danger;
     const piece: Ask = { id: 'card:m', place: 'top', rank: RANK.piece, words: 'Beat the cable car' };
     const row: Ask = { id: 'row', place: 'low', rank: RANK.row, words: 'row', hush: 'line' };
-    for (const run of [1, 3]) {
+    // (The first two rides say no combo at all: voice.ts heldBack, tests/firstwords.test.ts.)
+    for (const run of [3, 5]) {
       for (const when of ['chase', 'piece', 'row', 'untaught'] as const) {
         const s = sit(run, { taught: when !== 'untaught' });
         if (when === 'chase') s.states.push(danger);

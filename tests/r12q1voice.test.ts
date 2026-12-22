@@ -355,7 +355,7 @@ describe('the start hold and the gate row', () => {
   });
 
   it('clears the callout line for the row, and holds lines off while it stands', () => {
-    const { v, step } = rig(2);
+    const { v, step } = rig(3);
     let cut = 0;
     v.event({ id: 'line:1', place: 'top', rank: RANK.landing, kind: 'line', words: 'Good landing' }, { show: () => undefined, cut: () => cut++ });
     step();

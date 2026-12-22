@@ -10,7 +10,7 @@ import { b9, ico9, medalDisc, ordinal9, sheetGivesBack, sheetOpen } from './kit9
 import { EASE_OUT, play, reduced } from './motion';
 import { pushRect } from './rects';
 import { curly } from './words';
-import { ALL_NAMED, type Reach, xpNamed } from '../game/reached';
+import { ALL_NAMED, type Reach, shownMountains, xpNamed } from '../game/reached';
 import { prizeWords } from './deck/books';
 import { SLOT, around, tt } from './deck/title';
 import { hourBase, mountainLine, mountainName, mountainShort } from './deck/names';
@@ -368,12 +368,12 @@ export class Title {
     const strip = h('div', 'gs9-strip');
     strip.setAttribute('role', 'group');
     strip.setAttribute('aria-label', tt('title.picker.aria'));
-    const order = pickerOrder(m.mountains);
+    const order = shownMountains(pickerOrder(m.mountains), reachIn(m).run, m.selected);
     const at = order.findIndex((c) => c.id === m.selected);
     // (Eight mountains do not fit one row on a 1280 desk or a 390 px phone with every name whole: two rows of four. The
     // picked chip is twice as wide as the others in its row, and both rows end on one edge: screens.css. With the Daily,
     // the Cup or a Trial chosen no chip is picked. Round 9, the feelui lane.)
-    const many = m.mountains.length > STRIP_ONE_ROW;
+    const many = order.length > STRIP_ONE_ROW;
     order.forEach((c, i) => {
       const chip = this.chip(c, i === at);
       if (many && at >= 0 && i < 8 && (i < 4) === (at < 4)) chip.classList.add('in-pick-row');
@@ -524,7 +524,11 @@ export class Title {
     const nav = h('nav', 'gs9-doors');
     nav.setAttribute('aria-label', tt('title.doors.aria'));
     // (Round 10, W3: the Daily's door waits for the Daily, on run 3; until then its room would hold nothing named.)
-    for (const d of ['events', 'progress', 'garage', 'settings'] as TitleDoor[]) if (d !== 'events' || reachIn(m).daily) nav.append(this.door(d, m));
+    // (And Progress for The Twelve, the same run: before it the room held a level and a list of missions, which the
+    // results say already. The greenlight review.)
+    const r = reachIn(m);
+    const waits: Partial<Record<TitleDoor, boolean>> = { events: !r.daily, progress: !r.twelve };
+    for (const d of ['events', 'progress', 'garage', 'settings'] as TitleDoor[]) if (!waits[d]) nav.append(this.door(d, m));
     return nav;
   }
 

@@ -247,6 +247,7 @@ export const DETAILS = {
   'details.keep.challenge': 'Challenge a Friend',
   'details.keep.watch': 'Watch Your Run',
   'details.keep.clip': 'Save Clip',
+  'details.keep.photo': 'Take a Photo',
   // (A wreck short of the town: the rest of the way, outside the race. Three words at most on a button.)
   'details.keep.home': 'Ride Home',
 } as const satisfies Deck;

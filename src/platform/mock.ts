@@ -79,6 +79,8 @@ export function buildInviteLink(params: Record<string, string>): string {
   try {
     if (typeof location === 'undefined') return '';
     const q = new URLSearchParams(location.search);
+    // (A link opened from a friend's link carries its own run, never theirs beside it.)
+    for (const k of ['c', 'r', 'reel']) q.delete(k);
     for (const k of Object.keys(params)) q.set(k, params[k]);
     // file:// pages report origin 'null'; fall back to the bare href there.
     const base = location.origin && location.origin !== 'null' ? location.origin + location.pathname : location.href.split(/[?#]/)[0];

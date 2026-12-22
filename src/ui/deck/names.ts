@@ -707,6 +707,9 @@ export const NAMES = {
   'medal.2': 'Silver',
   'medal.3': 'Gold',
 
+  // ---------------------------------------------------------------- a real rider on the Daily's board, by the day's number
+  'rider.board': 'Rider {n}',
+
   // ---------------------------------------------------------------- the towns whose lanterns the garage lights (game/lanterns.ts)
   'town.pinecrest': 'Old Town',
   'town.frostfang': 'the Ice Hall',
@@ -922,4 +925,9 @@ export function medalWord(n: number): string {
 export function townName(mountain: string): string {
   const k = `town.${mountain}`;
   return has(k) ? nm(k) : mountain;
+}
+
+/** A real rider on the Daily's board (platform/online.ts): a number for the day, never a name of theirs. */
+export function boardName(n: number): string {
+  return nm('rider.board', { n: String(n) });
 }

@@ -93,6 +93,23 @@ export const NAMED_FROM: Readonly<Record<System, number>> = {
   longNight: 18,
 };
 
+/** Systems that come with no line on the title (21 December 2026, the greenlight review's "Cut, don't add"): a count of what
+ *  you have, or a kindness, that sets up no race. Each still stands in its room from its run (NAMED_FROM). What is said
+ *  there is now always something to ride. */
+export const UNSAID: readonly System[] = ['contracts', 'album', 'stars', 'almanac', 'spareDay'];
+
+/** The first ride whose title shows every mountain. Before it, the ones open and the next to open: five locks on a second
+ *  visit said "not yet" five times. */
+export const PICKER_ALL_RUN = 5;
+
+/** The mountains a title shows, in the picker's order: all, or on the first rides those open, the next to open and the
+ *  one picked. */
+export function shownMountains<T extends { id: string; locked?: boolean }>(order: readonly T[], run: number, selected: string): T[] {
+  if (run >= PICKER_ALL_RUN) return [...order];
+  const next = order.find((c) => c.locked);
+  return order.filter((c) => !c.locked || c === next || c.id === selected);
+}
+
 /** The order the systems are introduced in when several are due at once (a save loaded late, a level that opens two). */
 export const SYSTEMS: readonly System[] = ['daily', 'contracts', 'twelve', 'ladder', 'streak', 'spareDay', 'album', 'stars', 'almanac', 'cup', 'league', 'trial', 'hours', 'mirror', 'longNight'];
 
@@ -175,7 +192,6 @@ export function introOf(s: System, d: SaveData): TitleIntro {
   const events = (line: string): TitleIntro => ({ door: 'events', line });
   switch (s) {
     case 'daily':
-    case 'contracts':
     case 'streak':
     case 'spareDay':
     case 'cup':

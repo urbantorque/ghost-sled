@@ -1,0 +1,23 @@
+# Not deployed. README.md says what to fill in first, and what it costs.
+name = "ghost-sled"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+ORIGINS = "https://urbantorque.github.io"
+
+[triggers]
+crons = ["17 3 * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ghost-sled"
+database_id = "fill in: wrangler d1 create ghost-sled"
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60

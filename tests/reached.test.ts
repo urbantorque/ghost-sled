@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { xpToPage } from '../src/game/almanac';
-import { NAMED_FROM, SYSTEMS, ALL_NAMED, dueNow, introOf, noteReached, reachAt, reachOf } from '../src/game/reached';
+import { PICKER_ALL_RUN, UNSAID, shownMountains, NAMED_FROM, SYSTEMS, ALL_NAMED, dueNow, introOf, noteReached, reachAt, reachOf } from '../src/game/reached';
 import { SAVE_KEY, SaveStore, defaultSave, type SaveData } from '../src/game/save';
 import { sentences, slop, words } from '../scripts/playtest/r10-plain';
 
@@ -118,5 +118,25 @@ describe('the screens ask the reach', () => {
     expect(lockWords(lf, reachAt(3))).toBe('Reach level 22 or beat 11 more of The Twelve to unlock');
     expect(placeWords({ rank: 3, rankOf: 12 }, reachAt(5))).toBe('3rd\u00a0of\u00a012\u00a0here');
     expect(placeWords({ rank: 3, rankOf: 12 }, reachAt(11))).toBe('3rd\u00a0of\u00a012\u00a0on its ladder');
+  });
+});
+
+describe('the first titles (the greenlight review: cut, do not add)', () => {
+  const chip = (id: string, locked: boolean) => ({ id, locked });
+  const order = [chip('pinecrest', false), chip('frostfang', false), chip('gablefall', true), chip('ember', true), chip('sakura', true)];
+
+  it('show the mountains open and the next to open, then all of them', () => {
+    expect(shownMountains(order, 2, 'pinecrest').map((c) => c.id)).toEqual(['pinecrest', 'frostfang', 'gablefall']);
+    expect(shownMountains(order, PICKER_ALL_RUN, 'pinecrest')).toHaveLength(order.length);
+    expect(shownMountains(order, Number.POSITIVE_INFINITY, 'pinecrest')).toHaveLength(order.length);
+  });
+
+  it('never hide the one picked, and keep the order', () => {
+    expect(shownMountains(order, 2, 'sakura').map((c) => c.id)).toEqual(['pinecrest', 'frostfang', 'gablefall', 'sakura']);
+  });
+
+  it('say only what there is to ride: a count of what you have is named in its room, with no line', () => {
+    for (const s of UNSAID) expect(SYSTEMS).toContain(s);
+    for (const s of ['daily', 'twelve', 'cup', 'trial', 'longNight'] as const) expect(UNSAID).not.toContain(s);
   });
 });

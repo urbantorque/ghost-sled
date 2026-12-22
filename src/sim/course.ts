@@ -66,6 +66,12 @@ export interface Ramp {
   online?: boolean;
 }
 
+/** The great ramp (21 December 2026): on a save's short first run (sim.ts SimConfig.starter) the line's first kicker, a
+ *  small one a weak rider steers past, is one ramp across the whole corridor and `bank` metres up each bank, its lip where the kicker's was: `len`
+ *  metres long, `h` high at the lip, and nothing in the way from `before` metres above it to `clear` past the lip. The
+ *  rest of the course is the plain one's, metre for metre. */
+export const GREAT_RAMP = { len: 14, h: 3.4, before: 40, clear: 215, bank: 11 } as const;
+
 export interface Drop {
   z: number;
   depth: number;
@@ -1070,8 +1076,12 @@ export class Course {
   /** Ground on two levels, a street between rows of roofs (Gablefall's; the sim's levelHold, kit.ts street). */
   readonly hasLevels: boolean;
 
-  constructor(seed: number) {
+  /** The short first run's course: the plain one with the great ramp on it (GREAT_RAMP). */
+  readonly starter: boolean;
+
+  constructor(seed: number, starter = false) {
     this.seed = seed >>> 0;
+    this.starter = starter;
     this.params = paramsForSeed(this.seed);
     this.layout = LAYOUTS[this.params.biome];
     this.kit = KITS[this.params.biome] ?? null;
@@ -1172,6 +1182,18 @@ export class Course {
   get ledges(): readonly Ledge[] {
     this.section(0);
     return this.plan.ledges;
+  }
+
+  /** The great ramp, or null on every course but a short first run's. */
+  get greatRamp(): Ramp | null {
+    if (!this.starter) return null;
+    const k = this.kicks[0];
+    return this.zones(Math.floor(k.z / CHUNK_LEN)).ramps.find((r) => r.online) ?? null;
+  }
+
+  private get kicks(): readonly Kick[] {
+    this.section(0);
+    return this.plan.kicks;
   }
 
   /** The leaps: the renderer dresses their lips. */
@@ -2229,6 +2251,12 @@ export class Course {
     for (const k of plan.kicks) {
       if (k.z >= z0 && k.z < z1) {
         const len = rng.range(8.5, 10);
+        if (this.starter && k === plan.kicks[0]) {
+          const z = k.z + len - GREAT_RAMP.len;
+          const mid = k.z + len * 0.5;
+          zn.ramps.push({ x: this.centerX(mid), z, len: GREAT_RAMP.len, w: 2 * (this.halfWidth(mid) + GREAT_RAMP.bank), h: GREAT_RAMP.h, online: true });
+          continue;
+        }
         const w = 6.4;
         const x = this.safeX(k.z + len * 0.5);
         const face = this.faceFor(x, k.z + len, len, k.flight);
@@ -2249,6 +2277,9 @@ export class Course {
         zn.keepOut.push({ z0: lo, z1: hi, x0: x0 - LINE_ROOM, x1: x1 + LINE_ROOM });
       }
     }
+    // (The great ramp: nothing stands across the corridor on its run-in or under its flight.)
+    const great = this.starter ? plan.kicks[0].z : NaN;
+    if (z1 > great - GREAT_RAMP.before && z0 < great + GREAT_RAMP.clear) zn.keepOut.push({ z0: Math.max(z0, great - GREAT_RAMP.before), z1: Math.min(z1, great + GREAT_RAMP.clear), x0: -1e9, x1: 1e9 });
     // The terrain lights ice row by row near a patch, so the sheet and the strip carry one a chunk.
     for (const q of [z0, z0 + CHUNK_LEN / 2, z1]) {
       if (this.shapeAt(q).ice > 0) {
@@ -2305,6 +2336,8 @@ export class Course {
         // ...and its flight has to come down on the snow, not on a bank the corridor narrowed into.
         if (this.edgeExcess(rx, rz + len + flight * 0.5) > -1 || this.edgeExcess(rx, rz + len + flight) > -1) continue;
         const h = (this.faceFor(rx, rz + len, len, flight) * len) / 2;
+        // (None beside the great ramp or under its flight; the chunk's draws are the plain course's either way.)
+        if (rz + len > great - GREAT_RAMP.before && rz < great + GREAT_RAMP.clear) continue;
         zn.ramps.push({ x: rx, z: rz, len, w, h });
         zn.keepOut.push({ z0: rz - 14, z1: rz + len + 2, x0: rx - w * 0.5 - 1.6, x1: rx + w * 0.5 + 1.6 });
         zn.keepOut.push({ z0: rz + len, z1: rz + len + flight * KICK_OVERRUN, x0: rx - 6.5, x1: rx + 6.5 });
@@ -2924,11 +2957,12 @@ export class Course {
 
 /** Shared course cache so worker replays and the live run reuse generated chunks. */
 const courses = new Map<number, Course>();
-export function courseFor(seed: number): Course {
-  const key = seed >>> 0;
+export function courseFor(seed: number, starter = false): Course {
+  // (A short first run's course is another one: its key stands past every seed's 32 bits.)
+  const key = (seed >>> 0) + (starter ? 4294967296 : 0);
   let c = courses.get(key);
   if (!c) {
-    c = new Course(key);
+    c = new Course(seed, starter);
     courses.set(key, c);
     if (courses.size > 8) {
       const first = courses.keys().next().value;

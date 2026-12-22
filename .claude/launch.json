@@ -138,6 +138,31 @@
         "--strictPort"
       ],
       "port": 4342
+    },
+    {
+      "name": "ghost-sled-service",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "tsx",
+        "server/local.ts"
+      ],
+      "port": 4390
+    },
+    {
+      "name": "ghost-sled-online",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "preview",
+        "--outDir",
+        "dist/online",
+        "--port",
+        "4321",
+        "--host",
+        "127.0.0.1",
+        "--strictPort"
+      ],
+      "port": 4321
     }
   ]
 }

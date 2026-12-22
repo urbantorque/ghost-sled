@@ -170,6 +170,7 @@ export interface AudioFrame {
   x?: number; // the rider's sim x and z
   z?: number;
   height?: number; // metres over the snow
+  endStage?: number; // a short first run's last stage (game/shortrun.ts): the band's finale lands on its line
 }
 
 export type UiSound =
@@ -790,7 +791,7 @@ export class AudioEngine {
       } else this.lift = 0;
       // The descent: the band rises stage by stage to the line, whatever the rider is doing. A stomp
       // streak or 'In the flow' opens it up on top (quick to open, slow to close).
-      const stages = w?.course?.stages;
+      const stages = this.stagesOf(w?.course?.stages, frame.endStage);
       if (stages && Number.isFinite(frame.z)) {
         this.stage = stageIndex(frame.z as number, stages);
         this.climax = climaxK(frame.z as number, stages);
@@ -987,6 +988,18 @@ export class AudioEngine {
     for (const q of resultsCues(r, t, reduced)) this.ui(q.name, q.detail, q.at);
   }
 
+  /** The stages this run rides: the course's, or a short run's up to its line (the same array until either changes). */
+  private stagesOf(all: readonly { z0: number; z1: number }[] | undefined, end: number | undefined): readonly { z0: number; z1: number }[] | undefined {
+    if (all === undefined || end === undefined) return all;
+    if (this.shortOf !== all || this.short.length !== end + 1) {
+      this.shortOf = all;
+      this.short = all.slice(0, end + 1);
+    }
+    return this.short;
+  }
+  private shortOf: unknown = null;
+  private short: readonly { z0: number; z1: number }[] = [];
+
   /**
    * The band's landings for the course's landmarks (cues.ts marksOf: stage lines, set pieces, the finish):
    * each frame, the next one ahead and how soon the rider gets there at their speed down the course; inside
@@ -995,8 +1008,8 @@ export class AudioEngine {
    * 3 s of the last: a set piece just past a stage line is one drop.
    */
   private approach(course: unknown, stages: readonly { z0: number; z1: number }[], z: number, dt: number, now: number, held: boolean, grounded: boolean, c: Core): void {
-    if (course !== this.marksFor) {
-      this.marksFor = course;
+    if (stages !== this.marksFor) {
+      this.marksFor = stages;
       let moments: { z0: number; z1?: number; verb?: string }[] = [];
       const full = course as Course;
       this.bigLeapZ = Number.NaN;
@@ -1019,7 +1032,9 @@ export class AudioEngine {
       }
       // The set pieces' stingers, decoded before their cards come up.
       c.music.prime(moments.map((m) => m.verb ?? 'any'));
-      this.marks = marksOf(stages, moments);
+      // (A short run's marks stop at its line.)
+      const end = stages.length ? stages[stages.length - 1].z1 : Infinity;
+      this.marks = marksOf(stages, moments.filter((m) => m.z0 < end));
       this.markIx = 0;
       this.zPrev = Number.NaN;
     }

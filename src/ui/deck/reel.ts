@@ -64,6 +64,9 @@ export const REEL = {
   'reel.toast.linkCopied': 'Link copied',
   'reel.toast.linkWhat': 'A friend who opens it watches your run, then races it',
   'reel.toast.noCopy': 'Could not copy the link',
+  // (A short link whose run the service no longer has, or could not send: the title stands as on any visit.)
+  'reel.toast.codeGone': 'That run could not be found',
+  'reel.toast.codeWhat': 'Ask your friend for a new link',
   'reel.toast.answerCopied': 'Copied your answer to {name}',
   'reel.toast.challengeCopied': 'Challenge link copied',
   'reel.toast.challengeWhat': 'Send it to a friend to race your ghost',

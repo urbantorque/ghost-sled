@@ -89,6 +89,8 @@ export const TITLE = {
   // archived and cleared.)
   'title.ride.goalBestOld': 'Beat your best from before the update: {time}',
   'title.ride.goalFirst': 'Set your first time here',
+  // (A save's very first run, one stage long: game/shortrun.ts. It says how long a thing is asked, and what for.)
+  'title.ride.goalShort': 'A short first race to the line',
   // (Round 12, R1: the results' plain Run Again before a race with one of The Twelve, as the title's Race says it.)
   'title.ride.goalDuel': 'Race {name}',
   'title.ride.goalAria': 'Ride {where}. {why}',

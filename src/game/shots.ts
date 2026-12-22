@@ -1,4 +1,4 @@
-import type { Course, SectionKind } from '../sim/course';
+import { GREAT_RAMP, type Course, type SectionKind } from '../sim/course';
 import { namedMountain } from '../sim/moments';
 import { tl } from '../ui/deck/reel';
 
@@ -142,8 +142,14 @@ export function planShots(course: Course): Shot[] {
   const leaps = course.leaps;
 
   // The held wide: the tallest cliff (the last of equals, the one nearer the line).
+  // (A short first run never reaches it: the great ramp's flight has the wide and the slow frame at its top.)
+  const great = course.greatRamp ?? null;
+  if (great) {
+    const lip = great.z + great.len;
+    out.push({ kind: 'wide', key: 'greatramp', name: tl('reel.shot.bigleap'), z0: lip - WIDE_RUN, z1: lip + GREAT_RAMP.clear, at: lip });
+  }
   let big = -1;
-  for (let i = 0; i < leaps.length; i++) if (big < 0 || leaps[i].height >= leaps[big].height) big = i;
+  for (let i = 0; !great && i < leaps.length; i++) if (big < 0 || leaps[i].height >= leaps[big].height) big = i;
   if (big >= 0) {
     const l = leaps[big];
     out.push({ kind: 'wide', key: 'bigleap', name: tl('reel.shot.bigleap'), z0: l.z - WIDE_RUN, z1: l.land1, at: l.z });

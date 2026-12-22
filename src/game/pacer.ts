@@ -155,10 +155,10 @@ export function reading(z: number, finishZ: number, open = PACE_OPEN): boolean {
   return z < finishZ - open;
 }
 
-/** The next rate from the current one and the rate that would land a rider on its place. */
-export function paceRate(cur: number, want: number): number {
+/** The next rate from the current one and the rate that would land a rider on its place, never under `least`. */
+export function paceRate(cur: number, want: number, least = PACE_MIN): number {
   const step = Math.max(-PACE_EASE, Math.min(PACE_SLEW, want - cur));
-  return Math.max(PACE_MIN, Math.min(PACE_MAX, cur + step));
+  return Math.max(least, Math.min(PACE_MAX, cur + step));
 }
 
 /** Your speed, read steadily (m/s). */

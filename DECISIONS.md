@@ -8462,3 +8462,98 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      - *Known:* a weak rider's first run is still about five minutes; seven mountains now open in as little as 13 minutes,
        so the medals and the ladder must carry the rest; the director's mid-run unlock tease (`unlockLadder`) is still
        there and still never fed. Not in this lane: no person has played it, and nobody has judged the sound.
+498. **A save's very first run ends at the first stage's line** (21 December, the owner's word: "Shorten first run"; branch
+     `greenlight-review`, not merged or published). A weak rider's first race lasted five to six minutes and they came
+     last by more than a minute. It is now 1,450 m; the whole mountain is the second run.
+     - *What it is* (`src/game/shortrun.ts`): Pinecrest's own race, the same start, field and mood. Restart keeps it; a
+       friend's link, the Daily, the Cup, a Trial and every other mountain ride the whole way. After any first run, a
+       wreck too, the next is the whole mountain.
+     - *What it is worth:* its gifts, points and missions. It opens no mountain, sets no best, keeps no ghost of you and
+       starts no grudge, and its passes do not count toward opening one. So Frostfang opens on run 2, where it opened on
+       run 1.
+     - *The line:* the town's own arch and paint stand there on that run and on no other. The course strip, the distance
+       left, the ghosts' times and the band's finale all take it as the finish.
+     - *The words:* "A short first race to the line" under Ride; "The Full Run" on the results, "The whole mountain, down
+       to the town".
+     - *The sim's rules and the record are untouched* (454): `endStage` is off by default and never written, and until
+       the line the ride is the whole course's tick for tick (`tests/shortrun.test.ts`).
+     - *The riders wait.* As first built, the clumsy pilot came last on 21 rides of 24, by half a minute: the field left
+       while they were in the snow, and there was no mountain left to catch it on. On this run every rider waits for a
+       fall as the opener did, and reads you until 20 m before the line.
+     - *The lab*, 24 seeds a pilot, medians: the clumsy one takes 124 s, 3rd to 5th of six on 16 and last on 8, 0.6 s
+       from the next rider; the novice 51 s, 2nd on 17 and 3rd on 7; the mid pilot wins 23 and the expert all 24. One
+       wreck in the 96. The whole mountain as a first run, three seeds: 161 to 166 s for the novice, and 336 and 360 s
+       and a wreck for the clumsy, 64 and 80 s behind.
+     - *In the browser*, headless Chrome, the built game: the first run on a desk and on a phone, title to Details; the
+       second run from its button, with no arch, and one ridden to the town; Restart, a wreck and a friend's link; the
+       results at 320, 360 and 844 px wide. The console clean.
+     - *Checked:* tsc clean; the suite green, 3,297 tests and 4 expected fails. Not done: the release packed, a real phone, Safari or
+       Firefox, the sound heard.
+     - *Known:* a skilled newcomer wins it almost every time; the clumsy pilot is still last on one ride in three; and on
+       run 2 that pilot is still last on most, by up to a minute and a half. The lab's pilots are not people: nobody has
+       played this yet.
+499. **A session log, on the device** (21 December, the owner's word on the review's five areas: "Implement all of the
+     improvements you suggested"; 499 to 502 are the other four, branch `greenlight-review`, not merged or published).
+     - *What it is* (`src/game/sessionlog.ts`): what each sitting did, in the browser's own storage: where the rider
+       fell, paused, wrecked, finished and left, what they opened, and how many different things the run said. The last
+       20 sittings. Nothing is sent anywhere, and no name is in it.
+     - *Read it* at `?log`, in any build: each sitting in plain lines, with Copy and Clear.
+     - *It is for watching people play,* which is still the owner's to arrange. No person has ridden this yet.
+500. **One great jump in a save's first ride, and a quicker get-up there** (21 December).
+     - *The ramp* (`course.ts` `GREAT_RAMP`): 281 m down Pinecrest, across the whole piste and up both banks, on the
+       short first run only. It takes the first scattered kicker's place, the ground after it is clear, a slow sled is
+       brought up to speed on the run-in, and no landing off it puts anyone down. The ghosts fly it too, and the wide
+       shot holds the flight.
+     - *The get-up:* after a fall on that run nobody lies in the snow and the stand is twice as quick, 0.9 s from 1.5.
+       The owner declined a quicker get-up for the whole game (493) and that stands: run 2 on has the old one.
+     - *The rules are untouched* (454): `SimConfig.starter` is off by default and never written in a record. This amends
+       498: the first run is no longer the whole course's ride tick for tick. So a wreck on that run keeps no ghost, and
+       neither it nor its film can be sent to a friend.
+     - *The lab*, 24 seeds a pilot, before and with the ramp: a second or more in the air within 30 s, novice 16 of 24
+       and now 24, clumsy 23 and now 24; the novice's height 2.3 m and now 11.8; falls in the 200 m after it, novice 22
+       and now none, clumsy 10 and now 1.
+     - *The first race, again 24 seeds a pilot* (`gl-career.ts`): the clumsy pilot is last on 4, was 8, with no wreck,
+       and takes 106 s, was 124. The mid pilot wins 12, was 23, and the expert 13, was 24: the race is now close for a
+       good rider too.
+501. **Cut, don't add** (21 December).
+     - *The first ride says five things.* A first run said 32 to 34 different things before 1,450 m; now, ridden with no
+       hand on it, 5. Run 1 keeps the three moves, one line of the race, your own falls and saves, a danger and the
+       finish. Run 2 adds the lantern and the gates, run 3 combos and the score (`voice.ts` `heldBack`, `teach.ts`
+       `CARD_RUN`). Changes 458 (a graveyard at 20 s of run 1), 465 (the paid combo's chip) and round 11's run-1 lantern
+       card.
+     - *The title* shows the mountains open and the next one to open until the fifth ride, where it showed eight tiles,
+       six of them locked, from the second. The Progress door waits for run 3.
+     - *The results' foot* loses Photo, which is now with the run's other keepsakes in Details.
+     - *One place for what to do:* today's goals stand beside the missions in Progress. The Daily's room is races.
+     - *Five systems lose their "New" line on the title:* today's goals, the album, stars, level rewards and the spare
+       day. Each still stands in its room. What the title still announces leads to a ride.
+     - *Nothing a save holds is taken away,* and no system was removed: that is a bigger cut, and should follow from
+       what people are seen to ignore.
+502. **Short links and a board of real riders for the Daily: built, and switched off** (21 December).
+     - *Why off:* both need a small service on the internet, which costs money and keeps something about players. That
+       is the owner's to decide. A build without its address (`VITE_GHOST_SERVICE`) asks for nothing and is the game as
+       it was; no build uses it on CrazyGames. `server/README.md` has the cost, what is kept and the steps.
+     - *A short link:* `?r=` and ten characters, where the link carried the whole run, about 4,000 characters. If the
+       service does not answer in 1.5 s the long link is sent as before. A code whose run is gone says so.
+     - *The board:* a Daily finish offers Post My Run. The service rides the run again from its inputs and keeps the
+       time that ride took, so a made-up time counts for nothing. The room lists the fastest eight. The field takes a
+       real rider before a bot wherever one is near your pace (`field.ts` `real`), from the 24 the service hands out.
+       While the board is on, the Daily has one mood and event all day.
+     - *No names.* The run is sent without one and the board calls each rider a number that changes every day; the
+       service sends numbers and runs only, never words.
+     - *Found by riding it:* with five riders posted, a Daily's field was five bots: real ones were only added to the
+       pool. Now, with eleven posted, all five were real. "That run could not be found" came and went under the loading
+       screen.
+     - *Fixed on the way:* a challenge pressed where a browser allows no copying said "copied"; and a link shared from a
+       page opened by a friend's link carried the friend's words along; and focus was lost on the way back from a photo.
+     - *Tried* against the service on this machine (`server/local.ts`), kept in memory: a whole Daily ridden, posted and
+       placed 3rd of 6, a 42-character link opened as a friend, a run with a false finish refused, and a link sent with
+       the service cut off. Never deployed: no real D1 database, no real network, no second person.
+     - *Checked, 499 to 502:* tsc clean; the suite green, 3,344 tests and 4 expected fails. Headless Chrome on a desk
+       and at phone size: the first ride from an empty save to its results, 5 messages on both; the ramp, its film and a
+       wreck; run 2 on the plain course; the trimmed title, results, Details, Progress and Daily; the log empty, filled,
+       copied; the photo and back by keyboard. The console clean but for the refusals asked for.
+     - *Not done:* the release packed; a real phone, Safari or Firefox; the sound heard; the service put online; one
+       person watched.
+     - *Known:* the clumsy pilot is still last on one first ride in six, and on most second ones. A bot that plays the
+       Daily well is not caught by the board.

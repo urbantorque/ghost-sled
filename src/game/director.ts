@@ -1441,7 +1441,8 @@ export class Director {
           break;
         case 'stage': {
           const st = sim.course.stages;
-          const last = e.index === st.length - 1;
+          // (The run's own last stage: a short first run ends at the first line, and its moment is the finish.)
+          const last = e.index === sim.endStage;
           const seconds = e.tick / 60;
           const best = run?.bestSplitsAtStart?.[e.index];
           this.push({ type: 'stage', tick: p.tick, index: e.index, name: stageName(st[e.index]), last, seconds, vsGhost: this.splitGhost(f, e.index, e.tick), vsBest: best === undefined ? null : seconds - best }, sim);
@@ -1641,7 +1642,7 @@ export class Director {
     // One number for the pill and the edge chip, held on this clock (C12); the race maths keep raw.
     if (rv) out.rival = { id: rv.id, gap: this.gapRead.show(rv.id, rv.gap, now), raw: rv.gap };
     // (Round 12, q2, R3: the last stretch says the gap in seconds, one held number for the pill and the edge chip.)
-    const left = sim.course.finishZ - sim.distance;
+    const left = sim.lineZ - sim.distance;
     if (rv && out.rival && left > 0 && left <= LAST_STRETCH_M) {
       if (this.secs.id !== rv.id) {
         this.secs.id = rv.id;
@@ -2302,7 +2303,7 @@ export class Director {
   private goalInStretch(f: DirectorFrame, sim: Sim, now: number): { id: number; gap: number } | null {
     const g = this.run?.goal;
     if (!g || (g.kind !== 'rider' && g.kind !== 'grudge' && g.kind !== 'friend' && g.kind !== 'best')) return null;
-    const left = sim.course.finishZ - sim.distance;
+    const left = sim.lineZ - sim.distance;
     if (!(left > 0 && left <= LAST_STRETCH_M)) {
       this.goalYield = false;
       return null;

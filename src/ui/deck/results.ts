@@ -15,6 +15,10 @@ export const RESULTS = {
   'results.button.rematchShort': 'Rematch',
   'results.button.daily': 'Today’s Daily',
   'results.reason.finish': 'Finish {from} to open {mountain}',
+  // (A save's short first run, over its line: the next run is the whole mountain, game/shortrun.ts.)
+  'results.button.full': 'The Full Run',
+  'results.reason.full': 'The whole mountain, down to the town',
+  'results.aria.full': 'The full run of {mountain}, down to the town',
   'results.reason.daily': 'A new mountain every day',
   'results.reason.duel': 'On {mountain}',
   'results.reason.level': '{xp} XP to level {level}',
@@ -32,6 +36,7 @@ export const RESULTS = {
   // (Round 12, R1: "New mountain · Frostfang" read to three readers in ten as the mountain just ridden. It opens.)
   'results.card.new': 'Now open',
   'results.card.finish': 'Finish {from} to open it',
+  'results.card.finishFull': 'Finish the full run to open it',
   'results.card.level': 'Level {n}',
   // (Round 10, wave B, DECISIONS 425: a reward from a level before the one the bar stands at, sequence.ts storyReward.)
   'results.card.levelReward': 'Level {n} reward',
@@ -54,9 +59,14 @@ export const RESULTS = {
   // The foot.
   'results.foot.home': 'Home',
   'results.foot.garage': 'Garage',
-  'results.foot.photo': 'Photo',
   'results.foot.details': 'Details',
   'results.foot.send': 'Send It Back',
+  // The Daily's board of real riders, where a build has one: said before it is sent, what is sent.
+  'results.post': 'Post My Run',
+  'results.post.aria': 'Post My Run to today’s board, without your name',
+  'results.post.placed': '{place} of {of} Today',
+  'results.post.failed': 'The board did not answer',
+  'results.post.again': 'Your run is safe. Try again.',
   'results.foot.challenge': 'Challenge a Friend',
   'results.aria.details': 'Details of the race and what it paid',
   'results.aria.send': 'Send your run back to your friend',
@@ -99,6 +109,7 @@ export const RESULTS = {
   'results.moment.across': 'Across the line',
   'results.moment.on': 'on {mountain}',
   'results.moment.first': 'First down the mountain',
+  'results.moment.firstLine': 'First to the line',
   'results.moment.podium': 'On the podium',
   'results.moment.of': 'of {n}',
   /** The fact under it (a name may sit between its two halves). */

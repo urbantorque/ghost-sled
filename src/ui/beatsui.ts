@@ -457,8 +457,11 @@ export class BeatRouter {
           // (Round 12, q2: over a part-filled cell, "no cell full": "not lit" over a cell half gold read as the lantern lying.)
           const w = tr(b.noSave ? 'hud.call.wipeoutComet' : empty ? (this.hud.lanternPart ? 'hud.call.wipeoutPart' : 'hud.call.wipeoutEmpty') : 'hud.call.wipeout');
           if (empty) this.hud.lanternSpent();
-          this.fx.as?.(FALL_TAG);
-          this.say({ label: w, points: 0, tone: 'lost' });
+          // (A save's first run: the snow says it. The card at the get-up says what a fall costs.)
+          if (this.hud.runNo !== 1) {
+            this.fx.as?.(FALL_TAG);
+            this.say({ label: w, points: 0, tone: 'lost' });
+          }
           this.hud.say(b.free ? w : `${w}. ${falls}`);
           break;
         }

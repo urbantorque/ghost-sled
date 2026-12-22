@@ -270,6 +270,9 @@ export class Results {
     if (m.canDouble && !m.doubled) offers.push(this.rewarded('double', 'video', trAd('platform.offer.double'), true, () => this.hd.onDouble(), trAd('platform.offer.doubleAria')));
     else if (this.pressed.has('double')) offers.push(this.spent('double', trAd(m.doubled ? 'platform.offer.doubled' : 'platform.offer.none'), m.doubled ? 'gs9-ad-done' : undefined));
     if (m.adblockNote) offers.push(adNote());
+    // (The Daily's board, where a build has one: a press sends the run, and its place takes the button's slot.)
+    if (m.post?.place) offers.push(this.spent('post', tr('results.post.placed', { place: ordinal(m.post.place), of: m.post.of ?? m.post.place })));
+    else if (m.post && this.hd.onPostDaily) offers.push(this.rewarded('post', 'trophy', tr('results.post'), false, () => this.hd.onPostDaily?.(), tr('results.post.aria')));
     const story = new Story(
       m,
       this.ctx,
@@ -282,7 +285,6 @@ export class Results {
           if (this.settle.pass(kind)) this.hd.onResultsBeat?.(kind, i);
         },
         paid: () => this.pay(m),
-        photo: this.hd.onPhoto ? () => this.hd.onPhoto?.() : undefined,
         // (The greenlight review: and a new best over the line, a first finish with it, is the run worth sending.)
         sendBack: m.canChallenge && (m.sendItBack === true || m.finish?.newBest === true) ? () => this.hd.onChallenge() : undefined,
         // (Round 10: the garage from the second run, until an offer of gifts stands where it would. Once one has stood on
@@ -353,6 +355,8 @@ export class Results {
             this.hd.onSaveClip?.();
           }
         : null,
+      photo: this.hd.onPhoto
+? () => this.hd.onPhoto?.() : null,
       challenge: m.canChallenge ? this.rewarded('challenge', 'link', m.sendItBack ? tr('results.foot.send') : td('details.keep.challenge'), false, () => this.hd.onChallenge()) : null,
       swap: m.spine?.swap && this.hd.onSwapMission ? m.spine.swap : null,
       swapped: this.pressed.has('swap'),
@@ -406,7 +410,7 @@ export class Results {
    * re-arms after a moment. A pressed offer is aria-disabled, never `disabled`, so focus never drops to the page (and
    * then onto Run Again, where the next Space would start a run).
    */
-  private rewarded(key: string, ic: 'video' | 'link', label: string, ad: boolean, run: () => void, aria?: string): HTMLButtonElement {
+  private rewarded(key: string, ic: 'video' | 'link' | 'trophy', label: string, ad: boolean, run: () => void, aria?: string): HTMLButtonElement {
     const words = h('span', 'gs9-b-t', label);
     const b = b9(this.ctx, 'secondary', ad ? [adTag(), words] : words, {
       icon: ic,
@@ -460,6 +464,7 @@ interface DetailsActs {
   garage(piece?: string): void;
   watch: (() => void) | null;
   clip: (() => void) | null;
+  photo: (() => void) | null;
   challenge: HTMLButtonElement | null;
   swap: { id: string; text: string } | null;
   swapped: boolean;
@@ -734,6 +739,7 @@ function detailsBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, hd: UIHandler
     'gs9-det-acts',
     acts.watch ? b9(ctx, 'secondary', td('details.keep.watch'), { icon: 'video', fk: 'reel', onClick: () => acts.watch?.() }) : null,
     acts.clip ? b9(ctx, 'secondary', td('details.keep.clip'), { icon: 'clip', fk: 'clip', onClick: () => acts.clip?.() }) : null,
+    acts.photo ? b9(ctx, 'secondary', td('details.keep.photo'), { icon: 'camera', fk: 'photo', onClick: () => acts.photo?.() }) : null,
     acts.challenge,
     m.canRideHome ? b9(ctx, 'secondary', td('details.keep.home'), { icon: 'ghost', fk: 'homeward', onClick: () => hd.onRideHome?.() }) : null,
   );

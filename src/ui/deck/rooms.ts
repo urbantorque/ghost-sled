@@ -28,7 +28,7 @@ export const ROOMS = {
   'rooms.days.ridden': 'Ride tomorrow for {n} days in a row.',
   'rooms.days.ride': 'Ride today to keep it.',
   'rooms.days.start': 'Ride today to start one.',
-  'rooms.streak.head': 'Your streak: {n} days',
+  'rooms.streak.head': { one: 'Your streak: 1 day', other: 'Your streak: {n} days' },
   'rooms.streak.none': 'Your streak',
   'rooms.streak.spare': 'Miss a day and your spare day saves it.',
   'rooms.streak.spareHow': 'Day 7 gives a spare day. It saves your streak if you miss one.',
@@ -42,6 +42,11 @@ export const ROOMS = {
   // ---- today's Daily and today's goals
   'rooms.daily.head': 'Today’s Daily',
   'rooms.daily.line': 'A new mountain every day, the same for everyone.',
+  // The day's board of real riders, where a build has one.
+  'rooms.daily.board': 'Fastest riders today: {of} posted',
+  'rooms.daily.boardOne': 'Fastest rider today: 1 posted',
+  'rooms.daily.boardNone': 'Finish the Daily and be the first to post a time.',
+  'rooms.daily.boardAria': 'Today’s fastest riders',
   'rooms.daily.medal': 'You won {medal} today.',
   'rooms.daily.medalBest': 'You won {medal} today, best {time}.',
   'rooms.goals.head': 'Today’s Goals',

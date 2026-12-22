@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHARM, CHARMS, offersFor, STARTER_POOL } from '../src/sim/charms';
 import { charmPoolOf, FIRST_RUN_POOL } from '../src/game/charmpool';
 import { defaultSave } from '../src/game/save';
-import { cardKey, firstLessonsDone, firstMet, hudTeachOf, LANTERN_IN_S, SEASONED_RUNS, taughtRows, Teacher, WARD_COMBO_GAP_S, type TeachSim } from '../src/game/teach';
+import { cardKey, firstMet, hudTeachOf, SEASONED_RUNS, taughtRows, Teacher, WARD_COMBO_GAP_S, type TeachSim } from '../src/game/teach';
 import { ARCH_TOP_M, DROP_PX, MEDAL, dropClear, fitRow, partTags, pointers, rowFloor, tagHits } from '../src/render/archtags';
 import { ARCH_TOP, MEDAL_CAP, MEDAL_FLOOR_PX, MEDAL_HALF } from '../src/render/charmgates';
 import { pointsLine } from '../src/ui/sequence';
@@ -32,12 +32,10 @@ function sim(o: Partial<{ z: number; lantern: number; skill: number; combo: bool
 }
 
 describe('the lantern on the HUD, and the key cap', () => {
-  it('waits on run 1 for its three lessons, and is there from the start of run 2 on', () => {
+  it('is off run 1, whatever its lessons, and there from the start of run 2 on', () => {
     expect(hudTeachOf({}, {}, 0).lantern).toBe(false);
-    expect(hudTeachOf({ steer: 1, crouch: 1 }, {}, 0).lantern).toBe(false);
-    expect(hudTeachOf({ steer: 1, crouch: 1, pop: 1 }, {}, 0).lantern).toBe(true);
+    expect(hudTeachOf({ steer: 1, crouch: 1, pop: 1 }, {}, 0).lantern).toBe(false);
     expect(hudTeachOf({}, {}, 1).lantern).toBe(true);
-    expect(firstLessonsDone({ steer: 2, crouch: 1, pop: 4 })).toBe(true);
   });
 
   it('shows the key cap once the boost tip has shown or a boost was spent, on any run', () => {
@@ -57,12 +55,10 @@ describe('the lantern on the HUD, and the key cap', () => {
     h.pop = 1;
     t.sync(h, {}, u);
     t.sync(h, {}, u);
-    // (Round 11, clear4: on run 1 the lantern comes in on its own beat, LANTERN_IN_S after the lessons are done, not with
-    // the next tip shown.)
+    // (The greenlight review: run 1's lantern comes in when it saves you, not with its lessons, a light or a lit cell.)
+    t.frame(5, [], sim({ lantern: 120 }), h, u);
     expect(said.filter((x) => x[0] === 'teach')).toHaveLength(1);
-    t.frame(LANTERN_IN_S - 0.1, [], sim(), h, u);
-    expect(said.filter((x) => x[0] === 'teach')).toHaveLength(1);
-    t.frame(0.2, [], sim(), h, u);
+    t.frame(0.2, [{ type: 'ward', cause: 'tree', cells: 1 } as SimEvent], sim(), h, u);
     t.sync(h, {}, u);
     expect(said.filter((x) => x[0] === 'teach').map((x) => x[1])).toEqual([
       { lantern: false, boost: false, ward: false, lit: false, wake: false, drift: false, combo: false, gift: false },
@@ -107,52 +103,33 @@ describe('a thing met for the first time', () => {
     const t = new Teacher();
     const busy = ui(false);
     const h: Record<string, number> = {};
-    t.begin(0, h, {}, sim(), busy.u);
+    t.begin(1, h, {}, sim(), busy.u);
     expect(t.first('lantern', h, busy.u)).toBe(false);
     expect(h[cardKey('lantern')]).toBeUndefined();
     expect(t.first('lantern', h, ui(true).u)).toBe(true);
   });
 
-  it('waits, for the combo, until run 1 lessons are done; and never comes to a seasoned save', () => {
-    const t = new Teacher();
+  it('waits for its run: the fall and the save from run 1, the lantern from run 2, the combo from run 3', () => {
+    for (const [what, from] of [['falls', 0], ['ward', 0], ['lantern', 1], ['combo', 2]] as const) {
+      for (let runs = 0; runs < 4; runs++) {
+        const t = new Teacher();
+        const { u, said } = ui();
+        const h: Record<string, number> = { steer: 1, crouch: 1, pop: 1, ...(what === 'combo' ? { 'card.lantern': 1 } : {}) };
+        t.begin(runs, h, {}, sim(), u);
+        expect(t.first(what, h, u, 4296), `${what} on run ${runs + 1}`).toBe(runs >= from);
+        // (Refused, it is not kept as met: its run still shows it.)
+        expect(h[cardKey(what)]).toBe(runs >= from ? 1 : undefined);
+        expect(said.some((x) => x[0] === 'first')).toBe(runs >= from);
+      }
+    }
+  });
+
+  it('is the combo\'s after the lantern\'s, never by a save, and never on a seasoned save', () => {
     const { u } = ui();
-    const h: Record<string, number> = { steer: 1 };
-    t.begin(0, h, {}, sim(), u);
-    expect(t.first('combo', h, u, 4296)).toBe(false);
-    h.crouch = h.pop = 1;
-    // (Round 11, first2: and the lantern's card first, so "Moves fill it too" follows "Gold lights fill it".)
-    expect(t.first('combo', h, u, 4296)).toBe(false);
-    h['card.lantern'] = 1;
-    // (Round 11, first2: and on the first two runs, a combo whose moves lit a cell.)
-    expect(t.first('combo', h, u, 4296)).toBe(false);
-    const s = sim({ lantern: 90, skill: 10 });
-    t.frame(1 / 60, [], s, h, u);
-    s.combo.active = true;
-    t.frame(1 / 60, [], s, h, u);
-    // (A cell lit by a gold light in a combo is not the moves'.)
-    s.s.lantern = 110;
-    t.frame(1 / 60, [{ type: 'lantern', phase: 'lit', cells: 1 } as SimEvent], s, h, u);
-    expect(t.first('combo', h, u, 4296)).toBe(false);
-    s.s.lantern = 210;
-    s.stats.litBySkill = 30;
-    t.frame(1 / 60, [{ type: 'lantern', phase: 'lit', cells: 2 } as SimEvent], s, h, u);
-    // (A boost spending a cell after the moves lit it: the meter shows nothing filled by them, so not this combo.)
-    const tb = new Teacher();
-    const hb: Record<string, number> = { steer: 1, crouch: 1, pop: 1, 'card.lantern': 1 };
-    tb.begin(0, hb, {}, sim(), u);
-    const sb = sim({ lantern: 190, skill: 10, combo: true });
-    tb.frame(1 / 60, [], sb, hb, u);
-    sb.s.lantern = 210;
-    sb.stats.litBySkill = 30;
-    tb.frame(1 / 60, [{ type: 'lantern', phase: 'lit', cells: 2 } as SimEvent], sb, hb, u);
-    sb.s.lantern = 110;
-    tb.frame(1 / 60, [], sb, hb, u);
-    sb.combo.active = false;
-    tb.frame(1 / 60, [], sb, hb, u);
-    expect(tb.first('combo', hb, u, 4296)).toBe(false);
-    s.combo.active = false;
-    t.frame(1 / 60, [], s, h, u);
-    expect(t.first('combo', h, u, 4296)).toBe(true);
+    // (Round 11, first2: the lantern's card first, so "Moves fill it too" follows "Gold lights fill it".)
+    const t0 = new Teacher();
+    t0.begin(2, {}, {}, sim(), u);
+    expect(t0.first('combo', {}, u, 4296)).toBe(false);
     // (Round 11, first2: never within WARD_COMBO_GAP_S of a save: that moment is the save's card.)
     const tw = new Teacher();
     const hw: Record<string, number> = { steer: 1, crouch: 1, pop: 1, 'card.lantern': 1 };
@@ -165,16 +142,11 @@ describe('a thing met for the first time', () => {
     const tl = new Teacher();
     const hl: Record<string, number> = { steer: 1, crouch: 1, pop: 1 };
     const ul = ui();
-    tl.begin(0, hl, {}, sim(), ul.u);
+    tl.begin(1, hl, {}, sim(), ul.u);
     expect(tl.first('lantern', hl, ul.u)).toBe(true);
     expect(ul.said.filter((x) => x[0] === 'teach').at(-1)?.[1]).toMatchObject({ lit: true, ward: false });
     expect(tl.first('ward', hl, ul.u)).toBe(true);
     expect(ul.said.filter((x) => x[0] === 'teach').at(-1)?.[1]).toMatchObject({ lit: true, ward: true });
-    // (From run 3, any combo worth its card.)
-    const t3 = new Teacher();
-    const h3: Record<string, number> = { steer: 1, crouch: 1, pop: 1, 'card.lantern': 1 };
-    t3.begin(2, h3, {}, sim(), u);
-    expect(t3.first('combo', h3, u, 4296)).toBe(true);
     expect(firstMet('ward', {}, SEASONED_RUNS + 1)).toBe(true);
     // (Round 10 showed the lantern's card on run 2: a save past it that has boosted has met it.)
     expect(firstMet('lantern', { dash: 1 }, 3)).toBe(true);

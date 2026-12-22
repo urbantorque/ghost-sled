@@ -1,5 +1,5 @@
 import { ChaosEvent, ChaosRoll, Mood, MoodParams, eventAllowed, eventTriggerZ, moodInfo } from './chaos';
-import { CHUNK_LEN, Course, Obstacle, ObstacleKind, Rail, SkyGate, courseFor } from './course';
+import { CHUNK_LEN, Course, GREAT_RAMP, Obstacle, ObstacleKind, Rail, Ramp, SkyGate, courseFor } from './course';
 import { wallU } from './oldrun';
 import { PI, TAU, angleDiff, approach, clamp, datan2, dcos, dsin, wrapAngle } from './dmath';
 import { MAX_RUN_TICKS, actionOf, draftOf, spiritOf, steerOf } from './input';
@@ -284,7 +284,24 @@ export interface SimConfig {
    *  too, so a run with this set rides round 11's rules beside it (`mech`). Read only where each change acts (Sim.w).
    *  Absent, not one statement of the run changes (tests/five.test.ts, tests/r11open.test.ts, tests/r12window.test.ts). */
   window?: boolean;
+  /** A save's short first run (game/shortrun.ts): the run ends at this stage's line (0 the first) and coasts on from it.
+   *  Never in a record: a short run is never kept as one, so every saved and shared record rides its whole course, and
+   *  only the results' own replay of the run just ridden carries it. Absent, not one statement of the run changes. */
+  endStage?: number;
+  /** A save's short first run again (21 December 2026): what a beginner is helped with. The great ramp stands across the
+   *  course (course.ts GREAT_RAMP), a slow sled is brought up to STARTER_SPEED on its run-in, a landing off it never
+   *  floors anybody, and a fall is up sooner: no lying in the snow, a stand twice as quick and a harder push off.
+   *  Never in a record, as endStage: the run is never kept as one. Absent, not one statement of the run changes. */
+  starter?: boolean;
 }
+
+/** The least speed a short first run's sled comes to the great ramp's lip at (m/s), and how fast it is brought up to it
+ *  (m/s each second): about two seconds of air for the slowest rider. */
+const STARTER_SPEED = 24;
+const STARTER_PULL = 12;
+/** Its fall: the push-off as a share of cruise (0.5 on every other run), and the stand's ticks taken a tick. */
+const STARTER_UP = 0.75;
+const STARTER_STAND = 2;
 
 /** What a Long Night leg carries in (and its record holds exactly): the lantern (0 to LANTERN_MAX), the get-ups (0 to
  *  GET_UPS) and up to three charms held, which this leg's gates then never offer. (The chaos that rises leg by leg
@@ -538,6 +555,9 @@ export class Sim {
   tick = 0;
   maxZ = 0;
   private prevAction = false;
+  /** A short first run's great ramp, null on every other run, and whether the flight in hand left it. */
+  private readonly great: Ramp | null;
+  private offGreat = false;
   private prevSpirit = false;
   /** The sky gates not yet passed, in order down the course. */
   private gates: readonly SkyGate[];
@@ -551,7 +571,8 @@ export class Sim {
     this.config = config;
     // (Round 12: the window, read first, since the gates' places below follow it.)
     this.w = config.window === true;
-    this.course = courseFor(config.seed);
+    this.course = courseFor(config.seed, config.starter === true);
+    this.great = this.course.greatRamp;
     // (Round 9: the Old Run's track. Read once here, so the five's paths test a constant false and nothing else.)
     this.trackOn = this.course.layout.grammar === 'oldrun';
     // (Round 9, Gullhaven: air that lifts a sled over a gully's mouth. Read once here, false on every other course.)
@@ -800,6 +821,16 @@ export class Sim {
     return this.s.finished;
   }
 
+  /** The stage this run ends on: the course's last, or a short run's (SimConfig.endStage). */
+  get endStage(): number {
+    return Math.min(this.config.endStage ?? Infinity, this.course.stages.length - 1);
+  }
+
+  /** Where this run's finish line stands, metres: the course's, or a short run's stage line. */
+  get lineZ(): number {
+    return this.course.stages[this.endStage].z1;
+  }
+
   get distance(): number {
     return this.maxZ;
   }
@@ -814,7 +845,8 @@ export class Sim {
   homeward = false;
 
   static homewardFrom(run: Sim): Sim {
-    const sim = new Sim(run.config);
+    // (A short run's wreck rides home to the town too, the whole way down.)
+    const sim = new Sim({ ...run.config, endStage: undefined });
     sim.homeward = true;
     const s = sim.s;
     const z = run.s.z + 3;
@@ -1501,6 +1533,9 @@ export class Sim {
     s.speed -= (cd * s.speed * s.speed + MU * g) * DT;
     if (s.speed < 0) s.speed = 0;
     this.applyBoost();
+    // (A short first run: nobody comes to the great ramp too slow to fly.)
+    const gr = this.great;
+    if (gr !== null && s.speed < STARTER_SPEED && s.z > gr.z - GREAT_RAMP.before && s.z < gr.z + gr.len) s.speed = Math.min(STARTER_SPEED, s.speed + STARTER_PULL * DT);
     this.capSpeed();
 
     s.vx = s.speed * dsin(s.velHeading);
@@ -1757,6 +1792,8 @@ export class Sim {
     this.clearGrab();
     this.airPressed = false;
     this.coyote = 0;
+    // (From its run-in too: a hop on the way up it flies on over the lip.)
+    this.offGreat = this.great !== null && s.z > this.great.z - GREAT_RAMP.before && s.z < this.great.z + this.great.len + 3;
     s.grounded = false;
     s.airTicks = 0;
     s.airHold = 0;
@@ -2061,7 +2098,7 @@ export class Sim {
 
     // A short flight never wrecks: nobody meant that. Commit to a real one and land it wrong, and you go.
     const committed = airtime >= 0.75;
-    if (committed && (pitchErr > 1.35 + tol || yawErr > 1.2 + tol || deep) && !this.featherSpare()) {
+    if (committed && (pitchErr > 1.35 + tol || yawErr > 1.2 + tol || deep) && !this.offGreat && !this.featherSpare()) {
       s.airYaw = 0;
       s.airPitch = 0;
       // The landing is always said, whatever becomes of it: under a ward or the grace after a get-up it used to
@@ -2371,7 +2408,7 @@ export class Sim {
   private getUpSpeed(): number {
     // (Round 12, the feel lab: quickUp pushes off harder, and never softer than Quick Feet would. Null without
     // SimConfig.feel: today's.)
-    const charm = this.has(CHARM.quick) ? 0.65 : GET_UP_SPEED;
+    const charm = this.great !== null ? STARTER_UP : this.has(CHARM.quick) ? 0.65 : GET_UP_SPEED;
     const push = (this.fe !== null && this.fe.quickUp && this.fe.t.upPush > charm ? this.fe.t.upPush : charm) * this.cruiseSpeed();
     const had = this.fallSpeed > GET_UP_MIN ? this.fallSpeed : GET_UP_MIN;
     return had < push ? had : push;
@@ -2388,6 +2425,7 @@ export class Sim {
     // (Round 12, the feel lab: quickUp stands the sled up faster; the picture reads the count, so it stands faster too.
     // Null without SimConfig.feel: not run.)
     if (this.fe !== null && this.fe.quickUp && s.fall === FALL_UP && s.tumble > 0) s.tumble = Math.max(0, s.tumble - (this.fe.t.upRate - 1));
+    else if (this.great !== null && s.fall === FALL_UP && s.tumble > 0) s.tumble = Math.max(0, s.tumble - (STARTER_STAND - 1));
     const into = TUMBLE_TICKS - s.tumble;
     if (into <= FALL_TICKS) {
       const u = into / FALL_TICKS;
@@ -2400,7 +2438,8 @@ export class Sim {
         s.fallTick = this.tick;
         this.events.push({ type: 'fall', phase: 'down' });
         // (Quick Feet: no lying in the snow, straight up. Round 12, the feel lab's quickUp: the same.)
-        if (this.has(CHARM.quick) || (this.fe !== null && this.fe.quickUp)) {
+        // (And a short first run's.)
+        if (this.has(CHARM.quick) || this.great !== null || (this.fe !== null && this.fe.quickUp)) {
           s.tumble -= DOWN_TICKS;
           s.fall = FALL_UP;
           this.events.push({ type: 'fall', phase: 'up' });
@@ -2595,7 +2634,7 @@ export class Sim {
     if (i >= st.length || s.z < st[i].z1) return;
     this.stageTicks.push(this.tick);
     this.events.push({ type: 'stage', index: i, tick: this.tick });
-    if (i < st.length - 1) {
+    if (i < this.endStage) {
       // A stage line gives every get-up back: each stage is ridden with all three.
       if (s.getUps < GET_UPS) {
         s.getUps = GET_UPS;
@@ -2619,10 +2658,10 @@ export class Sim {
     this.endGrind();
     const banked = this.combo.bank();
     if (banked > 0) this.events.push({ type: 'comboBank', points: banked, mult: this.combo.lastMult });
-    const par = (this.course.finishZ / PAR_SPEED) * TICK_RATE;
+    const par = (this.lineZ / PAR_SPEED) * TICK_RATE;
     const under = (par - this.tick) / TICK_RATE;
     this.finishBonus = 1000 + (under > 0 ? Math.round(under * 300) : 0);
-    if (this.w) this.lineScore = Math.floor(this.course.finishZ) + this.combo.banked + this.lightScore + this.finishBonus;
+    if (this.w) this.lineScore = Math.floor(this.lineZ) + this.combo.banked + this.lightScore + this.finishBonus;
     this.events.push({ type: 'finish', tick: this.tick, bonus: this.finishBonus });
   }
 

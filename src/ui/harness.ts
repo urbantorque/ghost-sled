@@ -246,6 +246,34 @@ const FINISH: Partial<ResultsModel> = {
   spine: spine({ xp0: 2100, xp1: 2610, primary: REMATCH, streak: 3 }),
 };
 
+/** A save's first run: it ended at the first stage's line, 1,450 m down. */
+const FIRST_LINE: Partial<ResultsModel> = {
+  score: 4210,
+  distance: 1566,
+  finishZ: 1450,
+  stageOnly: true,
+  runs: 1,
+  finish: { seconds: 52.3, medal: 0, bestTime: null, newBest: false, splits: [] },
+  crashCause: '',
+  crashKind: null,
+  canRevive: false,
+  canDouble: false,
+  canChallenge: false,
+  missions: [],
+  best: 4210,
+  newBest: false,
+  ghosts: [
+    { name: 'Nessa Lumen', kind: 'pool', score: 4900, distance: 4560, time: 51.2, passed: false },
+    { name: 'Old Wren', kind: 'pool', score: 4700, distance: 4560, time: 52.1, passed: false },
+    { name: 'Rosa Quill', kind: 'pool', score: 4100, distance: 4560, time: 53.4, passed: true },
+    { name: 'Kestrel Hailstone', kind: 'pool', score: 3900, distance: 4560, time: 54.8, passed: true },
+    { name: 'Igloo Nico', kind: 'pool', score: 3600, distance: 4560, time: 55.6, passed: true },
+  ],
+  ghostsPassed: 3,
+  runAgainLabel: { text: 'The Full Run', aria: 'The full run of Pinecrest, down to the town' },
+  nextUnlock: { kind: 'mountain', name: 'Frostfang Glacier', biome: 'glacier', from: 'pinecrest' } as ResultsModel['nextUnlock'],
+};
+
 function hudModel(over: Partial<HudModel> = {}): HudModel {
   return {
     score: 12480,
@@ -648,6 +676,8 @@ function cashIn(m: HudModel, b: Beat, at: number): void {
 const SCENARIOS: Record<string, () => void> = {
   title: () => goTitle(),
   'title-first': () => goTitle({ firstVisit: true }),
+  // A save's first run ends at the first stage's line (game/shortrun.ts): what the title says of it.
+  'title-short': () => goTitle({ firstVisit: true, goal: { kind: 'short' } as TitleModel['goal'] }),
   // The Twelve: the ladder open; nobody to duel yet; the King up; the last race; the crown.
   'title-twelve': () => {
     goTitle(ladderTitle());
@@ -855,6 +885,9 @@ const SCENARIOS: Record<string, () => void> = {
         { name: 'Tove', kind: 'friend', score: 13010, distance: 2460, passed: true },
       ],
     }),
+  // A save's first run, the short one (game/shortrun.ts): third of six at the first line, then won.
+  'results-line': () => showResults(FIRST_LINE),
+  'results-line-win': () => showResults({ ...FIRST_LINE, ghosts: (FIRST_LINE.ghosts ?? []).map((g) => ({ ...g, time: (g.time ?? 0) + 2, passed: true })) }),
   // The ladder beside the card, and the stage table folded under the race.
   'results-ladder': () => showResults(FINISH),
   // The moment (round 7): a win, and a duel of The Twelve won, lost, opening Lanternfall, and the crown.
@@ -1677,13 +1710,13 @@ panel.append(head);
 const groups = document.createElement('div');
 groups.className = 'groups';
 const GROUPS: Record<string, string[]> = {
-  title: ['title', 'title-eight', 'title-first', 'title-twelve', 'title-twelve-wait', 'title-twelve-king', 'title-twelve-final', 'title-twelve-crowned', 'title-ladder', 'title-medals', 'title-cup-waiting', 'title-cup-picked', 'title-zero', 'title-challenge', 'title-challenge-cup', 'title-challenge-cup-waiting', 'title-missions', 'title-touch', 'title-long', 'loading'],
+  title: ['title', 'title-eight', 'title-first', 'title-short', 'title-twelve', 'title-twelve-wait', 'title-twelve-king', 'title-twelve-final', 'title-twelve-crowned', 'title-ladder', 'title-medals', 'title-cup-waiting', 'title-cup-picked', 'title-zero', 'title-challenge', 'title-challenge-cup', 'title-challenge-cup-waiting', 'title-missions', 'title-touch', 'title-long', 'loading'],
   hud: ['hud', 'hud-live', 'hud-grudge', 'hud-you', 'hud-you-named', 'hud-even', 'hud-behind', 'hud-long', 'rank-gain', 'rank-swing', 'rank-first', 'rank-first-you', 'combo-single', 'draft-pill', 'night-pills', 'touch', 'danger-far', 'danger-mid', 'danger-near', 'danger-urgent', 'danger-chase'],
   fx: ['callouts', 'callouts-merge', 'callouts-landing', 'callouts-landing-big', 'callouts-late-stomp', 'callouts-perfect', 'callouts-chase', 'callouts-chase-band', 'callouts-band', 'callouts-pass', 'overtake-frame', 'lost', 'bank', 'toasts', 'toasts-2', 'pass', 'pass-you', 'pass-landing', 'landing-pass', 'pass-grudge', 'pass-grudge-settled', 'passed-by', 'passed-by-grudge', 'passed-by-you', 'queue'],
   chaos: ['reveal', 'reveal-lantern', 'reveal-comet', 'reveal-haunted', 'reveal-event', 'reveal-plain', 'warn-avalanche', 'warn-yeti', 'warn-gifts', 'warn-train'],
   hints: ['hint-steer', 'hint-crouch', 'hint-drift', 'hint-drift-done', 'hint-pop', 'hint-stomp', 'hint-draft', 'hint-dash', 'hint-flipspin', 'hint-learn', 'tricks-long', 'stamp-long'],
   spine: ['seq-first', 'seq-rematch', 'seq-turn', 'seq-cards', 'seq-wreck', 'seq-duel', 'seq-win', 'title-spine', 'title-spine-risk', 'title-flame', 'title-spine-early', 'almanac', 'album', 'lanterns', 'night-sixteen', 'night-beat-sixteen'],
-  menus: ['results', 'results-win', 'results-duel', 'results-duel-lost', 'results-duel-opens', 'results-crowned', 'results-finish', 'results-finish-solo', 'results-short', 'results-plain', 'results-unlock', 'results-record', 'results-mid', 'results-last', 'results-zero', 'results-doubled', 'pause', 'sleds', 'settings'],
+  menus: ['results', 'results-win', 'results-duel', 'results-duel-lost', 'results-duel-opens', 'results-crowned', 'results-finish', 'results-line', 'results-line-win', 'results-finish-solo', 'results-short', 'results-plain', 'results-unlock', 'results-record', 'results-mid', 'results-last', 'results-zero', 'results-doubled', 'pause', 'sleds', 'settings'],
   cash: ['bank-tiers', 'bank-t0', 'bank-t1', 'bank-t2', 'bank-t3', 'bank-best', 'bank-draft', 'bank-bump', 'stake', 'stake-fuse', 'stake-held', 'lost-crack', 'lost-best', 'lost-small', 'chase-stake'],
   beats: ['streak', 'streak-5', 'pass-words', 'pass-streak', 'race-news', 'race-queue', 'race-call', 'race-call-grudge', 'race-call-you', 'duel', 'duel-lost', 'lead', 'grudge-settled', 'nemesis-down', 'finale-avalanche', 'finale-storm', 'finale-train', 'finale-yeti', 'finale-dodged', 'pops', 'pop-mission', 'pop-unlock', 'new-best', 'friend-beaten', 'says', 'countdown', 'countdown-storm', 'countdown-plain', 'countdown-yeti'],
 };

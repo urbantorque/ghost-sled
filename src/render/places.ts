@@ -506,6 +506,17 @@ function finishCrown(ctx: SiteCtx, X: number, H: number, B: number, top: number,
   return out;
 }
 
+/** A short first run's line (game/shortrun.ts): the finish's own arch and painted checker, stood at a stage's line out on
+ *  the mountain, with no town round it. The site is the line's (dz 0 is the paint). */
+export function stageFinish(ctx: SiteCtx): BufferGeometry[] {
+  const rail = ctx.rail;
+  if (!rail) throw new Error('stageFinish: no rail');
+  seed(ctx.seed + 721);
+  const c = rail.at(0, 0, 0);
+  const f = new Sub(ctx, c.x, c.z, c.yaw);
+  return [...finishArch(ctx, rail, 0), ...f.out(finishLine(f, c.hw + rail.limit(0)))];
+}
+
 /** The line's paint: rows of big checks in both colours, barrier to barrier, so it never leans on the
  *  snow to read and stays a checker from the lens at speed: three rows a metre deep were a broken dashed
  *  line from 30 m. Each check is a few cells, so it lies on the ground up the banks, a hand over the

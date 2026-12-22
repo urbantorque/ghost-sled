@@ -53,6 +53,8 @@ export interface RunSummary {
   finishZ?: number;
   /** Round 12 (R1): each stage's own time, seconds, for the stages crossed (the settle keeps it as the last run's). */
   laps?: number[];
+  /** A save's short first run (shortrun.ts): its passes pay and count for missions, and open no mountain. */
+  short?: boolean;
 }
 
 /** How a progress figure reads: metres, seconds, m/s, spin degrees (half turns x 180) or a count. */

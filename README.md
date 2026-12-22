@@ -94,7 +94,7 @@ and what counts (the clock, the clock without a get-up, style points or perfect 
 gold are set by the week's own field of riders; pick it on the Cup's card. Dev: `?debug&trials`,
 `?debug&week=2026-W50` (another week's Cup and Trial), `&demo=N` rides the Nth rider of the Trial's field.
 
-**Photos and the album.** Pause, or open the results, and the camera beside Home holds the run where it is: turn the
+**Photos and the album.** The camera on the pause card, or Take a Photo in the results' Details, holds the run where it is: turn the
 lens round the rider, set the focal length and save a PNG, with or without a run card. The album's stickers are
 frames kept from the run that earned them.
 
@@ -131,6 +131,7 @@ Dev switches (on in `npm run dev`, or anywhere with `?debug`):
 | Switch | Effect |
 | --- | --- |
 | `?fps` | A tester's tool, in any build: the corner's frames a second, median and 95th, tier and size, and a report card on each run's results (`src/ui/fpscard.ts`) |
+| `?log` | A tester's tool, in any build: the session log in place of the game. Where each rider on this browser fell, paused and left, the last 20 sittings, with Copy and Clear (`src/game/sessionlog.ts`, `src/ui/logview.ts`). Kept on the device and sent nowhere |
 | `?tier=low\|medium\|high\|ultra` | Force a quality tier instead of the automatic one |
 | `?autoride=1` | Skip the title and start a run |
 | `?m=N` | Mountain 0 to 7 (unlocks ignored; 4 is Lanternfall, 5 the Old Run, 6 Gullhaven, 7 Gablefall) |
@@ -186,6 +187,11 @@ You carry three get-ups (the pips by the stage line). One comes back for every 2
 a stage line; a fall with none left ends the run. Falls in the first 700 m cost none. A fall that slides over a
 stage line or the finish counts from the moment it crosses.
 
+A save's very first run is a short one: Pinecrest to its first stage line, 1,450 m, under the finish's own arch, with
+a field that waits for a rider who falls, one great ramp across the piste at 281 m that nobody can miss, a quicker
+get-up, and about five messages in all. The whole mountain is the second run, and finishing that opens the next
+(`src/game/shortrun.ts`, DECISIONS 498, 500 and 501; `?short` in a dev build, or with `?debug`, rides any run short).
+
 Quality is Low, Medium, High or Ultra. The game picks one from the GPU's name and measured frame times and
 never picks Ultra by itself except on a GPU the browser names as discrete; anywhere else Ultra is a choice in
 Settings (it is not offered on a touch device).
@@ -205,6 +211,10 @@ npm run build
 ```
 
 Type-checks, then bundles to `dist/game` with relative paths.
+
+**With the online service** (short links, and real riders on the Daily's board): off unless the build is given the
+service's address, `VITE_GHOST_SERVICE`. It is built and tried on one machine, and not deployed. What it keeps, what it
+costs and how to run it: [server/README.md](server/README.md). (DECISIONS 502.)
 
 ## Test
 
@@ -1297,7 +1307,8 @@ and the initial download 11.95 MB of 20 (94.75, 103 and 11.78).
 | `src/render/postfx` | Round 7's frame passes: depth, ambient occlusion, shafts, the lens, reflections, the tier table |
 | `src/audio` | The produced score's runtime (store, scheduler, decks), the live band, effects, ambience, the jukebox |
 | `src/ui` | DOM overlay screens |
-| `src/platform` | CrazyGames SDK v3 wrapper and local mock |
+| `src/platform` | CrazyGames SDK v3 wrapper and local mock, and the game's side of the online service (`online.ts`) |
+| `server` | The small online service: short links and the Daily's board. Not deployed (`server/README.md`) |
 | `src/workers` | Workers: ghost replay and the daily pool, the title's thumbnails, the sound's samples |
 | `scripts/music` | The offline renderer for the score (`npm run music`): instruments, effects, meters, and the pieces in `pieces/` |
 | `public/music` | The shipped score: one pack a piece, a tier and a format, and two decode probes (see `ASSETS.md`) |

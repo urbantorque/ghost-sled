@@ -2,7 +2,8 @@
 // (`hud.ts`, `hint.ts`, `title.ts`, `results.ts`, `rooms.ts`, `garage.ts` and so on), so the words can change, be
 // counted and be translated without touching code. Code asks for an id and fills its slots; it never builds a sentence
 // from parts. See notes/r10-words.md 8 for the plan and ART.md 10 for the voice.
-// (Round 12, the g1 lane: `fps.ts` holds `?fps`'s report card's words, a tester's tool left out of a player's counts.)
+// (Round 12, the g1 lane: `fps.ts` holds `?fps`'s report card's words, a tester's tool left out of a player's counts;
+// `log.ts` holds `?log`'s, the same.)
 //
 //   // src/ui/deck/results.ts
 //   export const RESULTS = {

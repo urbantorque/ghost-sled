@@ -63,7 +63,7 @@ describe('the rules the game hands a run', () => {
     expect(count(/\.\.\.recordRules\(rec\) \};/g)).toBe(1);
     expect(count(/const rules = trialRules\(extra\);/g)).toBe(1);
     expect(count(/Object\.assign\(extra, rules\);/g)).toBe(1);
-    expect(count(/this\.ghosts\.rivalProbe\(this\.run\.sim\.course\.finishZ, this\.run\.sim\.mx !== null, duelsOn\(this\.run\.sim\)\)/g)).toBe(1);
+    expect(count(/this\.ghosts\.rivalProbe\(this\.run\.sim\.lineZ, this\.run\.sim\.mx !== null, duelsOn\(this\.run\.sim\)\)/g)).toBe(1);
     // (Nothing else in app.ts sets the window by hand.)
     expect(count(/\.window = /g)).toBe(0);
     expect(count(/delete extra\.window/g)).toBe(0);

@@ -33,7 +33,7 @@ import { HINT_TIMING } from './timing';
 // ("Tap here to boost"); the gate's ("Ride through one", an arch first), the wake's ("Stay in their wake", a ghost
 // first) and the line's and the gift's stand beside the sled (on touch, in the lane over the thumbs' band).
 //
-// A lesson the player did flashes its check as it goes ("Good jump" for the jump). The keycaps print the player's own
+// A lesson the player did flashes its check as it goes (its words stay as they stood). The keycaps print the player's own
 // layout where the browser says it (KeyA is Q on an AZERTY keyboard).
 
 /** The lesson a hint kind teaches (the kinds keep their save keys). */
@@ -133,14 +133,9 @@ function pill(kind: HintKind, mode: InputMode): HTMLElement {
   return el;
 }
 
-/** A pill turned into its done state: a check, its glyphs kept (the key or button that did it), and its words (the
- *  jump's own: "Good jump"). (Round 11, clear5: the boost's keeps its instruction, ticked; round 12, q2: and its cost
- *  under it, as it stood.) */
-function doneOf(el: HTMLElement, kind: HintKind): void {
+/** A pill turned into its done state: a check, its glyphs and its words as they stood. */
+function doneOf(el: HTMLElement): void {
   el.classList.add('is-done');
-  const verb = el.querySelector('.gs10-verb');
-  if (verb && LESSON[kind] === 'jump') verb.textContent = th('hint.jump.done');
-  if (verb && LESSON[kind] === 'crouch') verb.textContent = th('hint.crouch.done');
   el.prepend(h('span', 'gs10-check', icon('check')));
 }
 
@@ -262,7 +257,7 @@ export class Hint {
     };
     this.leaving.push(o);
     if (done && lesson) {
-      doneOf(lesson, done);
+      doneOf(lesson);
       // (The rings around a done touch lesson go at once: the check stands alone.)
       for (const x of Array.from(o.root.querySelectorAll('.gs10-spot, .gs10-pool'))) if (!x.contains(lesson)) x.remove();
       o.root.classList.add('is-leaving');

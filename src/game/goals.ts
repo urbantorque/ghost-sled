@@ -342,7 +342,7 @@ export function primaryButton(goals: readonly NextGoal[]): PrimaryButton {
 // Readers knew the goal 10 of 10 wherever Ride named a rider or a count to beat, and 0 of 10 where it named only a
 // mountain (notes/r12-r0.md): every goal here is a thing to beat.
 
-export type RunGoalKind = 'friend' | 'duel' | 'final' | 'rider' | 'grudge' | 'mission' | 'unlock' | 'best' | 'first';
+export type RunGoalKind = 'friend' | 'duel' | 'final' | 'rider' | 'grudge' | 'mission' | 'unlock' | 'best' | 'first' | 'short';
 
 export interface RunGoal {
   kind: RunGoalKind;
@@ -384,6 +384,8 @@ export interface RunGoalInput {
   grudge: { name: string; time: number | null } | null;
   /** (Round 12, r1) The course's finish line (m): a distance mission longer than it is never this run's goal. */
   courseM?: number;
+  /** The run is a save's short first run (shortrun.ts): its goal is the race to the first line, and opens nothing. */
+  short?: boolean;
   /** (Round 12, r1) Riders the field withholds (twelve.ts withheldRiders: The Hollow King before Lanternfall opens). */
   withheld?: readonly string[];
 }
@@ -395,6 +397,7 @@ export function runGoal(d: SaveData, i: RunGoalInput): RunGoal | null {
   const k = i.key;
   if (i.friend) return { kind: 'friend', key: k, name: i.friend };
   if (i.mi < 0) return null;
+  if (i.short) return { kind: 'short', key: k };
   if (i.duel) return rider('duel', k, i.duel);
   if (i.final) return { kind: 'final', key: k };
   const goals = nextGoals(d, { key: k, mi: i.mi, day: i.day, board: i.board, lostTo: null, duelWon: false, dailyReady: false });
@@ -503,6 +506,8 @@ export function runGoalWords(g: RunGoal): string | null {
       return g.time ? tt(g.old ? 'title.ride.goalBestOld' : 'title.ride.goalBest', { time: clock(g.time) }) : null;
     case 'first':
       return tt('title.ride.goalFirst');
+    case 'short':
+      return tt('title.ride.goalShort');
     // (As the title says a race with one of The Twelve, never with the rider's time: round 10, W2.)
     case 'duel':
       return g.name ? tt('title.ride.goalDuel', { name: g.name }) : null;

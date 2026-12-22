@@ -17,7 +17,7 @@
 //   and the highest goes new. A higher thing asked after it waits out the 1.5 s (DECISIONS 462). A part of a thing (a
 //   wreck's pass under the crash's line, the score under what pays it) is that thing's, not new of its own.
 // - A higher rank takes a place from a lower one once the lower has stood 0.6 s; right of way takes it at once.
-// - The systems arrive run by run (arrived()).
+// - The systems arrive run by run (arrived()), and a save's first two runs leave most of it unsaid (heldBack()).
 //
 // It settles once a frame (frame(), from app.ts frameRun, after the beats are routed): every ask since the last settle is weighed together
 // in rank order, so rank, not arrival, settles a tie inside a frame. A state (the pill, the combo chip, a tag, the gate's
@@ -303,6 +303,24 @@ export function arrived(sys: Sys | undefined, run: number, s: number, quiet: boo
   }
 }
 
+/** The lessons a save's first run gives: with the jump's (right of way), all the words it needs. */
+const FIRST_RUN_IDS: ReadonlySet<string> = new Set(['lesson:steer', 'lesson:crouch', 'lesson:back', 'danger']);
+/** What run 2 still says under the paid line's rank: the race's pill and the metres to the line. */
+const SECOND_RUN_IDS: ReadonlySet<string> = new Set(['pill', 'toline']);
+
+/**
+ * What a save's first two runs leave unsaid (21 December 2026, the greenlight review's "Cut, don't add": a first ride
+ * said about thirty new things in its first 1,450 m). Run 1 says how to steer, crouch and jump, one line of the race
+ * (`raced`: it has been said), your own falls and saves, a danger and the finish: five things for a clean ride. Run 2
+ * brings the lantern, the gates and the race; combos, tricks, points, riders' names and graveyards wait for run 3, when
+ * all of it is there. Nothing is lost but words: the marks, the sounds and the points themselves play as ever.
+ */
+export function heldBack(a: Pick<Ask, 'id' | 'rank' | 'right'>, run: number, raced = false): boolean {
+  if (run > 2 || a.right === true) return false;
+  if (run === 2) return a.rank <= RANK.paid && !SECOND_RUN_IDS.has(a.id);
+  return !FIRST_RUN_IDS.has(a.id) && (a.rank !== RANK.raceWord || raced);
+}
+
 interface Stand {
   ask: Ask;
   since: number;
@@ -352,6 +370,10 @@ export class Voice {
   t = 0;
   /** When the last new thing came (run ms). */
   lastNew = -1e9;
+  /** The separate things this run has said, by newsKey: the session log's count (sessionlog.ts), and a test's. */
+  readonly said = new Set<string>();
+  /** Run 1's one race line has been said (heldBack). */
+  private raced = false;
   /** Dev: what was dropped, and where its fact goes. */
   readonly drops: Drop[] = [];
   /** Dev: kept (the dev server only; app.ts sets it). */
@@ -397,6 +419,8 @@ export class Voice {
     this.stand.clear();
     this.wait.clear();
     this.gone.clear();
+    this.said.clear();
+    this.raced = false;
     this.reserved = 0;
     this.reservedAsk = 0;
     this.drops.length = 0;
@@ -510,7 +534,10 @@ export class Voice {
     }
     s.ask = { ...s.ask, words };
     s.key = key;
-    if (fresh) this.news();
+    if (fresh) {
+      this.said.add(key);
+      this.news();
+    }
     this.changeRank = 0;
     return true;
   }
@@ -537,7 +564,10 @@ export class Voice {
     s.ask = { ...s.ask, words };
     s.key = key;
     s.since = this.t;
-    if (fresh) this.news();
+    if (fresh) {
+      this.said.add(key);
+      this.news();
+    }
     return true;
   }
 
@@ -571,6 +601,7 @@ export class Voice {
     }
     const key = newsKey(a.id, a.words);
     if (!this.back(key)) {
+      this.said.add(key);
       this.news();
       if (a.tail) this.lastNew = this.t + a.tail;
     }
@@ -662,13 +693,20 @@ export class Voice {
       // (Right of way is never dropped in the run: your fall's line, a save, the finish wait until they have room.)
       if (w.ask.right === true || open) continue;
       // An event that waited out its time is dropped to where its fact goes (it has been weighed once at least).
-      if (t - w.first >= (w.ask.wait ?? 0)) {
+      // (One a first run leaves unsaid goes now: it would hold its speaker's queue for nothing.)
+      const held = this.held(w.ask);
+      if (held || t - w.first >= (w.ask.wait ?? 0)) {
         this.wait.delete(w.ask.id);
-        this.dropped(w.ask, arrived(w.ask.sys, this.run, t / 1000, this.quiet) ? 'room' : 'arrival');
+        this.dropped(w.ask, !held && arrived(w.ask.sys, this.run, t / 1000, this.quiet) ? 'room' : 'arrival');
         w.hooks.drop?.();
       }
     }
     order.length = 0;
+  }
+
+  /** Whether this run leaves an ask unsaid (heldBack). */
+  held(a: Pick<Ask, 'id' | 'rank' | 'right'>): boolean {
+    return this.on && heldBack(a, this.run, this.raced);
   }
 
   /** Whether an ask would be granted now, or at the end of the news settle it would open (no change made). */
@@ -696,7 +734,11 @@ export class Voice {
     const fresh = !this.back(w.key) && !this.isPart(a);
     this.wait.delete(a.id);
     this.stand.set(a.id, { ask: { ...a }, since: this.t, key: w.key, hooks: w.hooks, asked: false });
-    if (fresh) this.news();
+    if (fresh) {
+      this.said.add(w.key);
+      this.news();
+    }
+    if (a.rank === RANK.raceWord) this.raced = true;
     w.hooks?.show();
     return true;
   }
@@ -740,7 +782,7 @@ export class Voice {
     const a = w.ask;
     const t = this.t;
     const right = a.right === true;
-    if (!arrived(a.sys, this.run, t / 1000, this.quiet)) return null;
+    if (!arrived(a.sys, this.run, t / 1000, this.quiet) || this.held(a)) return null;
     if (w.hooks === null && t - w.first < (a.settle ?? 0)) return null;
     // (A new thing: under a lesson or a row known to be coming it waits; it waits out the 1.5 s; and it goes only at the
     // news settle's end, the highest first, and not under a higher change of words waiting in the same settle.)

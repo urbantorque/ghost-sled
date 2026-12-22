@@ -27,6 +27,10 @@ export interface RunRecord {
   /** Round 12, the sim's window (DECISIONS 454): ridden with round 12's rules, the record's bit 30. Only with `mech`:
    *  a window record carries bit 28 too. Absent: the rules of the bits below it, to the statement. */
   window?: boolean;
+  /** A save's short first run, for the results' own replay of it (SimConfig.endStage). Never encoded, as `feel`. */
+  endStage?: number;
+  /** And the helps it was ridden with (SimConfig.starter). Never encoded. */
+  starter?: boolean;
   /** Encoded input log (see input.ts). */
   inputs: Uint8Array;
   /** The run's length in ticks. A live run that finished records the tick it crossed the line here
@@ -290,7 +294,7 @@ export function isWindowRecord(record: string): boolean {
 }
 
 /** The SimConfig a record rides on: every replay builds its Sim from this, never by hand. */
-export function simConfigOf(r: Pick<RunRecord, 'seed' | 'chaos' | 'sled' | 'charmPool' | 'charmGates' | 'carry' | 'firstRun' | 'mech' | 'window'> & { feel?: FeelConfig }): SimConfig {
+export function simConfigOf(r: Pick<RunRecord, 'seed' | 'chaos' | 'sled' | 'charmPool' | 'charmGates' | 'carry' | 'firstRun' | 'mech' | 'window'> & { feel?: FeelConfig; endStage?: number; starter?: boolean }): SimConfig {
   const c: SimConfig = { seed: r.seed, chaos: r.chaos, sled: r.sled, charmPool: r.charmPool ?? STARTER_POOL };
   if (r.charmGates) c.charmGates = r.charmGates;
   if (r.carry) c.carry = r.carry;
@@ -300,6 +304,9 @@ export function simConfigOf(r: Pick<RunRecord, 'seed' | 'chaos' | 'sled' | 'char
   if (r.mech && r.window) c.window = true;
   // (Round 12: only a dev feel build's own run, not yet encoded, carries this.)
   if (r.feel) c.feel = r.feel;
+  // (Only a short first run's own replay on its results, not yet encoded, carries this.)
+  if (r.endStage !== undefined) c.endStage = r.endStage;
+  if (r.starter) c.starter = true;
   return c;
 }
 

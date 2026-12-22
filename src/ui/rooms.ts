@@ -1,4 +1,4 @@
-import type { MountainCard, TitleDoor, TitleModel, UIHandlers } from './contract';
+import type { DailyBoard, MountainCard, TitleDoor, TitleModel, UIHandlers } from './contract';
 import { clock } from '../game/standing';
 import { DIVISIONS, LEAGUE_MOVE, LEAGUE_SIZE } from '../game/league';
 import { LEGS } from '../game/modes';
@@ -20,12 +20,12 @@ import './rooms.css';
 // Round 9 (U1): the title's two rooms, loaded on demand (title.ts imports this module when a door is opened, so none of
 // it is in the first download). Each is a sheet from the logo's side (the bottom on a phone) with its blocks, each block
 // its words and its one action.
-//   Daily (and Cup): your days in a row and their seven days; today's Daily (Choose); today's three goals and the extra
-//     one; this week's Cup (Choose) and your place in its league, with the league's table; the week's Trial once open
+//   Daily (and Cup): your days in a row and their seven days; today's Daily (Choose) and its board of real riders, where
+//     a build has one; this week's Cup (Choose) and your place in its league, with the league's table; the week's Trial once open
 //     (Choose). Everything that changes by the day or the week, so "come back tomorrow" has one place.
 //   Progress: your level and what the next one gives (level rewards); The Twelve (all twelve, a race's home a press
 //     away); the Long Night once open; the album; the medals (each mountain's, your place there and its stars, the
-//     Cup's and the Trial's); the missions. Everything that is a long count of what you have done.
+//     Cup's and the Trial's); today's three goals and the extra one, and the missions. Everything that is a long count of what you have done.
 // Choose picks that run and closes the room; Ride then says what it rides. Nothing loading is shown: a block whose field
 // is not in yet says what it is and offers nothing. A view pushed in a room (the league's table, all twelve, the
 // medals) is a sheet over it, and Back, Escape, Backspace and the pad's B close the top one.
@@ -188,19 +188,7 @@ function eventsRoom(f: Fill): void {
   // Today's Daily.
   const dm = m.daily;
   const dailyLine = dm.medal ? medalLine(dm.medal, dm.time && dm.time > 0 ? tr('rooms.daily.medalBest', { medal: MEDAL[dm.medal].toLowerCase(), time: clock(dm.time) }) : tr('rooms.daily.medal', { medal: MEDAL[dm.medal].toLowerCase() })) : tr('rooms.daily.line');
-  body.append(block(tr('rooms.daily.head'), dailyLine, choose(f, 'daily')));
-  // Today's goals and the extra one (the word list's contracts and form contract), from run 3 with the Daily.
-  if (sp && sp.contracts.length > 0 && r.contracts) {
-    const list = h('ul', 'gs9-list');
-    // (Round 11, teach1: a goal's XP is said from run 11, game/reached.ts XP_RUN; before it, only Done.)
-    const pays = (xp: number): string => (xpNamed(r.run) ? tr('rooms.goals.xp', { xp }) : '');
-    for (const c of sp.contracts) list.append(row([check(c.done), c.text], c.done ? tr('rooms.done') : pays(c.xp), c.done ? 'is-done' : ''));
-    if (sp.form) list.append(row([check(sp.form.done), tr('rooms.goals.extra', { text: sp.form.text.charAt(0).toLowerCase() + sp.form.text.slice(1) })], sp.form.done ? tr('rooms.done') : pays(sp.form.xp), sp.form.done ? 'is-done' : ''));
-    // (Round 9, U4: the count says what is listed, the extra goal with the day's three.)
-    const done = sp.contracts.filter((c) => c.done).length + (sp.form?.done ? 1 : 0);
-    const of = sp.contracts.length + (sp.form ? 1 : 0);
-    body.append(block(tr('rooms.goals.head'), tr('rooms.goals.line', { done, of }), null, list));
-  }
+  body.append(block(tr('rooms.daily.head'), dailyLine, choose(f, 'daily'), dm.board ? boardOf(dm.board) : null));
   // This week's Cup and its league, from run 15.
   const cup = r.cup ? (m.cup ?? null) : null;
   if (cup) {
@@ -223,6 +211,20 @@ function eventsRoom(f: Fill): void {
     const goals = t.targets ? h('p', 'gs9-block-p', t.unit ? tr('rooms.trial.goalsUnit', { a: t.targets[0], b: t.targets[1], c: t.targets[2], unit: t.unit, left: t.left }) : tr('rooms.trial.goals', { a: t.targets[0], b: t.targets[1], c: t.targets[2], left: t.left })) : null;
     body.append(sep(), block(tr('rooms.trial.head'), line, choose(f, 'trial'), goals));
   }
+}
+
+/** The day's fastest real riders (platform/online.ts), and yours among them. */
+function boardOf(b: DailyBoard): HTMLElement {
+  if (b.rows.length === 0) return h('p', 'gs9-block-p', tr('rooms.daily.boardNone'));
+  const list = h('ol', 'gs9-list gs9-order');
+  list.setAttribute('aria-label', tr('rooms.daily.boardAria'));
+  b.rows.forEach((r, i) => {
+    const n = h('span', r.you ? '' : 'gs9-who is-ghost', r.you ? tr('rooms.league.you') : r.name);
+    const li = row([h('span', 'gs9-order-n gs9-num', String(i + 1)), n], clock(r.time), r.you ? 'is-you' : '');
+    if (r.you) li.setAttribute('aria-current', 'true');
+    list.append(li);
+  });
+  return h('div', '', h('p', 'gs9-block-p', b.of === 1 ? tr('rooms.daily.boardOne') : tr('rooms.daily.board', { of: b.of })), list);
 }
 
 /** A block's Choose: it picks that run and closes the room (Ride then says it), once its field is in. A run already
@@ -348,6 +350,19 @@ function progressRoom(f: Fill): void {
   const golds = m.mountains.reduce((n, c) => n + (c.medals ? c.medals.stages.filter((x) => x >= 3).length + (c.medals.run >= 3 ? 1 : 0) : 0), 0);
   const md = b9(o.ctx, 'secondary', tr('rooms.medals.open'), { icon: 'trophy', fk: 'medals', onClick: () => f.push(tr('rooms.medals.head'), (b) => medalWall(b, m, f), md) });
   body.append(block(tr('rooms.medals.head'), tr(r.stars ? 'rooms.medals.inStars' : r.ladder ? 'rooms.medals.inPlace' : 'rooms.medals.golds', { n: golds, of: m.mountains.length * 4 }), md));
+  // What there is to do, in one place (the greenlight review: today's goals stood in the Daily's room, a second list).
+  // Today's goals and the extra one (the word list's contracts and form contract), from run 3.
+  if (sp && sp.contracts.length > 0 && r.contracts) {
+    const list = h('ul', 'gs9-list');
+    // (Round 11, teach1: a goal's XP is said from run 11, game/reached.ts XP_RUN; before it, only Done.)
+    const pays = (xp: number): string => (xpNamed(r.run) ? tr('rooms.goals.xp', { xp }) : '');
+    for (const c of sp.contracts) list.append(row([check(c.done), c.text], c.done ? tr('rooms.done') : pays(c.xp), c.done ? 'is-done' : ''));
+    if (sp.form) list.append(row([check(sp.form.done), tr('rooms.goals.extra', { text: sp.form.text.charAt(0).toLowerCase() + sp.form.text.slice(1) })], sp.form.done ? tr('rooms.done') : pays(sp.form.xp), sp.form.done ? 'is-done' : ''));
+    // (Round 9, U4: the count says what is listed, the extra goal with the day's three.)
+    const done = sp.contracts.filter((c) => c.done).length + (sp.form?.done ? 1 : 0);
+    const of = sp.contracts.length + (sp.form ? 1 : 0);
+    body.append(block(tr('rooms.goals.head'), tr('rooms.goals.line', { done, of }), null, list));
+  }
   // The missions.
   if (m.missions.length > 0) {
     const list = h('ul', 'gs9-list');
