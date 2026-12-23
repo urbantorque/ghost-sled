@@ -167,47 +167,6 @@ export interface MissionView {
   justCompleted: boolean;
 }
 
-export interface PaintCard {
-  id: string;
-  name: string;
-  hex: string;
-  price: number;
-  owned: boolean;
-  on: boolean;
-  affordable: boolean;
-}
-
-/** A garage shelf (round 6, game/garage.ts): scarves, hats, trails or sled sounds. */
-export type GarageShelfId = 'scarf' | 'hat' | 'trail' | 'sound';
-
-/** One item on a garage shelf, as the shop shows it. */
-export interface GarageCard {
-  id: string;
-  name: string;
-  /** One plain line on what it looks or sounds like. */
-  blurb: string;
-  price: number;
-  owned: boolean;
-  /** Worn (or, for a sound, the one your runners make). */
-  on: boolean;
-  affordable: boolean;
-}
-
-export interface GarageShelf {
-  id: GarageShelfId;
-  items: GarageCard[];
-}
-
-export interface SledCard {
-  id: number;
-  name: string;
-  trait: string;
-  price: number;
-  owned: boolean;
-  equipped: boolean;
-  affordable: boolean;
-}
-
 export interface TitleModel {
   mountains: MountainCard[];
   selected: string;
@@ -283,7 +242,7 @@ export interface HudModel {
    * The lantern: charge 0..300 (100 a lantern), how many are lit, whether a dash is on, and ward/dash/lit
    * counters that tick up when one happens (so the HUD can flash on a change it did not see happen).
    */
-  lantern: { charge: number; cells: number; dashing: boolean; wards: number; dashes: number; /** Round 8: a held charm's signal on the lantern (charmsignals.ts SIG bits). */ sig?: number };
+  lantern: { charge: number; cells: number; dashing: boolean; wards: number; dashes: number; /** Round 8: a held charm's signal on the lantern (charmsignals.ts SIG bits). */ sig?: number; /** The big walls' rules: the power-up it holds until a boost fires it, or the one running and its share left (0 to 1; 1 while held). */ power?: { name: string; left: number; held: boolean } | null };
   /**
    * stake: the figure at stake (pending x multiplier); fuse: 0..1 tension while a big stake drains
    * (stake.fuseLevel); pace: the stake has passed your lifetime best combo this run.
@@ -470,9 +429,6 @@ export interface ResultsModel {
   ridden?: ResultsRidden | null;
   /** Round 12: your best here, as its ghost rode, was set before the window's rules: Details says so. */
   bestOld?: boolean;
-  /** Round 12 (R2): "Call your rival" is open (level 7) on this run's mountain: the rider called here, or null. */
-  /** (r1, the recheck's n25: `refused`, a rider whose pick the game refused, said aloud: never a silent press.) */
-  rivalCall?: { called: string | null; open?: boolean; refused?: string } | null;
 }
 
 /** Round 12 (R1): the run's facts the Voice may drop in the run, for Details. */
@@ -563,7 +519,7 @@ export interface SettingsModel {
 }
 
 /** Round 11 (teach1, T4): a row of the "How to ride" sheet, each shown once its lesson or tip has been (ui/howto.ts). */
-export type HowToRow = 'steer' | 'crouch' | 'jump' | 'wall' | 'land' | 'lantern' | 'boost' | 'saved' | 'combo' | 'charm' | 'wake' | 'drift' | 'spin' | 'flip' | 'line' | 'gift';
+export type HowToRow = 'steer' | 'crouch' | 'jump' | 'wall' | 'land' | 'lantern' | 'boost' | 'saved' | 'charm' | 'wake' | 'drift' | 'spin' | 'flip' | 'line' | 'gift';
 
 /** The day's fastest real riders, and how many have posted (platform/online.ts). */
 export interface DailyBoard {
@@ -605,21 +561,9 @@ export interface UIHandlers {
   onRoomOpen?(door: TitleDoor): void;
   /** Round 8, the trials lane: pick the week's Trial (true) or its Cup (false), from the Cup's card under Ride. */
   onTrial?(on: boolean): void;
-  onSelectSled(id: number): void;
-  onBuySled(id: number): void;
-  /** A sled paint: buy it (if not owned) and put it on. */
-  onPaint?(id: string): void;
-  /** A garage item (scarf, hat, trail or sled sound): buy it (if not owned) and wear it. */
-  onGarage?(shelf: GarageShelfId, id: string): void;
-  /** Round 8: light the next lantern of a finish town's Lantern Row (LanternTownView.next.id), for gifts. */
-  onLightLantern?(id: string): void;
-  /** Round 8: the results' secondary action: swap a mission held too long (ResultsSpine.swap.id). */
-  onSwapMission?(id: string): void;
-  /** Round 12 (R2): call a rider of this race your rival here (null: stop). */
-  onCallRival?(name: string | null): void;
-  /** Round 8: a beat of the results' sequence landed (ui/sequence.ts), for its sound: the rank bar starts a stretch of
-   *  its fill, a page turns at the top, a card turns over (i its index), the one button comes forward. */
-  onResultsBeat?(kind: 'fill' | 'page' | 'card' | 'button', i: number): void;
+  /** A beat of the results' story landed (ui/sequence.ts), for its sound: the card turns over, the one button comes
+   *  forward. */
+  onResultsBeat?(kind: 'card' | 'button', i: number): void;
   /** Round 9: a door's "New" was opened: its one line was read, and the next thing new may take the door. */
   onIntroSeen?(line: string): void;
   /** Round 8: open the Almanac or the Spirit Album (the title's and the garage's way in). */
@@ -636,25 +580,9 @@ export interface UIHandlers {
   /** Round 8, G11 (the share lane): the run's reel, cut short and saved as a video clip (absent where the browser
    *  cannot record the canvas: no button). */
   onSaveClip?(): void;
-  /** A sled sound's Listen button: a few seconds of it under a carving rider, bought or not. */
-  onListenSound?(id: string): void;
   onSettings(s: Partial<SettingsModel>): void;
   /** Any UI click/tap (for audio unlock and UI sounds). */
   onUiSound(kind: 'tap' | 'confirm' | 'back'): void;
-  /**
-   * A results reward has just landed in the wallet (the fly-in arrived, or the card skipped the flight
-   * because the row or the wallet is scrolled out of view). `row` is the mission's index in
-   * ResultsModel.missions. The app plays the coin here, so the sound follows the picture whichever
-   * path the card took. Optional: without it the app keeps the coin on its own timeline.
-   */
-  onRewardLanded?(row: number): void;
-  /**
-   * A mission's Done stamp has just started on screen (its animation began with the row in view, or
-   * at once under reduced motion). `row` is its index in ResultsModel.missions. The app plays the
-   * mission chime here, so a row folded away or scrolled out of view makes no sound. Optional:
-   * without it the app keeps the chimes on its own timeline.
-   */
-  onMissionStamp?(row: number): void;
 }
 
 /** A viewport rectangle in CSS px, top-left origin. */
@@ -774,11 +702,8 @@ export interface GameUI {
   hideResults(): void;
   /** missions: the run's live mission progress, shown on the pause card (at most 3 rows). restart: 'off' where a run
    *  cannot start again (a Long Night's leg), 'first' with focus on it (R pressed in the run). */
-  showPause(settings: SettingsModel, missions?: MissionView[], restart?: PauseRestart): void;
+  showPause(settings: SettingsModel, goal?: string | null, restart?: PauseRestart): void;
   hidePause(): void;
-  /** The garage: sleds, then (when given) paints and the round 6 shelves. */
-  /** lanterns (round 8): the Lantern Row's towns, listed in the garage until the screens lane draws them. */
-  showSleds(cards: SledCard[], wallet: number, paints?: PaintCard[], shelves?: GarageShelf[], lanterns?: LanternTownView[]): void;
   showSettings(m: SettingsModel): void;
   closeMenus(): void;
   touchVisual(v: TouchVisual, visible: boolean): void;
@@ -822,7 +747,7 @@ export interface RewardCard {
   page: number;
   /** The chapter's month key ('2026-12') for a chapter page, else null. */
   chapter: string | null;
-  /** A mirror's mountain id (its page rides it). */
+  /** A mirror's or an hour's mountain id (its page rides it). */
   mountain?: string;
   /** Round 9, the shop lane: where a piece that is no page's came from ("Pinecrest's set"); shown instead of the page. */
   from?: string;
@@ -837,6 +762,8 @@ export interface RankBarView {
   xp: number;
   into: number;
   need: number;
+  /** Medals still to win for the next step (0 at the end; game/medals.ts). */
+  toGo?: number;
   /** The next page's rewards (null once page 50 is turned). */
   next: RewardCard[] | null;
   /** The title worn, if any. */
@@ -864,7 +791,7 @@ export interface StickerCard {
 
 /** The results' one primary button (game/goals.ts primaryButton). */
 export interface PrimaryButtonView {
-  kind: 'rematch' | 'mission' | 'duel' | 'daily' | 'again';
+  kind: 'rematch' | 'duel' | 'daily' | 'home' | 'again';
   text: string;
   /** The line under it ("12 m short", "Page 8: 60 to go"), or null. */
   sub: string | null;
@@ -930,8 +857,6 @@ export interface ResultsSpine {
   contracts: { met: string[]; bonus: boolean; form: string | null; today: ContractView[]; formNext: ContractView | null };
   league: { place: number | null; was: number | null; division: number } | null;
   primary: PrimaryButtonView;
-  /** A mission held too long, offered as a swap (a secondary action), or null. */
-  swap: { id: string; text: string } | null;
 }
 
 /** The spine's part of the title. */

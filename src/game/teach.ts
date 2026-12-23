@@ -26,9 +26,6 @@ export const PIECE_LESSON: Partial<Record<MomentVerb, HintKind>> = { slide: 'dri
 
 /** A save that has ridden this many runs has met everything the first ten runs teach. */
 export const SEASONED_RUNS = 10;
-/** The first combo's card waits for a combo worth keeping (hud.ts COMBO_STAKE): a small one is said on the line. */
-export const FIRST_COMBO_POINTS = 1500;
-
 /** A lamp taken this long (s) after the last one starts a new line. */
 export const LINE_GAP_S = 4;
 
@@ -89,7 +86,6 @@ export function taughtRows(h: Counts, seen: Counts, runs: number): HowToRow[] {
   if (firstMet('lantern', h, runs) || met('dash')) out.push('lantern');
   if (met('dash')) out.push('boost');
   if (firstMet('ward', h, runs)) out.push('saved');
-  if (firstMet('combo', h, runs) || met('combo')) out.push('combo');
   if (met('charm')) out.push('charm');
   if (met('draft')) out.push('wake');
   if (met('drift')) out.push('drift');

@@ -80,6 +80,10 @@ export const HUD = {
   'hud.call.heldOff': 'You held off {name}',
   // (Round 11, first2: "pulled away" with the rider 4 m off and in sight read as wrong.)
   'hud.call.pulledAway': '{name} pulled ahead',
+  // (22 December 2026: a rider from the field takes up the stage in front of you, ghosts.ts relay.)
+  // (22 December 2026: a power-up taken from a ghost's trail, core.ts CAUGHT. A boost fires it.)
+  'hud.call.caught': '{name} caught',
+  'hud.call.joined': '{name} joins you',
   'hud.call.finishedFirst': '{name} finished first',
   /** A race to the banner ("Reach the pillars first"): who got to it. (Round 12, q1, Q5: the pillars named, so the
    *  result is never read against the place: "Juno Vale got there first" came with the place at 1st. Four words with a
@@ -104,7 +108,7 @@ export const HUD = {
    *  the cell shows.) */
   'hud.call.wipeoutEmpty': 'Wipeout: lantern not lit',
   /** Round 12 (q2, q1's item 11): the same fall with the first cell part gold: what the gold is not yet. */
-  'hud.call.wipeoutPart': 'Wipeout: no cell full',
+  'hud.call.wipeoutPart': 'Wipeout: no save left',
   /** Round 11 (clear3): a fall with a cell lit while Comet's Tail is held, which never lets the lantern save you. */
   'hud.call.wipeoutComet': 'Comet’s Tail: no saves',
   'hud.call.falls': { zero: 'No falls left', one: '1 fall left', other: '{n} falls left' },
@@ -185,9 +189,7 @@ export const HUD = {
   /** A perfect landing's stamp: its lead, and the title of a streak of them. */
   'say.perfect': 'Perfect',
   /** The finales: an event ridden to its end. */
-  'say.finale.hopSub': '+1,500 points',
   'say.finale.outran': 'Outran the avalanche',
-  'say.finale.outranSub': '+2,000 points',
   'say.finale.dodged': 'Yeti dodged',
   'say.finale.rode': 'Train ridden: {s} s',
   'say.finale.gifts': '+{n} gifts',
@@ -252,7 +254,7 @@ export const HUD = {
   'card.goal.bestOld': '{time}, before the update',
   'card.goal.finish': 'Reach the finish',
   'card.goal.opens': '{mountain} opens',
-  'card.goal.mission': 'Mission',
+  'card.goal.medal': 'Go for {medal}',
   'card.race.beat': 'Beat {name} in {m}',
   // (Round 11, clear5: a race started level with its rider, or ahead: "Beat Juno in 300 m" came up as you passed her.)
   'card.race.stay': 'Stay ahead of {name}',
@@ -295,7 +297,7 @@ export const HUD = {
   'label.kind.grudge': 'beat you last run',
   'label.kind.nemesis': 'beat you 3 times',
   'label.kind.challenge': 'challenge',
-  'label.kind.daily': 'Daily',
+  'label.kind.daily': 'Today',
   /** A graveyard's cairn on the bank: its name over how many fell there. */
   'label.grave': 'Graveyard',
   'label.grave.fell': { one: '1 ghost fell here', other: '{n} ghosts fell here' },

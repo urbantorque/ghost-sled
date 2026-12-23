@@ -7,6 +7,9 @@ import { PAINTS } from './paints';
 import { tb } from '../ui/deck/books';
 import { charmName, hourWords, mountainName, nm, sledName, titleName, trickName } from '../ui/deck/names';
 
+// (22 December 2026, DECISIONS 512: medals climb this track now, not experience. medals.ts says how many a step costs;
+// the pages, their rewards and what a save has claimed are as they were.)
+//
 // The Almanac (round 8, G4): Rider Rank's track. Every run pays experience into one rank (rank.ts), and each
 // page of the Almanac is a rank with a reward on it. Fifty pages, the first ten quick and each opening something
 // that changes how a run plays, then charms, mirrors, a mountain's other hour, trick flourishes, pieces of the
@@ -88,63 +91,73 @@ export interface Page {
 const t = (title: Parameters<typeof nm>[0]): Reward => ({ kind: 'title', title: nm(title) });
 const f = (trick: string): Reward => ({ kind: 'flourish', trick });
 
-/** The fifty pages. Pages 1 to 10 each open something that changes play. (Round 9: the three new mountains' other hours
- *  joined pages that held only a charm or gifts, each between the five's hours as its mountain opens between theirs:
- *  Gablefall's on 16, the Old Run's on 23, Gullhaven's on 29. ADDED_HOURS.) */
+const g = (gifts: number): Reward => ({ kind: 'gifts', gifts });
+const hour = (mountain: string): Reward => ({ kind: 'hour', mountain });
+const mirror = (mountain: string): Reward => ({ kind: 'mirror', mountain });
+
+/** The fifty steps medals open (medals.ts). Each is a thing to have or a way to ride: a mountain at another hour, a
+ *  mountain mirrored, a sled, a trick's flourish, a piece the garage never sells, a title, gifts. (DECISIONS 512: the
+ *  gates, the daily goals, the album, the rival, the Long Night and the Trials left it with the systems they opened;
+ *  what took their steps came from further along, so a save's step holds everything it held. ADDED_HOURS keep theirs.) */
 export const ALMANAC: readonly Page[] = (
   [
-    [{ kind: 'gate', gates: 2 }],
-    [{ kind: 'feature', feature: 'contracts' }],
-    [{ kind: 'feature', feature: 'album' }, t('title.rider')],
-    [{ kind: 'gate', gates: 3 }],
+    [g(100)],
+    [hour('pinecrest')],
+    [t('title.rider'), f('spin')],
+    [g(100)],
     [{ kind: 'sled', sled: 1 }, f('spinningTop')],
-    [{ kind: 'feature', feature: 'rival' }],
-    [{ kind: 'gifts', gifts: 150 }],
-    [{ kind: 'hour', mountain: 'pinecrest' }],
-    [{ kind: 'mirror', mountain: 'pinecrest' }],
-    [{ kind: 'feature', feature: 'longNight' }, { kind: 'legs', legs: 3 }, t('title.night-rider')],
-    [{ kind: 'gifts', gifts: 150 }],
-    [{ kind: 'hour', mountain: 'frostfang' }],
-    [{ kind: 'gifts', gifts: 150 }],
-    [f('spin')],
-    [{ kind: 'mirror', mountain: 'frostfang' }, t('title.glass-walker')],
-    [{ kind: 'hour', mountain: 'gablefall' }],
-    [{ kind: 'garage', shelf: 'scarf', id: 'almanacknot' }],
-    [{ kind: 'hour', mountain: 'ember' }],
-    [{ kind: 'gifts', gifts: 150 }],
-    [{ kind: 'mirror', mountain: 'ember' }, t('title.ash-runner')],
-    [{ kind: 'open', mountain: 'lanternfall' }, f('backflip')],
-    [{ kind: 'legs', legs: 6 }],
-    [{ kind: 'hour', mountain: 'oldrun' }, { kind: 'gifts', gifts: 200 }],
-    [{ kind: 'hour', mountain: 'sakura' }],
-    [{ kind: 'mirror', mountain: 'sakura' }, t('title.petal-chaser')],
-    [{ kind: 'gifts', gifts: 150 }],
+    [mirror('pinecrest')],
+    [g(150)],
+    [hour('frostfang')],
     [f('railGrab')],
-    [{ kind: 'garage', shelf: 'trail', id: 'almanacmoth' }],
-    [{ kind: 'hour', mountain: 'gullhaven' }],
-    [{ kind: 'mirror', mountain: 'lanternfall' }, t('title.mirror-walker')],
+    [mirror('frostfang'), t('title.night-rider')],
+    [g(150)],
+    [hour('ember')],
+    [g(150)],
     [f('lanternReach')],
-    [{ kind: 'hour', mountain: 'lanternfall' }],
-    [{ kind: 'legs', legs: 10 }],
-    [{ kind: 'gifts', gifts: 250 }],
-    [{ kind: 'feature', feature: 'trials' }, t('title.trial-rider')],
-    [{ kind: 'gifts', gifts: 150 }],
+    [mirror('ember'), t('title.glass-walker')],
+    [hour('gablefall')],
+    [{ kind: 'garage', shelf: 'scarf', id: 'almanacknot' }],
     [f('paperWheel')],
-    [{ kind: 'garage', shelf: 'paint', id: 'almanacdusk' }],
-    [{ kind: 'gifts', gifts: 150 }],
-    [t('title.pathfinder')],
+    [g(150)],
+    [mirror('sakura'), t('title.ash-runner')],
+    [{ kind: 'open', mountain: 'lanternfall' }, f('backflip')],
+    [hour('sakura')],
+    [hour('oldrun'), g(200)],
     [f('craneFold')],
-    [{ kind: 'garage', shelf: 'scarf', id: 'almanacveil' }],
-    [{ kind: 'gifts', gifts: 150 }],
-    [f('emberTwist')],
-    [{ kind: 'gifts', gifts: 300 }, t('title.old-hand')],
-    [{ kind: 'garage', shelf: 'trail', id: 'almanacember' }],
+    [mirror('lanternfall'), t('title.petal-chaser')],
+    [g(150)],
+    [hour('lanternfall')],
+    [{ kind: 'garage', shelf: 'trail', id: 'almanacmoth' }],
+    [hour('gullhaven')],
+    [f('emberTwist'), t('title.mirror-walker')],
+    [g(200)],
     [f('spiritKnot')],
-    [{ kind: 'gifts', gifts: 300 }],
+    [g(250)],
     [f('crosswind')],
+    [g(250), t('title.trial-rider')],
+    [g(150)],
+    [g(200)],
+    [{ kind: 'garage', shelf: 'paint', id: 'almanacdusk' }],
+    [g(150)],
+    [t('title.pathfinder'), g(200)],
+    [g(200)],
+    [{ kind: 'garage', shelf: 'scarf', id: 'almanacveil' }],
+    [g(150)],
+    [g(200)],
+    [g(300), t('title.old-hand')],
+    [{ kind: 'garage', shelf: 'trail', id: 'almanacember' }],
+    [g(300)],
+    [g(300)],
+    [g(300)],
     [t('title.lantern-keeper'), { kind: 'garage', shelf: 'trail', id: 'almanackeeper' }],
   ] as Reward[][]
 ).map((rewards, i) => ({ n: i + 1, rewards }));
+
+/** The steps the systems that left the ladder opened on. A save past one still has what it opened (a Trial's link rides,
+ *  the Long Night keeps its best), and nothing on a screen counts toward them. */
+const FEATURE_STEP: Readonly<Record<Feature, number>> = { contracts: 2, album: 3, rival: 6, longNight: 10, trials: 35 };
+const LEGS_STEPS: ReadonlyArray<readonly [step: number, legs: number]> = [[10, 3], [22, 6], [33, 10]];
 
 /** Pages opened (claimed) on a save. */
 export function pagesOpened(d: Pick<SaveData, 'rank'>): number {
@@ -168,13 +181,12 @@ export function almanacPool(d: Pick<SaveData, 'rank'>): number {
  *  (Round 12, the window: the first stands at 110 m, or where charms.ts FIRST_GATE_Z puts it, Lanternfall's at 575 m
  *  from a save's run 2.) */
 export function almanacGates(d: Pick<SaveData, 'rank'>): 1 | 2 | 3 {
-  let g: 1 | 2 | 3 = 1;
-  for (const r of rewardsOpened(d)) if (r.kind === 'gate' && r.gates > g) g = r.gates;
-  return g;
+  const n = pagesOpened(d);
+  return n >= 4 ? 3 : n >= 1 ? 2 : 1;
 }
 
 export function featureOpen(d: Pick<SaveData, 'rank'>, feature: Feature): boolean {
-  return rewardsOpened(d).some((r) => r.kind === 'feature' && r.feature === feature);
+  return pagesOpened(d) >= FEATURE_STEP[feature];
 }
 
 /** A mirror opens on its page, or once every one of The Twelve who calls that mountain home has fallen in a duel:
@@ -258,7 +270,8 @@ export function hourOpen(d: Pick<SaveData, 'rank'>, mountain: string): boolean {
 
 /** The Long Night's legs open (0 before page 10). */
 export function legsOpen(d: Pick<SaveData, 'rank'>): number {
-  return rewardsOpened(d).reduce((a, r) => (r.kind === 'legs' ? Math.max(a, r.legs) : a), 0);
+  const n = pagesOpened(d);
+  return LEGS_STEPS.reduce((a, [step, legs]) => (n >= step ? legs : a), 0);
 }
 
 /** Titles earned, the Almanac's and the chapters'. */

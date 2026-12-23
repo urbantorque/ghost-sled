@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOOST_CALM_S, BOOST_DONE_S, BOOST_SETTLE_S, BOOST_SHOWS, COMBO_AFTER_S, CROUCH_HELD_S, CROUCH_UP_S, GAP_S, GATE_TIP_M, HINT_HOLD_S, HintCoach, JUMP_AIR_TICKS, LAND_SHOWS, LENS_WAIT_S, LIP_SHOWS, REST_S, RETIRE_RING_RUNS, RETIRE_RUNS, STEER_REST_S, STEER_SHOWS, STEER_UP_S, TIP_READ_S, TIP_RETIRE_RUNS, WAKE_HOLD_S, type HintCounts, type HintFrame, type HintStep } from '../src/game/hints';
+import { BOOST_CALM_S, BOOST_DONE_S, BOOST_SETTLE_S, BOOST_SHOWS, BOOST_UP_S, COMBO_AFTER_S, CROUCH_HELD_S, CROUCH_UP_S, GAP_S, GATE_TIP_M, HINT_HOLD_S, HintCoach, JUMP_AIR_TICKS, LAND_SHOWS, LENS_WAIT_S, LIP_SHOWS, REST_S, RETIRE_RING_RUNS, RETIRE_RUNS, STEER_REST_S, STEER_SHOWS, STEER_UP_S, TIP_READ_S, TIP_RETIRE_RUNS, WAKE_HOLD_S, type HintCounts, type HintFrame, type HintStep } from '../src/game/hints';
 import { defaultSave, merge } from '../src/game/save';
 import type { HintKind } from '../src/ui/contract';
 
@@ -153,6 +153,20 @@ describe('the first ride: steer, crouch, jump', () => {
     expect([...new Set(out.filter((x) => x.show).map((x) => x.show))]).toEqual(['dash']);
     // (On a straight, as the brief has it: on a bend it waits.)
     expect(shows(play(new HintCoach(), { steer: 1, crouch: 1, pop: 1 }, () => first({ timer: 30, lit: true, straight: false, bend: true }), 3))).toEqual([]);
+  });
+
+  it('brings the boost on run 1 as soon as a caught power waits for it, before the crouch and with its ghost near', () => {
+    const h = { steer: 1 };
+    const at = (o: Partial<HintFrame>) => () => first({ timer: 14, lit: true, cells: 2, near: true, litCard: false, ...o });
+    expect(shows(play(new HintCoach(), h, at({ power: true }), BOOST_SETTLE_S + 0.6))).toEqual(['dash']);
+    expect(shows(play(new HintCoach(), h, at({}), BOOST_SETTLE_S + 0.6))).toEqual(['crouch']);
+    // (Up, it has its whole time: the crouch does not take its place, nor does a hop.)
+    expect(shows(play(new HintCoach(), h, at({ power: true }), BOOST_SETTLE_S + BOOST_UP_S - 1))).toEqual(['dash']);
+    const c = new HintCoach();
+    play(c, h, at({ power: true }), BOOST_SETTLE_S + 0.6);
+    expect(shows(play(c, h, at({ power: true, grounded: false, airTicks: 20 }), 3))).toEqual([]);
+    // (One cell is the only save: the crouch first, the power waits.)
+    expect(shows(play(new HintCoach(), h, at({ power: true, cells: 1 }), BOOST_SETTLE_S + 0.6))).toEqual(['crouch']);
   });
 
   it('brings the boost on run 1 at the first quiet lit cell, once the three lessons are done or spent', () => {

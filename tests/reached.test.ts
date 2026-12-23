@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { xpToPage } from '../src/game/almanac';
-import { PICKER_ALL_RUN, UNSAID, shownMountains, NAMED_FROM, SYSTEMS, ALL_NAMED, dueNow, introOf, noteReached, reachAt, reachOf } from '../src/game/reached';
+import { PICKER_ALL_RUN, UNSAID, shownMountains, SYSTEMS, dueNow, introOf, noteReached, reachAt, reachOf } from '../src/game/reached';
 import { SAVE_KEY, SaveStore, defaultSave, type SaveData } from '../src/game/save';
 import { sentences, slop, words } from '../scripts/playtest/r10-plain';
 
-// Round 10 (W3): systems arrive when reached. The first ten runs name only the word list's twelve terms; the Daily and
-// The Twelve come on run 3; every later system waits for run 11 and then comes one a run, each said once in one line.
+// Round 10 (W3): systems arrive when reached, each said once in one line. Since DECISIONS 512 there are few: medals open
+// everything, so the Daily, The Twelve, the hours and the mirrors are named from run 3 and nothing else ever is.
 
 const TODAY = '2026-11-29';
+const NAMED_LATE = ['daily', 'twelve', 'hours', 'mirror'];
 
 function save(runs: number, level = 0, over: Partial<SaveData> = {}): SaveData {
   const d = defaultSave('Rider');
@@ -17,22 +18,11 @@ function save(runs: number, level = 0, over: Partial<SaveData> = {}): SaveData {
 }
 
 describe('what a screen may name', () => {
-  it('names none of the later systems in the first ten runs, and the Daily and The Twelve from run 3', () => {
-    for (let run = 1; run <= 10; run++) {
+  it('names the Daily, The Twelve, the hours and the mirrors from run 3, and no other system on any run', () => {
+    for (const run of [1, 2, 3, 10, 11, 30, 500]) {
       const r = reachAt(run);
-      for (const s of SYSTEMS) if (!['daily', 'twelve', 'contracts'].includes(s)) expect(r[s], `${s} on run ${run}`).toBe(false);
-      expect(r.daily).toBe(run >= 3);
-      expect(r.twelve).toBe(run >= 3);
+      for (const s of SYSTEMS) expect(r[s], `${s} on run ${run}`).toBe(NAMED_LATE.includes(s) && run >= 3);
     }
-  });
-
-  it('from run 11 brings the later systems one run at a time, never more than two together', () => {
-    const at = new Map<number, string[]>();
-    for (const s of SYSTEMS) if (NAMED_FROM[s] >= 11) at.set(NAMED_FROM[s], [...(at.get(NAMED_FROM[s]) ?? []), s]);
-    expect(Math.min(...at.keys())).toBe(11);
-    // (The Cup, its league and the Trial beside it are one block; the streak and its spare day one.)
-    for (const [run, list] of at) expect(list.length, `run ${run}: ${list.join(', ')}`).toBeLessThanOrEqual(3);
-    expect(reachAt(30)).toEqual({ ...ALL_NAMED, run: 30 });
   });
 
   it("reads the title's run as the runs done plus one", () => {
@@ -43,20 +33,19 @@ describe('what a screen may name', () => {
 });
 
 describe('each system said once', () => {
-  it('says the Daily, its goals and The Twelve as run 3 is reached, and only what the save holds', () => {
-    // (Level 2 opens the goals; level 1 does not.)
-    expect(dueNow(save(2, 2), TODAY)).toEqual(['daily', 'contracts', 'twelve']);
+  it('says the Daily and The Twelve as run 3 is reached, and only what the save holds', () => {
     expect(dueNow(save(2, 1), TODAY)).toEqual(['daily', 'twelve']);
+    // (The hours come with the first medals.)
+    expect(dueNow(save(2, 2), TODAY)).toEqual(['daily', 'twelve', 'hours']);
     expect(dueNow(save(1, 3), TODAY)).toEqual([]);
   });
 
-  it('marks what it said, so a second title says nothing', () => {
+  it('marks what it said, so a second title says nothing, and no run brings more', () => {
     const d = save(2, 2);
     expect(noteReached(d, TODAY)).toHaveLength(3);
-    expect(d.reached).toEqual(['daily', 'contracts', 'twelve']);
+    expect(d.reached).toEqual(['daily', 'twelve', 'hours']);
     expect(noteReached(d, TODAY)).toEqual([]);
-    d.runs = 10;
-    expect(noteReached(d, TODAY)).toEqual(['ladder']);
+    for (d.runs of [10, 12, 20, 60]) expect(noteReached(d, TODAY), `run ${d.runs}`).toEqual([]);
   });
 
   it('never tells an old save what it already knows', () => {
@@ -64,15 +53,15 @@ describe('each system said once', () => {
     expect(dueNow(save(50, 30), TODAY)).toEqual([]);
     const d = save(50, 30);
     noteReached(d, TODAY);
-    expect(d.reached?.length).toBeGreaterThan(5);
+    expect([...(d.reached ?? [])].sort()).toEqual([...NAMED_LATE].sort());
   });
 
   it('waits for a system the save does not hold yet, and says it once it opens', () => {
-    const d = save(12, 2);
+    const d = save(12, 1);
     noteReached(d, TODAY);
-    expect(d.reached).not.toContain('album');
-    d.rank = { xp: xpToPage(3), claimed: 3 };
-    expect(noteReached(d, TODAY)).toEqual(['album']);
+    expect(d.reached).not.toContain('hours');
+    d.rank = { xp: xpToPage(2), claimed: 2 };
+    expect(noteReached(d, TODAY)).toEqual(['hours']);
   });
 
   it('says each one in one plain line on its door', () => {
@@ -105,7 +94,7 @@ describe('the screens ask the reach', () => {
     const { prizeWords } = await import('../src/ui/deck/books');
     const album = { kind: 'feature', name: 'The Spirit Album' };
     expect(prizeWords(album, reachAt(2), true)).toBeNull();
-    expect(prizeWords(album, reachAt(12), true)).toBe('the album');
+    expect(prizeWords(album, reachAt(60), true)).toBeNull();
     expect(prizeWords({ kind: 'gate', name: 'A second power-up' }, reachAt(1), true)).toBe('a second power-up each run');
     expect(prizeWords({ kind: 'charm', name: 'Power-up: Ghost Grapple' }, reachAt(1))).toBe('The Ghost Grapple power-up');
   });
@@ -113,11 +102,12 @@ describe('the screens ask the reach', () => {
   it("keeps The Twelve and the ladder off the title's words before their runs", async () => {
     const { lockWords, placeWords } = await import('../src/ui/title');
     // (Round 10, wave B, DECISIONS 425: Lanternfall's lock names its level too.)
-    const lf = { unlockText: 'Reach level 22 or beat 11 more of The Twelve to unlock' };
+    const lf = { unlockText: 'Win 12 more medals or beat 11 more of The Twelve to unlock' };
     expect(lockWords(lf, reachAt(2))).toBe('Opens later in the game');
-    expect(lockWords(lf, reachAt(3))).toBe('Reach level 22 or beat 11 more of The Twelve to unlock');
+    expect(lockWords(lf, reachAt(3))).toBe('Win 12 more medals or beat 11 more of The Twelve to unlock');
     expect(placeWords({ rank: 3, rankOf: 12 }, reachAt(5))).toBe('3rd\u00a0of\u00a012\u00a0here');
-    expect(placeWords({ rank: 3, rankOf: 12 }, reachAt(11))).toBe('3rd\u00a0of\u00a012\u00a0on its ladder');
+    // (Medals are the ladder: a place is a place, on every run.)
+    expect(placeWords({ rank: 3, rankOf: 12 }, reachAt(60))).toBe('3rd\u00a0of\u00a012\u00a0here');
   });
 });
 

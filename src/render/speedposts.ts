@@ -96,6 +96,10 @@ export function postColours(): string[] {
   return out;
 }
 
+/** The share of stretches with posts on them. (22 December 2026, DECISIONS 509: all of them had, 50,000 like posts down a
+ *  mountain, and the review read them as clutter; a third, whole, so a stretch still strobes past and then the snow is bare.) */
+export const POST_SHARE = 1 / 3;
+
 export interface PostStretch {
   kind: PostKind;
   gap: number;
@@ -103,6 +107,8 @@ export interface PostStretch {
   from: number;
   /** Which sides carry it: 0 both, -1 or 1 one side. */
   only: -1 | 0 | 1;
+  /** No posts at all (POST_SHARE). */
+  bare: boolean;
   /** Both sides, staggered half a gap, for the strobe to flick side to side (else level, gate-like). */
   stagger: boolean;
 }
@@ -129,12 +135,13 @@ export function postStretch(seed: number, biome: BiomeId, cell: number): PostStr
     from: gap * 0.5 * hash(seed, cell, 4),
     // A fence runs down one bank (a stake answers it down the other); a slalom's flags take turns.
     only: kind === PostKind.Fence ? side : 0,
+    bare: hash(seed, cell, 5) >= POST_SHARE,
     stagger: kind === PostKind.Stake || kind === PostKind.Flag,
   };
 }
 
 /** The corridor a post reads. */
-export type PostCourse = Pick<Course, 'centerX' | 'halfWidth' | 'edgeExcess' | 'edgeLimit' | 'ground'>;
+export type PostCourse = Pick<Course, 'centerX' | 'halfWidth' | 'edgeExcess' | 'edgeLimit' | 'ground'> & Partial<Pick<Course, 'pipeK'>>;
 
 export interface PostSpot {
   x: number;
@@ -146,6 +153,8 @@ export interface PostSpot {
 /** Where a post stands on one side at sim z, `e0` metres past the edge if it can, or null: short of
  *  anything solid at the edge, and nowhere the ground past the edge falls away. */
 export function placePost(c: PostCourse, z: number, side: -1 | 1, e0: number): PostSpot | null {
+  // (None on a big wall's face: a sled rides there.)
+  if (c.pipeK && c.pipeK(z) > 0) return null;
   const e = Math.min(e0, c.edgeLimit(z) - LIMIT_CLEAR);
   if (e < POST_E_MIN) return null;
   const cx = c.centerX(z);
@@ -400,7 +409,8 @@ export class SpeedPosts {
     let s = this.stretch;
     if (!s) return false;
     let z = this.cell * POST_CELL + s.from + this.station * s.gap;
-    if (z >= (this.cell + 1) * POST_CELL) {
+    while (s.bare || z >= (this.cell + 1) * POST_CELL) {
+      if (this.cell * POST_CELL >= to) return false;
       this.cell++;
       this.stretch = s = postStretch(this.seed, this.course.biome, this.cell);
       this.station = 0;

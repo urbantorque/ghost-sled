@@ -663,10 +663,12 @@ export class Ambience {
     this.hissG.to(ground * (0.2 * smoothstep(2, 26, sp) + 0.13 * smoothstep(22, 46, sp)) * (f.onIce ? 0.5 : 1) * bandComp(hf, 0.6, sr) * 0.5, now, st);
     this.railG.to(this.railOn && surface && !f.crashed ? 0.34 * (0.6 + 0.4 * s01) * bandComp(4700, 2.4, sr) * 0.5 : 0, now, 0.02);
     const carve = clamp(f.carve, 0, 1);
-    this.crunchRate.to(0.55 + carve * 1.6 + sp / 30, now, 0.1);
-    const cf = 900 + carve * 900 + sp * 15;
+    // (Up a big wall the runners screech, higher and louder the higher it is.)
+    const wall = clamp(f.wall ?? 0, 0, 1);
+    this.crunchRate.to(0.55 + carve * 1.6 + sp / 30 + wall * 2.4, now, 0.1);
+    const cf = 900 + carve * 900 + sp * 15 + wall * 2600;
     this.crunchF.to(cf, now, 0.12);
-    const crunch = 0.07 * smoothstep(3, 34, sp) + 0.45 * carve * smoothstep(5, 40, sp);
+    const crunch = 0.07 * smoothstep(3, 34, sp) + 0.45 * Math.max(carve, wall > 0 ? 0.35 + 0.65 * wall : 0) * smoothstep(5, 40, sp);
     this.crunchG.to(ground * crunch * (f.onIce ? 0.2 : 1) * (f.drifting ? 0.6 : 1) * bandComp(cf, 0.9, sr) * 0.5, now, st);
 
     const slip = Math.min(Math.abs(f.slip || 0), 0.9);

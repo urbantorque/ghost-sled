@@ -1,4 +1,5 @@
-import { HOOK } from './core';
+import { CATCH, CAUGHT, HOOK } from './core';
+import { LogEvent } from './input';
 import type { Sim } from './sim';
 
 // Rivals (round 8, G3's record part): the rules that decide a showdown, a spirit steal and a slipstream from two
@@ -28,6 +29,8 @@ export interface RiderPoint {
   riding: boolean;
   clean: boolean;
   finished: boolean;
+  /** (The big walls' rules: it can take a power-up now, holding none.) */
+  hands?: boolean;
 }
 
 export const SHOWDOWN_LEVEL_TICKS = 120;
@@ -58,12 +61,25 @@ export type RivalEvent =
   | { type: 'showdown'; phase: 'won' | 'lost'; rival: number; markerZ: number }
   | { type: 'steal'; rival: number }
   /** Round 11: a ghost's gift, on a run with the new rules (its token is the steal's). */
-  | { type: 'gift'; rival: number };
+  | { type: 'gift'; rival: number }
+  /** The big walls' rules: the power-up a ghost carried, caught in its trail (its tokens are LogEvent.CatchWave on). */
+  | { type: 'catch'; rival: number; power: number };
+
+/** What each rival carries (core.ts POWER, -1 nothing), and its going. */
+export interface Carried {
+  of(i: number): number;
+  take(i: number): void;
+}
+
+/** The log's token for a power-up caught. */
+export function catchToken(power: number): LogEvent {
+  return (LogEvent.CatchWave + Math.max(0, CAUGHT.indexOf(power))) as LogEvent;
+}
 
 /** A sim's rider as the rules see it. */
 export function riderPoint(sim: Sim): RiderPoint {
   const s = sim.s;
-  return { x: s.x, y: s.y, z: s.z, riding: !s.crashed && !s.finished && s.tumble === 0, clean: s.tumble === 0 && s.wobble === 0 && s.ghost === 0, finished: s.finished };
+  return { x: s.x, y: s.y, z: s.z, riding: !s.crashed && !s.finished && s.tumble === 0, clean: s.tumble === 0 && s.wobble === 0 && s.ghost === 0, finished: s.finished, hands: sim.b && sim.held < 0 };
 }
 
 /** In `them`'s slipstream (the game's rule since round 2, now here so a pool ghost drafts the same way). */
@@ -74,6 +90,12 @@ export function draftsOn(me: { x: number; y: number; z: number }, them: { x: num
   if (ahead < 1.5 || ahead > 14) return false;
   if (Math.abs(them.x - me.x) > 1.8 + ahead * 0.06) return false;
   return Math.abs(them.y - me.y) <= 3;
+}
+
+/** Near enough behind a carrier to be taking what it carries (core.ts CATCH). */
+export function tucksIn(me: { x: number; y: number; z: number }, them: { x: number; y: number; z: number }): boolean {
+  const ahead = them.z - me.z;
+  return ahead >= CATCH.near && ahead <= CATCH.far && Math.abs(them.x - me.x) <= CATCH.wide + ahead * CATCH.flare && Math.abs(them.y - me.y) <= CATCH.tall;
 }
 
 /** Watches one rider against a field, tick by tick. `duel(i)`: may rival i be met in a showdown (open choice 4:
@@ -96,11 +118,45 @@ export class RivalWatch {
     private readonly steal: (i: number) => boolean,
     private readonly finishZ: number,
     private readonly gifts = false,
+    private readonly carried: Carried | null = null,
   ) {
     this.level = new Array(size).fill(0);
     this.prevDz = new Array(size).fill(NaN);
     this.dueled = new Array(size).fill(false);
     this.stolen = new Array(size).fill(false);
+  }
+
+  /** The catch under way: whose trail, and how far along it is (0 to 1); `rival` -1 with none. */
+  readonly tuck = { rival: -1, k: 0 };
+
+  /** Riding in a carrier's trail for CATCH.ticks takes what it carries; out of it, or in another's, that runs back. */
+  private tucked(me: RiderPoint, them: readonly (RiderPoint | null)[], out: RivalEvent[]): void {
+    const c = this.carried!;
+    const t = this.tuck;
+    let on = -1;
+    if (me.hands === true && me.riding && me.z >= CATCH.from) {
+      for (let i = 0; i < this.size; i++) {
+        const r = them[i];
+        if (!r || !r.riding || c.of(i) < 0 || !tucksIn(me, r)) continue;
+        // (The one being caught first, then the nearest.)
+        if (i === t.rival) {
+          on = i;
+          break;
+        }
+        if (on < 0 || r.z < them[on]!.z) on = i;
+      }
+    }
+    if (on >= 0 && (t.rival === on || t.k <= 0)) {
+      t.rival = on;
+      t.k += 1 / CATCH.ticks;
+    } else t.k = Math.max(0, t.k - CATCH.cool / CATCH.ticks);
+    if (t.k >= 1 && t.rival >= 0) {
+      const power = c.of(t.rival);
+      c.take(t.rival);
+      out.push({ type: 'catch', rival: t.rival, power });
+      t.k = 0;
+    }
+    if (t.k <= 0) t.rival = -1;
   }
 
   /** Showdowns started this run. */
@@ -117,6 +173,7 @@ export class RivalWatch {
   /** One tick: `me` and each rival where it is now (null for one not in the race this tick). */
   step(tick: number, me: RiderPoint, them: readonly (RiderPoint | null)[]): RivalEvent[] {
     const out: RivalEvent[] = [];
+    if (this.carried) this.tucked(me, them, out);
     const a = this.active;
     if (a) {
       const r = them[a.rival];

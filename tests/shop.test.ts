@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ALMANAC, CHAPTER_EXTRAS, CHAPTER_PAGE3_GIFTS, GARAGE_EXTRAS, chapterRewards, shelfExtras } from '../src/game/almanac';
-import { reachAt } from '../src/game/reached';
 import { HATS, ORNAMENTS, SCARVES, SETS, SHELVES, TRAILS, chapterPieces, isItem, isOrnament, onSale, onShelf, ornamentById, setPiecesFor, sourceLine } from '../src/game/garage';
 import { KEPT_PAINTS, PAINTS, isPaint, paintById } from '../src/game/paints';
 import { XP, settleSpine, type SpineRun } from '../src/game/rank';
@@ -129,11 +128,9 @@ describe('the shelves', () => {
         seen.add(id);
       }
     }
-    // (Round 10, W2: a board's goals are its stars, as the medal wall names them; "mastery" is not a word a player
-    // meets. W3: before stars are named, on run 13, the line only says where it is earned.)
-    expect(sourceLine({ kind: 'set', mountain: 'oldrun', piece: 2 })).toBe('The Old Run set: win all of its stars');
-    expect(sourceLine({ kind: 'set', mountain: 'gablefall', piece: 0 })).toBe('Gablefall set: win a third of its stars');
-    expect(sourceLine({ kind: 'set', mountain: 'gablefall', piece: 0 }, reachAt(5))).toBe('Ride Gablefall well to earn it');
+    // (DECISIONS 512: a set goes by its mountain's medals, and its card says how many.)
+    expect(sourceLine({ kind: 'set', mountain: 'oldrun', piece: 2 })).toBe('Win 12 medals on The Old Run');
+    expect(sourceLine({ kind: 'set', mountain: 'gablefall', piece: 0 })).toBe('Win 4 medals on Gablefall');
     for (let m = 1; m <= 12; m++) expect(chapterPieces(m).ornament.id).toBe(`ch${m}orn`);
     expect(chapterRewards(4, 8)).toEqual([{ kind: 'garage', shelf: 'ornament', id: 'ch4orn' }]);
     expect(shelfExtras('2026-12-01').map((e) => e.shelf)).toEqual(['ornament']);
@@ -178,9 +175,8 @@ describe('the shelves', () => {
     expect(onShelf({ kind: 'set', mountain: 'oldrun', piece: 0 }, false, new Set())).toBe(true);
   });
 
-  it('opens a set\'s pieces at a third, two thirds and all of its board', () => {
-    expect([0, 3, 4, 7, 8, 11, 12].map((k) => setPiecesFor(k, 12))).toEqual([0, 0, 1, 1, 2, 2, 3]);
-    expect(setPiecesFor(5, 0)).toBe(0);
+  it('opens a set\'s pieces at 4, 8 and all 12 of its mountain\'s medals', () => {
+    expect([0, 3, 4, 7, 8, 11, 12].map((k) => setPiecesFor(k))).toEqual([0, 0, 1, 1, 2, 2, 3]);
   });
 
   it('keeps today\'s paints as finishes, a round 8 chapter paint as a kept finish, and no navy ground', () => {

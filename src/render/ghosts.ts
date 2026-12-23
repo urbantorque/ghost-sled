@@ -244,6 +244,9 @@ interface Item {
   marker: Object3D | null;
   markTag: Tag | null;
   wasGrounded: boolean;
+  /** Where it was last frame (sim z), and seconds since it was set down somewhere else (a stage relay): it fades in. */
+  lastZ: number;
+  inT: number;
   fade: number;
   /** Whether the name tag is wanted (with hysteresis, so a ghost at the edge of a fade never flickers it). */
   tagOn: boolean;
@@ -993,6 +996,9 @@ export function rodeHome(z: number, finishZ: number): boolean {
   return z >= finishZ - 0.5;
 }
 
+/** A ghost further than this (m) from where it was last frame has been brought in, and comes up over this long (s). */
+const COME_IN_M = 14;
+const COME_IN_S = 0.7;
 /** Seconds a finished ghost takes to fade, riding on into the square, and how hard it eases up. */
 const HOME_FADE_S = 2.6;
 const HOME_BRAKE = 7;
@@ -1358,6 +1364,8 @@ export class GhostVisuals {
         marker: null,
         markTag: null,
         wasGrounded: true,
+        lastZ: NaN,
+        inT: Infinity,
         fade: 1,
         tagOn: false,
         col: color,
@@ -1825,7 +1833,16 @@ export class GhostVisuals {
         if (it.fade === 1) onPoof(pos.clone().add(new Vector3(0, 0.8, 0)), it.col.clone());
         it.fade = Math.max(0, 1 - p.sinceDone / 0.6);
         if (!it.marker) this.plantMarker(it, pos);
-      } else it.fade = 1;
+      } else {
+        // (Brought in at a stage line, game/ghosts.ts relay: out of the air in front of you, over COME_IN_S.)
+        if (Math.abs(p.z - it.lastZ) > COME_IN_M && !this.reel) {
+          it.inT = 0;
+          this.trails?.lift(i);
+        }
+        it.inT += dt;
+        it.fade = Math.min(1, it.inT / COME_IN_S);
+      }
+      it.lastZ = p.z;
       // (Posed below, once it is known to be on screen: what follows reads only where it is.)
       // A ghost fades only where it would hide or tint the rider, or fill the lens; anywhere else in
       // the frame it is a glass spirit, head and shoulders solid and dissolving into its wisp (the

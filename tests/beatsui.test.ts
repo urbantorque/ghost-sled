@@ -104,7 +104,7 @@ describe('the new moments of a descent', () => {
   it('a fall over a first cell part gold says no cell is full (round 12, q2)', () => {
     const p = rig([], { lanternEmpty: true, lanternPart: true, lanternSpent: () => undefined });
     p.router.handle([{ ...base, type: 'tumble', phase: 'start', cause: 'tree', left: 1, free: false, x: 0, z: 900 }]);
-    expect(p.of('fx.pop').map((c) => c[1])).toEqual(['Wipeout: no cell full']);
+    expect(p.of('fx.pop').map((c) => c[1])).toEqual(['Wipeout: no save left']);
   });
 
   it('a set piece asking for a move the first runs do not teach is not asked on runs 1 and 2 (round 11, first2)', () => {
@@ -752,7 +752,7 @@ describe('Notices at the crash', () => {
     expect(up()).toContain('t-mission');
   });
 
-  it('lets the latch run out on its own 2,500 ms after the crash (a Run Again in the crash beat skips the results)', () => {
+  it('lets the latch run out on its own 2,500 ms after the crash (a Ride Again in the crash beat skips the results)', () => {
     // App.runAgain also takes the crashed phase, and startRun never clears the band: with no expiry the
     // next run would drop every mission, unlock and grudge banner it pushed.
     const { n, up } = band();

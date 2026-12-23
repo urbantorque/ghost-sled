@@ -68,6 +68,8 @@ export type GarageAct =
   | { kind: 'watch'; sled: number }
   | { kind: 'listen'; id: string }
   | { kind: 'rafters'; on: boolean }
+  /** The stand turned under a drag, by this many radians; `held` until it is let go. */
+  | { kind: 'turn'; by: number; held: boolean }
   | { kind: 'light'; town: string }
   | { kind: 'skip' }
   | { kind: 'close' };

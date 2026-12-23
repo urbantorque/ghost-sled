@@ -53,12 +53,17 @@ step under the last, the alleys hopped, the street below the slow way and its co
 new mountain's other hour opens on an Almanac page of its own, and its mirror when its home riders are beaten.
 
 **The ride.** A sled left alone is the slowest thing on the mountain. Turning from side to side, tucking, drifting,
-riding a wall and landing well build drive, and drive is speed. Climb a wall to store more: drop back in and it pays, or
-let go up there and the sled is thrown off the lip. Every mountain has one great ramp (`src/sim/core.ts`,
+riding a wall and landing well build drive, and drive is speed. Every mountain has one great ramp (`src/sim/core.ts`,
 DECISIONS 504).
 
+**Big walls.** Nine stretches on the five main mountains bend hard between banks that stand up into walls about 13 m
+high: Frostfang's ice canyon the first of them, three on Ember, two on Pinecrest, one each on Sakura and Lanternfall. The bend throws you on; hold to climb. Higher is faster
+while a ring of grip lasts, and letting go near the top launches you across to the wall opposite. Hold too long and you
+slide off slow (`src/sim/pipes.ts`, DECISIONS 507).
+
 **The race.** From your second run on a mountain seven ghosts ride with you, spread from a little quicker than
-your best recent run to your slowest: whichever run you have, someone is near. Every one is a real record.
+your best recent run to your slowest: whichever run you have, someone is near. Every one is a real record. If nobody is
+within 1.5 s of you at a stage line, a rider from the field takes up the next stage just ahead, and the screen says so.
 
 **The fairness promise.** Nothing stands within 5.5 m of the line where a sled cannot hold it: in a kicker's
 landing, for 80 m above a leap's lip, and through a mogul field and 30 m past it. What stands on a lake stands
@@ -70,10 +75,10 @@ steer centred and hold to flip. Let go of a grab just before touchdown and it is
 grab held into the snow lands clean; a deep one held into the snow on a big flight is a fall. Eighteen named tricks,
 one of them each sled's own move (two quick taps).
 
-**Power-ups.** Up to three gates a run, each two arches of light with nothing between them: the arch you ride through is
-yours for the rest of the run, with no menu and no stop. There are six: Glide Wings, Snowball, Ghost Grapple,
-Avalanche, Wall Runners and Spring Runners. An arch gives nothing to a sled nobody has steered. (Records from before
-22 December 2026 replay with the twenty-four charms they were ridden with.)
+**Powers.** Three ghosts in each race carry one, in a gold disc over their head: Avalanche, Glide Wings or Wall Runners. Ride in a
+carrier's trail for most of a second and the power is yours, waiting in your lantern. Boost fires it, and spends the
+light that would have saved you from a crash (`src/sim/core.ts` CATCH, `src/render/carried.ts`, DECISIONS 508). There are
+no gates to ride through. Records from before replay with the arches and charms they were ridden with.
 
 **Spirit Flow.** Style that outlives a banked combo builds a level from 0 to 6. It multiplies the lantern's gain and
 the points, gives a little speed, and is drawn on the rider: richer colour, a flame off the scarf, wind lines, sparks
@@ -82,11 +87,13 @@ and brighter ghosts.
 **Showdowns.** Ride level with one of The Twelve, your grudge or your own best for two seconds and a showdown starts
 to a marker 300 m on. A clean close pass steals a wisp. The pool's riders race, draft and duel each other too.
 
-**Rider Rank and the Almanac.** Every run pays experience into one rank, and each rank turns a page of a fifty-page
-Almanac. The first ten pages each change play (the second and third power-up gates, daily contracts, the
-album, a sled, a mirror mountain, the Long Night). A daily flame, three daily contracts, Cup leagues and monthly
-chapters that never expire give reasons to come back. Gifts stay the one currency; nothing bought wins a race; there
-are no ads.
+**Medals.** The one ladder. Finish for bronze; silver and gold are times to beat. Each mountain has four, one a stage and
+one for the whole run, and a rider of The Twelve beaten is a gold. Bronze counts 1, silver 2, gold 3, and every medal
+counts toward the next thing you open: sleds, paints, hats, other hours, mirror mountains, and Lanternfall at 40. A
+mountain's garage set opens by its own medals (`src/game/medals.ts`, DECISIONS 512). Today's race gives medals each day.
+Gifts are the one currency, nothing bought wins a race, and there are no ads. Missions, contracts, the Cup, the Trials,
+the Long Night and the album still work and still pay, and a save that had opened them keeps them; no screen leads a new
+player to them.
 
 **After The Twelve.** Mirror mountains turn a course left for right (picture, steering and sound). The Long Night
 rides whole mountains back to back, carrying the lantern, the get-ups and the last three power-ups from leg to leg.
@@ -94,7 +101,7 @@ Every mountain has a second hour to earn (Pinecrest at Dusk, Frostfang at Noon, 
 Lanternfall at First Light, the Old Run by Lamplight, Gullhaven at Moonrise, Gablefall at Evensong), picked
 under Ride. With eight mountains the Long Night is sixteen legs, the eight and then the eight mirrored.
 
-**Trials (from Almanac page 35, or the crown).** Every week a twist on a named mountain, all eight by turns since
+**Trials.** Every week a twist on a named mountain, all eight by turns since
 the week of 21 December 2026, the same for everyone: mirrored, a mood, the other hour or an event, one family of power-ups,
 and what counts (the clock, the clock without a get-up, style points or perfect landings). Its bronze, silver and
 gold are set by the week's own field of riders; pick it on the Cup's card. Dev: `?debug&trials`,
@@ -188,7 +195,7 @@ pad rumbles on landings, hits and dashes where the browser allows it (Chrome and
 Controller Rumble in the settings turns it off, and so does reduced motion. A pad run is in the input log like
 any other and replays exactly.
 
-A hard hit is a fall: you slide, lie in the snow a moment, get up and ride on, slower and with your combo gone.
+A hard hit is a fall: you slide, lie in the snow a moment, get up and ride on, slower.
 You carry three get-ups (the pips by the stage line). One comes back for every 200 m you ride and all of them at
 a stage line; a fall with none left ends the run. Falls in the first 700 m cost none. A fall that slides over a
 stage line or the finish counts from the moment it crosses.
@@ -254,7 +261,7 @@ npm test
 ## Generate ghosts
 
 ```bash
-npm run generate-ghosts -- --five --window
+npm run generate-ghosts -- --five --big
 ```
 
 Runs the bot (`src/bot`) on the real simulation at a spread of skill levels, with human-like
@@ -262,8 +269,8 @@ mistakes, and writes `src/data/ghosts/<mountain>.json` in race order, with each 
 Each pool is 30 crowd runs, one run by each of the twelve signature riders (`src/bot/roster.ts`), ridden
 with its style, and a fast end of up to eight racers (the quickest of 96 more runs, each half a second from the
 next): 50 to 53 riders and 40 to 55 KB a mountain (a new mountain's pool holds its three home riders too),
-eight mountains, about three minutes to generate. `--five --window` is how the bundled pools are made (DECISIONS 454
-item 2 and 481): every record carries the window's bit 30 and replays to its own ride's hash before any file is
+eight mountains, about four minutes to generate. `--five --big` is how the bundled pools are made (DECISIONS 507):
+every record is of format 5, with the window's and the core ride's bits, and replays to its own ride's hash before any file is
 written, all eight are checked before the first is, and each file carries its pool's digest.
 `npm run generate-ghosts -- --falls` re-reads where each ghost fell (wards count) without
 riding anything again.

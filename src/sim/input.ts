@@ -19,6 +19,10 @@ export enum LogEvent {
   Showdown = 2,
   /** A wisp taken from a rival passed close (rivals.ts). */
   Steal = 3,
+  /** A power-up caught from a ghost's trail (rivals.ts, the big walls' rules): which one, core.ts CAUGHT. */
+  CatchWave = 4,
+  CatchWings = 5,
+  CatchWall = 6,
 }
 
 export function packInput(steerLevel: number, action: boolean, draft: boolean, spirit = false): number {

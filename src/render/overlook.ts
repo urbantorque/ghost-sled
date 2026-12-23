@@ -370,7 +370,13 @@ export class OverlookPlan {
       if (o.side !== 0 && o.side !== side) continue;
       w = Math.max(w, smooth(o.z0 - WIDE, o.z0 + 20, z) * (1 - smooth(o.z1 + WIDE_AFTER - WIDE_EASE, o.z1 + WIDE_AFTER, z)));
     }
-    return w;
+    return w * this.off(z);
+  }
+
+  /** None of it on a big wall's stretch (sim/pipes.ts): the walls stand where the land would fall away. */
+  private off(z: number): number {
+    const k = this.course.pipeK(z);
+    return k > 0 ? Math.max(0, 1 - 3 * k) : 1;
   }
 
   /** How fully the land past the lip falls away on `side` at sim z (0..1): the overlook's own weight,
@@ -390,7 +396,7 @@ export class OverlookPlan {
       const rout = Math.min(OUTER_RAMP_OUT, Math.max(1, o.oz1 - o.z1 + (o.z1 - o.z0) * RAMP_OUT));
       w = Math.max(w, smooth(o.oz0, o.oz0 + rin, z) * (1 - smooth(o.oz1 - rout, o.oz1, z)));
     }
-    return Math.max(w, this.weight(z, side));
+    return Math.max(w * this.off(z), this.weight(z, side));
   }
 
   /** Metres the visual snow is lowered at sim z, `e` past the corridor's edge on `side` (negative on
@@ -664,6 +670,7 @@ export class Overlooks {
         // The rail, end to end along the forest limit (where the benches' own fence runs, that fence
         // marks it).
         for (let zz = o.z0 + RAIL_LEN / 2; zz < o.z1 && nr < RAIL_CAP; zz += RAIL_LEN) {
+          if (c.pipeK(zz) > 0) continue;
           const sig = signature(c, zz);
           if (sig.kind === 'benches' && sig.k > 0.2) continue;
           // (Nor at the foot of a composed wall: the wall bounds the run there.)

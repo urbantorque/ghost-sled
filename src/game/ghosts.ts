@@ -1,8 +1,9 @@
 import { paceOf } from './slowriders';
+import { CAUGHT, fieldPowers } from '../sim/core';
 import { type RiderPoint, type RivalEvent, RivalWatch, draftsOn } from '../sim/rivals';
 import { riderByName } from '../bot/roster';
-import type { Ramp } from '../sim/course';
-import { isCoreRecord } from '../sim/replay';
+import { type Course, type Ramp, courseFor } from '../sim/course';
+import { isBigRecord, isCoreRecord } from '../sim/replay';
 import { greatLift } from './shortrun';
 import type { GhostKind } from '../ui/contract';
 import type { GhostRole } from './beats';
@@ -55,9 +56,12 @@ export interface GhostEntry {
   reads?: boolean;
   /** Whether its record rode the core ride's ramps (read once, ramped). */
   core?: boolean;
+  /** And whether it rode the big walls' course (read once, walled). */
+  big?: boolean;
 }
 
 const ramped = (e: GhostEntry): boolean => (e.core ??= isCoreRecord(e.record));
+const walled = (e: GhostEntry): boolean => (e.big ??= isBigRecord(e.record));
 
 /** A rider reading you: its clock from here on, in its own ticks. */
 export interface Warp {
@@ -93,9 +97,15 @@ export interface GhostTrack {
    *  before the first: the highlight reel asks where it was at a tick of the race that was (poseThen). */
   warps?: number[];
   swing0?: number;
+  /** The power-up it carries (core.ts POWER), or -1: yours once you have ridden in its trail (rivals.ts RivalWatch). */
+  power: number;
+  /** The tick it was brought in beside you at a stage line (relay), or -1: from then on it rides its own run from there. */
+  joined: number;
   /** The rate a rider reading you rides at, under the air's. */
   rate: number;
   own: OwnRun | null;
+  /** The same of every rider, for one brought in at a stage line (relay), whose `own` it becomes. */
+  read: OwnRun | null;
   samples: number;
   ticks: number;
   crashTick: number;
@@ -142,7 +152,19 @@ export interface GhostPose {
   tier: number;
 }
 
-export type RaceEvent = { type: 'pass'; track: GhostTrack; first: boolean } | { type: 'passedBy'; track: GhostTrack } | { type: 'crashed'; track: GhostTrack };
+export type RaceEvent = { type: 'pass'; track: GhostTrack; first: boolean } | { type: 'joined'; track: GhostTrack } | { type: 'passedBy'; track: GhostTrack } | { type: 'crashed'; track: GhostTrack };
+
+/** The stage relay (GhostRace.relay): nobody within this long (s) of you brings one in; */
+export const RELAY_NEAR_S = 1.5;
+/** one at least this far off (s), out of your sight; */
+export const RELAY_FAR_S = 3.5;
+/** this far ahead of you (s, and m at least); */
+export const RELAY_AHEAD_S = 1.1;
+export const RELAY_AHEAD_M = 26;
+/** with at least this much run (m) to the line left; */
+export const RELAY_LEAST_M = 700;
+/** and the one whose pace over it is nearest this share of the seconds your last stage took: a touch quicker. */
+export const RELAY_PACE = 0.98;
 
 export function emptyPose(): GhostPose {
   return { x: 0, y: 0, z: 0, heading: 0, airYaw: 0, airPitch: 0, lean: 0, speed: 0, carve: 0, grounded: true, drifting: false, dashing: false, warded: false, fall: 0, done: false, sinceDone: 0, finished: false, move: 0, grab: 0, tier: 0 };
@@ -187,15 +209,17 @@ export function jobsWait(phase: string, now: number, resultsAt: number): boolean
  *  6, and not at all on the dev server's ?r11rules or ?r10rules, which this constant does not follow: a field before run
  *  6 rides lines its player does not have (notes/r12-f2.md, "The fields' lamplit lines"). */
 export const JOB_WINDOW = true;
+/** And the course those riders ride: the core ride's with its big walls (sim/pipes.ts). */
+const JOB_RULES = 2;
 
 /** A Daily's or a Cup's pool job, as the worker is asked it: with the rules its riders ride (ghostdata.ts WorkerIn). */
 export function poolAsk(reqId: number, seed: number, count: number, salt: number, budgetRuns?: number, maxTicks?: number): Extract<WorkerIn, { type: 'pool' }> {
-  return { type: 'pool', reqId, seed, count, salt, budgetRuns, maxTicks, window: JOB_WINDOW, core: JOB_WINDOW };
+  return { type: 'pool', reqId, seed, count, salt, budgetRuns, maxTicks, window: JOB_WINDOW, core: JOB_RULES };
 }
 
 /** The week's Trial field job, with the rules its riders ride. */
 export function trialAsk(reqId: number, week: string, maxTicks?: number): Extract<WorkerIn, { type: 'trial' }> {
-  return { type: 'trial', reqId, week, maxTicks, window: JOB_WINDOW, core: JOB_WINDOW };
+  return { type: 'trial', reqId, week, maxTicks, window: JOB_WINDOW, core: JOB_RULES };
 }
 
 /** A pack rider's surge, as a share of its run: over three swings that is about 17% either side of its
@@ -396,7 +420,8 @@ export class GhostManager {
       t.stageTicks = m.stageTicks.map(at);
       t.distance = m.distance;
       t.tricks = t.pace === 1 && t.swing === 0 ? m.tricks : m.tricks.map((v, i) => (i % 4 === 0 ? at(v) : v));
-      if (t.entry.reads) t.own = { ticks: m.ticks, crashTick: m.crashTick, finishTick: m.finishTick, stageTicks: m.stageTicks, tricks: m.tricks };
+      t.read = { ticks: m.ticks, crashTick: m.crashTick, finishTick: m.finishTick, stageTicks: m.stageTicks, tricks: m.tricks };
+      if (t.entry.reads) t.own = t.read;
       // (Round 8, the first pass: a first run's opener left the line a moment before you, pacer.ts OPENER_HEAD.)
       if (t.own && this.tracks.filter((k) => k.entry.reads).indexOf(t) === openerOf(this.readers)) {
         t.warp = { from: 0, at: OPENER_HEAD, rate: t.rate };
@@ -432,8 +457,11 @@ export class GhostManager {
       swingEnd: 0,
       map: null,
       warp: null,
+      joined: -1,
+      power: -1,
       rate: paceOf(e.record),
       own: null,
+      read: null,
       ready: false,
       frames: null,
       samples: 0,
@@ -661,7 +689,26 @@ export class GhostManager {
       out.y += up;
       if (up > 0.5 && out.z > this.great.z + this.great.len) out.grounded = false;
     }
+    if (this.course !== null && this.course.pipeK(out.z) > 0 && !walled(t.entry)) this.ontoWalls(this.course, out);
     return true;
+  }
+
+  /** The course being ridden, for a rider whose record was ridden before its big walls (sim/pipes.ts). Set with the world's. */
+  course: Course | null = null;
+
+  /** Where a rider from before the big walls is on them: as far across the floor, or up the bank, as it was then. */
+  private ontoWalls(c: Course, out: GhostPose): void {
+    const old = courseFor(c.seed, false, true);
+    const z = out.z;
+    const off = out.x - old.centerX(z);
+    const w0 = old.halfWidth(z);
+    const w1 = c.halfWidth(z);
+    const side = off < 0 ? -1 : 1;
+    const e = off * side;
+    const x = c.centerX(z) + side * (e <= w0 ? (e * w1) / w0 : w1 + e - w0);
+    out.y += c.ground(x, z) - old.ground(out.x, z);
+    out.x = x;
+    out.heading += Math.atan(c.centerX(z + 1) - c.centerX(z) - old.centerX(z + 1) + old.centerX(z));
   }
 
   private thenWarp: Warp = { from: 0, at: 0, rate: 1 };
@@ -755,6 +802,92 @@ export class GhostManager {
     }
   }
 
+  /** The big walls' rules: what each rider carries this run (core.ts fieldPowers), or nothing on any other rules. */
+  deal(on: boolean, seed: number, only = -1): void {
+    this.dealt = on;
+    const p = on ? fieldPowers(this.tracks.length, seed, only) : [];
+    this.tracks.forEach((t, i) => (t.power = p[i] ?? -1));
+    this.watch = null;
+  }
+
+  private dealt = false;
+  private readonly carries = new Map<number, number>();
+
+  /** What each rider carries, by its entry id; null on rules without it. */
+  get carried(): ReadonlyMap<number, number> | null {
+    if (!this.dealt) return null;
+    this.carries.clear();
+    for (const t of this.tracks) this.carries.set(t.entry.id, t.power);
+    return this.carries;
+  }
+
+  private watch: RivalWatch | null = null;
+
+  /** The catch under way: the rider's entry id and how far along it is (0 to 1), or null. */
+  get tuck(): { id: number; k: number } | null {
+    const t = this.watch?.tuck;
+    const e = t && t.rival >= 0 && t.k > 0 ? this.probed[t.rival] : undefined;
+    return e ? { id: e.entry.id, k: t!.k } : null;
+  }
+
+  /** The riders the run's watch was made over, by its own index. */
+  private probed: readonly GhostTrack[] = [];
+
+  /**
+   * The stage relay (22 December 2026): as you cross a stage line with nobody within RELAY_NEAR_S, a rider from the field
+   * who is out of sight, ahead or behind, takes up the next stage just in front of you. It rides its own recorded run from
+   * there, at its own pace; only where it starts moves. Never your best, a friend, a grudge or a rival: those are raced
+   * from the top. One of The Twelve only when nobody else in the field can (a mountain's first visit is ridden mostly
+   * against them, and was won alone); what each is judged on after the race is still its own real run (realStanding). `stageS`: the seconds your last stage took and its metres, for who rides most like you.
+   */
+  relay(tick: number, z: number, v: number, stageS: number, stageM: number, lineZ: number): GhostTrack | null {
+    if (this.readers > 0 || lineZ - z < RELAY_LEAST_M || v < 8) return null;
+    const gapS = (t: GhostTrack): number => (this.zAt(t, tick) - z) / v;
+    for (const t of this.tracks) {
+      if (!t.ready || clock(t, tick) >= t.samples * SAMPLE_EVERY) continue;
+      if (Math.abs(gapS(t)) <= RELAY_NEAR_S) return null;
+    }
+    const aim = z + Math.max(RELAY_AHEAD_M, v * RELAY_AHEAD_S);
+    let best: { t: GhostTrack; at: number; off: number } | null = null;
+    for (const t of this.tracks) {
+      const e = t.entry;
+      if (!t.ready || !t.read || !t.frames || t.joined >= 0 || (e.kind !== 'pool' && e.kind !== 'daily') || e.rival || e.nemesis) continue;
+      if (Math.abs(gapS(t)) < RELAY_FAR_S || (t.finishTick >= 0 && tick >= t.finishTick)) continue;
+      const at = this.ownAt(t, aim, 0);
+      const to = this.ownAt(t, Math.min(lineZ, aim + RELAY_LEAST_M), 0);
+      // (It must ride the stretch: neither falling as it comes in nor stopping short of it.)
+      if (to >= t.samples * SAMPLE_EVERY) continue;
+      let falls = false;
+      for (let k = Math.max(0, Math.round(at / SAMPLE_EVERY) - 2); k * SAMPLE_EVERY < at + 120; k++) if (k < t.samples && t.frames[k * FRAME_STRIDE + F_FLAGS] & (FLAG_FALLING | FLAG_DOWN | FLAG_UP)) falls = true;
+      if (falls) continue;
+      const theirs = (to - at) / 60 / t.rate / Math.min(lineZ - aim, RELAY_LEAST_M);
+      const off = Math.abs(theirs / Math.max(1e-3, stageS / stageM) - RELAY_PACE) + (riderByName(e.name) !== null ? 1e3 : 0);
+      if (!best || off < best.off) best = { t, at, off };
+    }
+    if (!best) return null;
+    const t = best.t;
+    const own = (t.own = t.read!);
+    if (!t.warps) {
+      t.warps = [];
+      t.swing0 = t.swing;
+    }
+    t.warp = { from: tick, at: best.at, rate: t.rate };
+    t.warps.push(tick, best.at, t.rate);
+    t.swing = 0;
+    // (What it had not reached as it was, and has now: as you cross.)
+    for (let i = 0; i < own.stageTicks.length; i++) if (own.stageTicks[i] <= best.at && t.stageTicks[i] > tick) t.stageTicks[i] = tick;
+    this.retime(t, own, t.warp);
+    t.joined = tick;
+    // (And it always brings something to take.)
+    if (this.dealt && t.power < 0) t.power = CAUGHT[tick % CAUGHT.length];
+    t.status = -1;
+    this.news.push({ type: 'joined', track: t });
+    return t;
+  }
+
+  /** Riders brought in since the last race(): told there. */
+  private news: RaceEvent[] = [];
+
   /** The tick of its own run a rider reaches z, looking on from sample s. */
   private ownAt(t: GhostTrack, z: number, s: number): number {
     const f = t.frames!;
@@ -811,12 +944,15 @@ export class GhostManager {
       const e = tracks[i].entry;
       return e.kind === 'you' || e.kind === 'grudge' || e.kind === 'friend' || riderByName(e.name) !== null;
     };
-    const watch = new RivalWatch(tracks.length, duel, () => true, finishZ, gifts);
+    const watch = new RivalWatch(tracks.length, duel, () => true, finishZ, gifts, this.dealt ? { of: (i) => tracks[i].power, take: (i) => void (tracks[i].power = -1) } : null);
+    this.watch = watch;
+    this.probed = tracks;
     const them: (RiderPoint | null)[] = tracks.map(() => null);
     const pose = emptyPose();
     return (tick, me) => {
       for (let i = 0; i < tracks.length; i++) {
-        if (!this.pose(tracks[i], tick, pose) || (pose.done && !pose.finished)) {
+        // (Just brought in: not a rider you passed, nor one level with you, until it has ridden a moment.)
+        if ((tracks[i].joined >= 0 && tick - tracks[i].joined < 45) || !this.pose(tracks[i], tick, pose) || (pose.done && !pose.finished)) {
           them[i] = null;
           continue;
         }
@@ -828,7 +964,8 @@ export class GhostManager {
 
   /** Update overtakes for the player's progress at a tick. */
   race(tick: number, playerZ: number): RaceEvent[] {
-    const out: RaceEvent[] = [];
+    const out: RaceEvent[] = this.news;
+    this.news = [];
     for (const t of this.tracks) {
       if (!t.ready) continue;
       const gz = this.zAt(t, tick);

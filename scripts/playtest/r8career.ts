@@ -50,6 +50,10 @@ export interface Mods {
   save: Any;
   missions: Any;
   ladder: Any;
+  goals: Any | null;
+  /** The medals ladder (DECISIONS 512), on a build that has it: a run is paid by its medals, and no screen names a mission,
+   *  a daily goal or a page. */
+  medals: Any | null;
   mastery: Any;
   twelve: Any;
   cup: Any;
@@ -110,6 +114,8 @@ export async function loadMods(root: string, imp?: (p: string) => Promise<Any>):
     save: await load('src/game/save.ts'),
     missions: await load('src/game/missions.ts'),
     ladder: await load('src/game/ladder.ts'),
+    goals: existsSync(resolve(at, 'src/game/goals.ts')) ? await load('src/game/goals.ts') : null,
+    medals: existsSync(resolve(at, 'src/game/medals.ts')) ? await load('src/game/medals.ts') : null,
     mastery: await load('src/game/mastery.ts'),
     twelve: await load('src/game/twelve.ts'),
     cup: await load('src/game/cup.ts'),
@@ -300,6 +306,12 @@ export interface RunFacts {
   ticks: number;
   /** The first minute (30 s before round 12's p1), a second at a time: [s, your metres, each rider's gap to you in field order]. */
   trace: number[][];
+  /** The stage lines a rider was brought in at (ghosts.ts relay); ticks raced after the start's 10 s, and of them those
+   *  with a rider within 1.5 s; ticks up a big wall. */
+  relays: { stage: number; name: string }[];
+  raced: number;
+  close: number;
+  wall: number;
   /** On a coached run (a save's first): how often each hint went up, as hints.ts's coach steps it in the app. */
   hintShows: Record<string, number>;
   /** (Round 12, r1: for pricing a best's pay.) The course's medal times (bronze, silver, gold) from its pool, the
@@ -418,7 +430,8 @@ function ride(M: Mods, p: PlannedRun): RodeRun {
   // (SIM_VERSION 10: the field's showdowns and spirit steals, decided as the app decides them, app.ts startRun.)
   if (gm.rivalProbe) run.rivalProbe = p.live ? gm.rivalProbe(lineZ, sim.mx != null, M.rules?.duelsOn ? M.rules.duelsOn(sim) : true) : gm.rivalProbe(lineZ);
   const START_TICKS: number = M.race.START_TICKS ?? 360;
-  const facts: RunFacts = { pilot: p.pilot, key: p.key, mountainId: p.mountain.id, mi: p.mi, chaos: p.chaos, sum: null, finished: false, time: null, distance: 0, seconds: 0, stageSeconds: [], passes: [], firstPass: null, firstPerfect: null, firstDash: null, choices: [], tricks: [], charms: [], synergies: [], moments: [], legend: 0, gates: [], tumbles: 0, wards: 0, events: {}, field: [], ticks: 0, trace: [], hintShows: {} };
+  const facts: RunFacts = { pilot: p.pilot, key: p.key, mountainId: p.mountain.id, mi: p.mi, chaos: p.chaos, sum: null, finished: false, time: null, distance: 0, seconds: 0, stageSeconds: [], passes: [], firstPass: null, firstPerfect: null, firstDash: null, choices: [], tricks: [], charms: [], synergies: [], moments: [], legend: 0, gates: [], tumbles: 0, wards: 0, events: {}, field: [], ticks: 0, trace: [], relays: [], raced: 0, close: 0, wall: 0, hintShows: {} };
+  let relayed = 0;
   let combo = 0;
   let inCombo = false;
   let wallRides = 0;
@@ -468,6 +481,18 @@ function ride(M: Mods, p: PlannedRun): RodeRun {
     const lastStage = sim.course.stages ? sim.course.stages[sim.course.stages.length - 1] : null;
     if (M.pacer.leftAlone && sim.idleTicks !== undefined) gm.leftAlone = M.pacer.leftAlone(sim.idleTicks);
     gm.pace(sim.tick, s.z, !sim.finished && !s.crashed, lineZ, short ? (p.shortOpen ?? M.short.SHORT_OPEN_M) : lastStage ? lastStage.z1 - lastStage.z0 : undefined);
+    // (22 December 2026, DECISIONS 507: the stage relay, app.ts relayHere, and how long a rider was near enough to race.)
+    if (gm.relay && !short && !sim.finished && !s.crashed && sim.stageTicks.length > relayed) {
+      relayed = sim.stageTicks.length;
+      const st = sim.course.stages[relayed - 1];
+      const joined = gm.relay(sim.tick, s.z, s.speed, (sim.stageTicks[relayed - 1] - (sim.stageTicks[relayed - 2] ?? 0)) / 60, st.z1 - st.z0, lineZ);
+      if (joined) facts.relays.push({ stage: relayed + 1, name: joined.entry.name });
+    }
+    if (sim.tick > 600 && s.speed > 8) {
+      facts.raced++;
+      if (sim.onBig) facts.wall++;
+      if (gm.tracks.some((t: Any) => Math.abs(gm.zAt(t, sim.tick) - s.z) <= s.speed * 1.5)) facts.close++;
+    }
     if (coach) coachStep(sim);
     // The first minute, a second at a time: your metres and each rider's gap to you (for reading a first run's race).
     // (Round 12, p1: 60 s from 30, so a pass after run 1's quiet start, voice.ts RACE_FROM_S, can be read.)
@@ -807,6 +832,7 @@ export function career(M: Mods, o: CareerOptions): CareerRun[] {
     const openAtStart = MOUNTAINS.map((mt) => M.twelve.mountainOpen(d, mt));
     const streakBefore = M.settle.dailyStreakNow(d.daily, today);
     const dailyMedalBefore = M.settle.dailyMedalNow(d.daily, today);
+    const worthAtStart: number = M.medals ? M.medals.medalWorth(d) : 0;
     const cupMedalBefore = M.settle.cupMedalNow(d.cup, week);
     const pilotSeed = hash(seed, n, 0x9170);
     let extra: Any = M.almanac ? { charmPool: M.almanac.almanacPool(d), charmGates: M.almanac.almanacGates(d), firstRun: d.runs === 0 } : undefined;
@@ -907,6 +933,7 @@ export function career(M: Mods, o: CareerOptions): CareerRun[] {
     const lostTo = lostToOf(M, rode, you, duel, oc, grudgeAtStart);
     // Milestone 3's spine, on a build that has it (rank.ts settleSpine, as the app calls it on the results).
     let spinePrimary: ResultsView['spinePrimary'] = null;
+    let homeTo: Any = null;
     // (Round 12, p1, the critic's item 9: the missions as the button saw them, before the day's swap below.)
     let missionsAtButton: Any[] | null = null;
     let xp = 0;
@@ -915,6 +942,10 @@ export function career(M: Mods, o: CareerOptions): CareerRun[] {
       const held0 = M.ladder.medalsHeld(d.climb?.[key]);
       const firstSeen = new Set<string>();
       const tierOf = (text: string): number => (text.endsWith(' (III)') ? 3 : text.endsWith(' (II)') ? 2 : 1);
+      // (After today's race or the Cup with nothing left near there, the button goes home, as app.ts asks it.)
+      const day = settled.daily ?? settled.cup;
+      const home = M.goals?.homeGoal ? (day && (day.off === null || day.off > 6) ? M.goals.homeGoal(d, MOUNTAINS.filter((m: Any) => M.twelve.mountainOpen(d, m)).map((m: Any) => m.id), (id: string) => M.ladder.boardOf(M.pools[id], M.field.finishZOfKey(id))) : null) : undefined;
+      homeTo = home ?? null;
       const sp = M.rank.settleSpine(d, {
         key,
         mi,
@@ -952,8 +983,10 @@ export function career(M: Mods, o: CareerOptions): CareerRun[] {
         board,
         open: MOUNTAINS.filter((_: Any, i: number) => open(i)).map((x: Any) => x.id),
         dailyReady: !!o.daily,
+        ...(home !== undefined ? { home } : {}),
         cupPool: kind === 'cup' ? pool : undefined,
         record: M.replay.recordToString(rode.run.toRecord(d.name)),
+        ...(M.medals ? { medals: { worth: M.medals.medalWorth(d), rise: Math.max(0, M.medals.medalWorth(d) - worthAtStart), day: settled.daily ? Math.max(0, settled.daily.best - dailyMedalBefore) : 0 } } : {}),
       });
       for (const gn of sp.gains) gains.push({ kind: gn.kind, text: gn.text, durable: true });
       spinePrimary = { kind: sp.primary.goal?.kind ?? 'none', label: sp.primary.sub ? `${sp.primary.text}: ${sp.primary.sub}` : sp.primary.text, names: sp.primary.goal?.names ?? [] };
@@ -1032,7 +1065,7 @@ export function career(M: Mods, o: CareerOptions): CareerRun[] {
       },
     };
     out.push(cr);
-    cr.goals = nearGoals(M, d, out, { today, week, key, mi, daily: !!o.daily && dayIndex >= 0, cup: !!o.cup, missions: missionsAtButton });
+    cr.goals = nearGoals(M, d, out, { home: homeTo, dayLine: settled.daily?.line ?? settled.cup?.line ?? null, time: kept.time, today, week, key, mi, daily: !!o.daily && dayIndex >= 0, cup: !!o.cup, missions: missionsAtButton });
     o.onRun?.(cr);
     o.onSave?.(cr, d);
 
@@ -1168,7 +1201,7 @@ function promiseNext(M: Mods, rode: RodeRun, d: Any, key: string, you: Any, spot
 // ---------------------------------------------------------------- what is one run away
 
 /** Every goal results could name after this run, and whether the pilot's recent form puts it in reach. */
-function nearGoals(M: Mods, d: Any, hist: CareerRun[], at: { today: string; week: string; key: string; mi: number; daily: boolean; cup: boolean; missions?: Any[] | null }): Goal[] {
+function nearGoals(M: Mods, d: Any, hist: CareerRun[], at: { home?: Any; dayLine?: string | null; time?: number | null; today: string; week: string; key: string; mi: number; daily: boolean; cup: boolean; missions?: Any[] | null }): Goal[] {
   const MOUNTAINS: Any[] = M.mountains.MOUNTAINS;
   const out: Goal[] = [];
   const recent = hist.slice(-REACH_RUNS);
@@ -1183,7 +1216,8 @@ function nearGoals(M: Mods, d: Any, hist: CareerRun[], at: { today: string; week
   // On a build with the spine, as goals.ts nextGoals reads them: the save's last runs (d.recent), and a mission one of
   // them met before it was drawn is not offered.
   const spine = !!M.rank?.settleSpine;
-  for (const a of at.missions ?? d.missions.active) {
+  // (DECISIONS 512: with the medals ladder no screen names a mission, a daily goal or a page, so none is a goal here.)
+  for (const a of M.medals ? [] : (at.missions ?? d.missions.active)) {
     const def = M.missions.missionDef(a.id);
     if (!def) continue;
     const t = M.missions.missionTier(def, a.tier);
@@ -1219,7 +1253,23 @@ function nearGoals(M: Mods, d: Any, hist: CareerRun[], at: { today: string; week
       const gap = q - spot.next.standing.time;
       out.push({ kind: 'rung', text: `${spot.next.name} and rank ${(spot.rank ?? spot.of) - 1}`, reachable: gap <= M.ladder.NEAR_RUNG_S, gap, names: [spot.next.name] });
     }
-    const held = M.ladder.medalsHeld(d.climb?.[key]);
+    // (DECISIONS 512: any medal is a step on the one ladder: the next one on each stage and on the run, in reach within
+    // 2 s on a stage and 6 s on the run of your quickest of late.)
+    if (M.medals) {
+      const has = M.medals.heldOn(d, key);
+      const word = ['', 'Bronze', 'Silver', 'Gold'];
+      const say = (want: number | undefined, got: number, mine: number | null | undefined, reach: number, where: string): void => {
+        if (want === undefined || mine === null || mine === undefined || got >= 3) return;
+        const medal = Math.max(2, got + 1);
+        out.push({ kind: 'medal', text: `${word[medal]}${where}`, reachable: mine - want <= reach, gap: mine - want, names: [word[medal]] });
+      };
+      for (let i = 0; i < 3; i++) {
+        const ss = on(key).map((r) => r.facts.stageSeconds[i]).filter((x) => x !== undefined);
+        say(board.stages[i]?.[Math.max(1, has.stages[i])], has.stages[i], ss.length ? Math.min(...ss) : null, 2, ` in stage ${i + 1}`);
+      }
+      say(board.run?.[Math.max(1, has.run)], has.run, d.best[key]?.time ?? q, 6, '');
+    }
+    const held = M.medals ? { stages: [3, 3, 3], run: 3 } : M.ladder.medalsHeld(d.climb?.[key]);
     for (let i = 0; i < 3; i++) {
       const gold = board.stages[i]?.[2];
       if (gold === undefined || held.stages[i] >= 3) continue;
@@ -1239,6 +1289,15 @@ function nearGoals(M: Mods, d: Any, hist: CareerRun[], at: { today: string; week
       out.push({ kind: 'grudge', text: `Rematch ${g.name}`, reachable: gap <= 2, gap, names: [g.name] });
     }
   }
+  // (DECISIONS 512: today's race and the Cup say their next medal and its time, and the button how far off it was:
+  // sequence.ts buttonWords.)
+  const day = M.medals ? /(Bronze|Silver|Gold) at (\d+):(\d+\.\d)/.exec(at.dayLine ?? '') : null;
+  if (day && at.time) {
+    const gap = at.time - (Number(day[2]) * 60 + Number(day[3]));
+    out.push({ kind: 'dayMedal', text: `${day[1]} in the day's race`, reachable: gap <= 6, gap, names: [day[1]] });
+  }
+  // Home after today's race: the mountain whose medal or rider above is within one good run of your best there.
+  if (at.home) out.push({ kind: 'home', text: at.home.why, reachable: true, gap: at.home.gap, names: at.home.names });
   // The next mountain, on the one whose finish opens it (the greenlight review, game/unlock.ts).
   const nu = M.progress.nextUnlock(d);
   if (nu?.kind === 'mountain') out.push({ kind: 'unlock', text: `Finish ${nu.from} to open ${nu.name}`, reachable: nu.from === MOUNTAINS[at.mi]?.id, gap: 0, names: [nu.name] });
@@ -1246,7 +1305,7 @@ function nearGoals(M: Mods, d: Any, hist: CareerRun[], at: { today: string; week
   if (at.daily && d.daily.last !== at.today) out.push({ kind: 'daily', text: "Today's Daily", reachable: true, gap: 0, names: ['Daily'] });
   // Milestone 3's rank page, on a build that has it: in reach when the XP still to go is no more than the median run
   // of the last few paid.
-  if (M.rank?.nextPage) {
+  if (M.rank?.nextPage && !M.medals) {
     const np = M.rank.nextPage(d);
     if (np) {
       const xs = recent.map((r) => r.xp).sort((a, b) => a - b);
@@ -1258,7 +1317,7 @@ function nearGoals(M: Mods, d: Any, hist: CareerRun[], at: { today: string; week
   }
   // Contracts (today's not met, and the form contract): in reach when one of the last runs met the measure.
   const c = d.contracts;
-  if (c && M.contracts) {
+  if (c && M.contracts && !M.medals) {
     const value = (r: CareerRun, metric: string): number => {
       const sm = r.facts.sum;
       const m: Record<string, number> = { finish: sm.finished ? 1 : 0, passes: sm.ghostsPassed, perfects: sm.perfects, setPieces: r.facts.moments.filter((q) => q.won).length, tricks: new Set(r.facts.tricks.map((t) => t.key)).size, lights: sm.lights, nearMisses: sm.nearMisses, dashes: sm.dashes, stageGold: 0 };
@@ -1411,7 +1470,8 @@ export function barOneRunAway(runs: readonly CareerRun[]): { runs: number; withN
     const says = (text: string | null | undefined, g: Goal): boolean => !!text && g.names.some((nm) => text.includes(nm));
     const sp = r.results.spinePrimary;
     const spNames = (g: Goal): boolean => !!sp && sp.kind === g.kind && g.names.some((nm) => sp.names.includes(nm));
-    if (sp ? near.some(spNames) : near.some((g) => says(r.results.primary, g))) primaryNames++;
+    const dayMedal = near.some((g) => g.kind === 'dayMedal') && (!sp || sp.kind === 'none');
+    if (dayMedal || (sp ? near.some(spNames) : near.some((g) => says(r.results.primary, g)))) primaryNames++;
     const lines = [r.results.primary, r.results.raceLine, r.results.nextUnlock, ...r.results.missions];
     if (near.some((g) => lines.some((l) => says(l, g)))) anywhere++;
   }

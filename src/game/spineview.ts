@@ -7,7 +7,7 @@ import { CALENDAR_GIFTS, CALENDAR_XP, flameNow } from './flame';
 import type { PoolGhostData } from './ghostdata';
 import { LANTERNS, LANTERN_TOWNS, ROW_LENGTH, litIn } from './lanterns';
 import { leagueField, leagueNow } from './league';
-import { missionDef, missionTier, swappable } from './missions';
+import { medalsToNext } from './medals';
 import type { SpineOutcome } from './rank';
 import type { SaveData } from './save';
 import type { Contract } from './spinesave';
@@ -28,13 +28,13 @@ function card(r: Reward, page: number, chapter: string | null = null, name: stri
   // (A mirror's card names its mountain's id too: its Almanac page rides it, the modes lane.)
   // (Round 9, the shop lane: a reward the save already held says what it gave instead, rank.ts grant.)
   // (Round 9, U4: a garage piece says its shelf, so the results draw it with its shelf's glyph, not a sled's.)
-  return r.kind === 'mirror' ? { kind: r.kind, name, page, chapter, mountain: r.mountain } : r.kind === 'garage' ? { kind: r.kind, name, page, chapter, shelf: r.shelf } : { kind: r.kind, name, page, chapter };
+  return r.kind === 'mirror' || r.kind === 'hour' ? { kind: r.kind, name, page, chapter, mountain: r.mountain } : r.kind === 'garage' ? { kind: r.kind, name, page, chapter, shelf: r.shelf } : { kind: r.kind, name, page, chapter };
 }
 
 /** The rank bar at an amount of XP. */
 export function rankBar(xp: number, title: string | null = null): RankBarView {
   const at = pageAt(xp);
-  return { page: at.page, of: PAGES, xp, into: at.into, need: at.need, next: at.page < PAGES ? ALMANAC[at.page].rewards.map((r) => card(r, at.page + 1)) : null, title };
+  return { page: at.page, of: PAGES, xp, into: at.into, need: at.need, toGo: medalsToNext(xp), next: at.page < PAGES ? ALMANAC[at.page].rewards.map((r) => card(r, at.page + 1)) : null, title };
 }
 
 function contractView(c: Contract, done: boolean, xp: number): ContractView {
@@ -56,11 +56,6 @@ export function resultsSpine(o: SpineOutcome, d: SaveData, day: string): Results
     const n = d.album?.got[id];
     return { id, name: s?.name ?? id, mountain: s?.mountain ?? '', group: s?.group ?? '', hint: s?.hint ?? '', frame: n !== undefined && runs[String(n)] !== undefined };
   });
-  // (Never the mission the one button is asking you to finish.)
-  const swapId = swappable(d.missions, day);
-  const def = swapId ? missionDef(swapId) : undefined;
-  const text = def ? missionTier(def, d.missions.active.find((a) => a.id === swapId)?.tier).text : '';
-  const swap = swapId && !(o.primary.kind === 'mission' && o.primary.goal?.names.includes(text)) ? swapId : null;
   return {
     ticks: o.ticks.map((t) => ({ ...t })),
     before: rankBar(o.xpBefore, d.title ?? null),
@@ -71,7 +66,6 @@ export function resultsSpine(o: SpineOutcome, d: SaveData, day: string): Results
     contracts: { met: o.contracts.met, bonus: o.contracts.bonus, form: o.contracts.form, today: todaysContracts(d, day), formNext: d.contracts?.form ? contractView(d.contracts.form, false, FORM_XP) : null },
     league: o.league ? { place: o.league.place, was: o.league.was, division: o.league.div } : null,
     primary: { kind: o.primary.kind, text: o.primary.text, sub: o.primary.sub, aria: o.primary.aria },
-    swap: swap ? { id: swap, text } : null,
   };
 }
 

@@ -62,8 +62,8 @@ describe("the lantern's job, and what fills it", () => {
     // (After reading 1: the boost's done words say what it cost; a stage card carries its number.)
     expect(th('hint.boost.done')).toBe('Costs one save');
     expect(tr('card.stage.k', { n: 2 })).toBe('Stage 2');
-    // (The greenlight review: a mountain a finish opened says so, with no count.)
-    expect(tres('results.card.new')).toBe('Now open');
+    // (The first results say its two jobs once more, in two short sentences: DECISIONS 513.)
+    expect(tres('results.card.lanternWhy')).toBe('Gold lights fill it. It takes a crash for you, or gives a boost.');
   });
 
   it("the lights' tip comes at a gold light taken with the lantern on the HUD, and is done once read", () => {

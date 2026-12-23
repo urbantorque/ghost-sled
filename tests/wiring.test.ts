@@ -47,7 +47,7 @@ const hourOf = (o: { reward: { kind: string; mountain?: string } }): string | nu
 
 describe('the new mountains’ other hours on the Almanac', () => {
   // (22 December 2026, DECISIONS 504: the charms left the Almanac, so two of the three pages hold the hour alone.)
-  it('sit on pages that held only a charm or gifts, the gifts kept, between the five’s hours as each mountain opens between theirs', () => {
+  it('sit on pages that held only a charm or gifts, the gifts kept, between the five’s hours in the order the mountains open', () => {
     expect(ADDED_HOURS).toEqual({ gablefall: 16, oldrun: 23, gullhaven: 29 });
     for (const [m, page] of Object.entries(ADDED_HOURS)) {
       const p = ALMANAC[page - 1];
@@ -55,15 +55,15 @@ describe('the new mountains’ other hours on the Almanac', () => {
       // (Never an emptied page: the charm or the gifts it held are still on it, and nothing else.)
       expect(p.rewards.slice(1).map((r) => r.kind), m).toEqual(page === 23 ? ['gifts'] : []);
     }
-    // The five's as they were.
+    // The five's, each sooner than it was (DECISIONS 512).
     const five = ALMANAC.flatMap((p) => p.rewards.filter((r) => r.kind === 'hour' && !NEW.includes(r.mountain)).map((r) => `${(r as { mountain: string }).mountain}@${p.n}`));
-    expect(five).toEqual(['pinecrest@8', 'frostfang@12', 'ember@18', 'sakura@24', 'lanternfall@32']);
+    expect(five).toEqual(['pinecrest@2', 'frostfang@8', 'ember@12', 'sakura@22', 'lanternfall@27']);
     // Each new mountain opens between two of the five (by ghosts passed), and its hour's page lies between theirs.
     const opens = (id: string): number => MOUNTAINS.find((m) => m.id === id)!.unlockGhosts;
     expect(opens('frostfang') < opens('gablefall') && opens('gablefall') < opens('ember')).toBe(true);
     expect(opens('ember') < opens('oldrun') && opens('oldrun') < opens('sakura')).toBe(true);
     expect(opens('sakura') < opens('gullhaven')).toBe(true);
-    expect(12 < ADDED_HOURS.gablefall && ADDED_HOURS.gablefall < 18 && 18 < ADDED_HOURS.oldrun && ADDED_HOURS.oldrun < 24 && 24 < ADDED_HOURS.gullhaven && ADDED_HOURS.gullhaven < 32).toBe(true);
+    expect(12 < ADDED_HOURS.gablefall && ADDED_HOURS.gablefall < 22 && 22 < ADDED_HOURS.oldrun && ADDED_HOURS.oldrun < 27 && 27 < ADDED_HOURS.gullhaven).toBe(true);
   });
 
   it('a save that turns the page gets the hour on that page’s card, open at once, and is never told it again', () => {
@@ -83,11 +83,11 @@ describe('the new mountains’ other hours on the Almanac', () => {
     expect(hourOpen(d, 'gablefall')).toBe(false);
     expect(hourOpen(d, 'oldrun')).toBe(false);
     const first = settleSpine(d, spineRun());
-    expect(first.opened.filter((x) => x.reward.kind === 'hour')).toEqual([{ page: 16, from: 'A level reward', reward: { kind: 'hour', mountain: 'gablefall' }, name: 'Gablefall at day’s end' }]);
+    expect(first.opened.filter((x) => x.reward.kind === 'hour')).toEqual([{ page: 16, from: 'A medal reward', reward: { kind: 'hour', mountain: 'gablefall' }, name: 'Gablefall at day’s end' }]);
     expect(hourOpen(d, 'gablefall')).toBe(true);
     expect(hourOpen(d, 'oldrun')).toBe(false);
     const second = settleSpine(d, spineRun());
-    expect(second.opened.filter((x) => x.reward.kind === 'hour').map((x) => [x.page, x.from, x.name])).toEqual([[23, 'A level reward', 'The Old Run by lamplight']]);
+    expect(second.opened.filter((x) => x.reward.kind === 'hour').map((x) => [x.page, x.from, x.name])).toEqual([[23, 'A medal reward', 'The Old Run by lamplight']]);
     expect(hourOpen(d, 'oldrun')).toBe(true);
     // Gullhaven's page is not turned yet; nothing more is owed.
     expect(hourOpen(d, 'gullhaven')).toBe(false);
@@ -128,7 +128,8 @@ describe('the new mountains’ mirrors', () => {
 
   it('opens once all three home riders are beaten to the line, told on the run that does it, once', () => {
     for (const id of NEW) {
-      const d = saveAt(5);
+      // (A step with no mirror of its own next.)
+      const d = saveAt(10);
       const [a, b, c] = riders(id);
       d.mastery = { [id]: { gates: [], moments: [], riders: [a, b], clean: false } };
       expect(homeRiders(d, id)).toEqual({ beaten: 2, of: 3 });
@@ -144,9 +145,9 @@ describe('the new mountains’ mirrors', () => {
   });
 
   it('the five’s mirrors open as before: on their pages, or with every one of The Twelve at home beaten in a duel', () => {
-    const d = saveAt(8);
+    const d = saveAt(5);
     expect(mirrorOpen(d, 'pinecrest')).toBe(false);
-    d.rank = { xp: xpToPage(9) + 10, claimed: 9 };
+    d.rank = { xp: xpToPage(6) + 10, claimed: 6 };
     expect(mirrorOpen(d, 'pinecrest')).toBe(true);
     const e = saveAt(1);
     const home = ROSTER.filter((r) => r.home === 1).map((r) => r.key);
@@ -175,7 +176,7 @@ describe('the album’s new pages', () => {
       // (Round 10, W2: the hint in the books' deck, as two plain sentences; a page is a level reward.)
       expect(page.find((s) => s.group === 'mirror')?.hint).toMatch(/Beat its 3\s+riders to the line to open it/);
     }
-    for (const m of MOUNTAINS.slice(0, 5)) expect(all.find((s) => s.id === `x:${m.id}`)?.hint).toMatch(/A level reward opens it/);
+    for (const m of MOUNTAINS.slice(0, 5)) expect(all.find((s) => s.id === `x:${m.id}`)?.hint).toMatch(/Medals open it/);
     expect(new Set(all.map((s) => s.id)).size).toBe(all.length);
   });
 

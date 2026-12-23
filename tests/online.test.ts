@@ -19,7 +19,7 @@ const NOON = new Date(`${DAY}T12:00:00Z`);
 /** A real finish of the day's mountain, in the day's weather, by the bot. */
 const finishOf = (day: string): RunRecord => {
   for (let k = 1; k < 20; k++) {
-    const { record, sim } = runBot(dailySeed(day), dailyChaos(day), { skill: 0.7, seed: k, sled: 0, name: 'Vesper Lane' }, 60 * 60 * 5, undefined, { window: true, core: true });
+    const { record, sim } = runBot(dailySeed(day), dailyChaos(day), { skill: 0.7, seed: k, sled: 0, name: 'Vesper Lane' }, 60 * 60 * 5, undefined, { window: true, core: 2 });
     if (sim.finished) return record;
   }
   throw new Error('no bot finished the day');
@@ -116,7 +116,8 @@ describe('the Daily board', () => {
     expect(boardRefuses(finish, '2026-12-22')).toBe('course');
     expect(boardRefuses({ ...finish, chaos: cupChaos('2026-W52') }, DAY)).toBe('weather');
     expect(boardRefuses({ ...finish, ticks: BOARD_MAX_TICKS + 1 }, DAY)).toBe('long');
-    expect(boardRefuses({ ...finish, core: undefined }, DAY)).toBe('rules');
+    // (A run without the big walls rode another mountain: DECISIONS 507.)
+    expect(boardRefuses({ ...finish, big: undefined }, DAY)).toBe('rules');
     expect(await online.post(DAY, boardRecord({ ...finish, inputs: finish.inputs.slice(0, 3) }), tok)).toBeNull();
     const late = service(memoryStore(), new Date('2026-12-22T09:00:00Z'));
     expect(await late.online.post(DAY, boardRecord(finish), tok)).toBeNull();

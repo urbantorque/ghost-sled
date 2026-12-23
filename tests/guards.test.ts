@@ -125,11 +125,10 @@ describe('pure game modules', () => {
 });
 
 describe('the results foot (round 10, DECISIONS 423)', () => {
-  it('keeps an answered offer of gifts in its slot: the garage waits for the next results, so the foot never grows a row', () => {
+  it('has the garage from the first results on, whatever offer is up, so the foot never grows a button (DECISIONS 513)', () => {
     const render = method(code('src/ui/results.ts'), 'render').body;
-    const garage = /garage:\s*([^\n]*?)\?\s*\(\)\s*=>\s*this\.hooks\.openGarage\(\)/.exec(render);
+    const garage = /garage:\s*([^\n]*?)\?\s*\(\)\s*=>\s*this\.hooks\.openGarage\(/.exec(render);
     expect(garage, 'the garage hook in render()').not.toBeNull();
-    expect(garage![1]).toMatch(/!this\.pressed\.has\('double'\)/);
-    expect(garage![1]).toMatch(/!\(m\.canDouble && !m\.doubled\)/);
+    expect(garage![1].trim()).toBe('m.runs !== undefined');
   });
 });

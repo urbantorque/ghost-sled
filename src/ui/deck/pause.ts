@@ -11,9 +11,6 @@ export const PAUSE = {
   'pause.home': 'Home',
   'pause.quit': 'Quit Run?',
   'pause.quitAria': 'Quit Run? Press again to leave with no results.',
-  'pause.missions.head': 'Missions',
-  'pause.done': 'Done',
-  'pause.of': '{v} of {t}',
   'pause.back': 'Back',
   'pause.close': 'Close',
 } as const satisfies Deck;

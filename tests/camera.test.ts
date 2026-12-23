@@ -756,7 +756,7 @@ describe('directed shots: the lens', () => {
   };
   /** Rides the snow from sim z 100 to the lip at 180, then flies `flight` seconds. `apexAt`: the
    *  second of the flight the director's hero frame starts (none when negative). */
-  function leap(cam: ChaseCamera, flight: number, feel: Feel = IDLE_FEEL, apexAt = -1) {
+  function leap(cam: ChaseCamera, flight: number, feel: Feel = IDLE_FEEL, apexAt = -1, great = false) {
     const v = 30;
     let z = -100;
     while (z > -180) {
@@ -781,24 +781,22 @@ describe('directed shots: the lens', () => {
       slowLeft = Math.max(0, slowLeft - 1 / 60);
       const f = { ...feel, timeRender: scale };
       cam.beats(beats, f);
-      cam.update({ pos, dir: DOWN, speed: v, steer: 0, airborne: true, boost: 0, airTime: t, airLeft: flight - t }, scale / 60);
+      cam.update({ pos, dir: DOWN, speed: v, steer: 0, airborne: true, boost: 0, airTime: t, airLeft: flight - t, great }, scale / 60);
       cam.camera.updateMatrixWorld();
       out.push({ t, left: flight - t, ndc: pos.clone().project(cam.camera), wide: cam.wideNow, hero: cam.heroNow, back: Math.hypot(cam.camera.position.x - pos.x, cam.camera.position.z - pos.z), fov: cam.camera.fov, box: cine.letterbox, dof: cine.dof, slow: cine.slow, focus: cine.focus, rider: pos.clone(), lens: cam.camera.position.clone() });
     }
     return out;
   }
 
-  it('holds wider than the vista over the biggest leap, under a letterbox, and is home by touchdown', () => {
+  it('holds wider than the vista over the biggest leap, and is home by touchdown', () => {
     const plain = leap(chase([]), 2.6);
     const wide = leap(chase([WIDE]), 2.6);
     const mid = Math.round(1.1 * 60);
     expect(wide[mid].wide).toBeGreaterThan(0.85);
     // (The review loop brought the wide in from 3 m to 0.9 m past the vista, so the rider is not a twelfth
-    // of the frame at the apex: it still stands well back of the vista, under its letterbox.)
+    // of the frame at the apex: it still stands well back of the vista.)
     expect(wide[mid].back - plain[mid].back).toBeGreaterThan(1.2);
     expect(wide[mid].lens.y - plain[mid].lens.y).toBeGreaterThan(1);
-    expect(wide[mid].box).toBeGreaterThan(0.6);
-    expect(plain[mid].box).toBe(0);
     // Deep focus: a wide blurs nothing.
     expect(wide[mid].dof).toBe(0);
     for (const q of wide.filter((p) => p.left <= 0.15)) expect(q.wide).toBeLessThan(0.12);
@@ -823,7 +821,6 @@ describe('directed shots: the lens', () => {
     expect(size(hero[peak]) / size(wide[peak])).toBeGreaterThan(1.5);
     // (Round 8's review: the hero frame's blur is half a beat's, camera.ts HERO_DOF, so the valley under the flight reads.)
     expect(hero[peak].dof).toBeGreaterThan(0.45);
-    expect(hero[peak].box).toBeGreaterThan(0.9);
     expect(hero[peak].slow).toBeLessThan(0.4);
     // The focus rides the rider as the lens closes (within a pace of it mid-push).
     expect(Math.abs(hero[peak].focus - hero[peak].lens.distanceTo(hero[peak].rider))).toBeLessThan(0.8);
@@ -848,6 +845,16 @@ describe('directed shots: the lens', () => {
     expect(cine.slow).toBe(1);
   });
 
+  // (DECISIONS 509: the black bars came down on ordinary jumps, streets and slow frames alike, and meant nothing.)
+  it('keeps the black bars for the great jump, and draws them on no other shot', () => {
+    const peak = Math.round(1.5 * 60);
+    for (const f of [leap(chase([]), 2.6), leap(chase([WIDE]), 2.6), leap(chase([WIDE]), 2.6, IDLE_FEEL, 1.05)]) expect(Math.max(...f.map((q) => q.box))).toBe(0);
+    expect(leap(chase([WIDE]), 2.6, IDLE_FEEL, -1, true)[peak].box).toBeGreaterThan(0.9);
+    const still = { ...IDLE_FEEL, reduced: true };
+    expect(leap(chase([WIDE], still), 2.6, still, -1, true)[peak].box).toBeGreaterThan(0.9);
+    expect(Math.max(...ride(chase([TRACK]), 260).map((q) => q.box))).toBe(0);
+  });
+
   it('under reduced motion the lens never moves for the wide or the hero frame, nothing slows, and the beat still shows', () => {
     const feel = { ...IDLE_FEEL, reduced: true };
     const plain = leap(chase([], feel), 2.6, feel);
@@ -859,9 +866,7 @@ describe('directed shots: the lens', () => {
       expect(shot[i].slow).toBe(1);
     }
     const peak = Math.round(1.5 * 60);
-    expect(shot[peak].box).toBeGreaterThan(0.9);
     expect(shot[peak].dof).toBeGreaterThan(0.45);
-    expect(plain[peak].box).toBe(0);
   });
 
   /** Rides the snow from sim z 100 for `metres` at `v`; returns the look's heading and the cine state each frame. */
@@ -887,14 +892,12 @@ describe('directed shots: the lens', () => {
     // The rider is at x = 4 and the street's middle at 0: the lens steps toward -x.
     expect(shot[i].side - plain[i].side).toBeLessThan(-0.8);
     expect(shot[i].fov).toBeLessThan(plain[i].fov - 2);
-    expect(shot[i].box).toBeGreaterThan(0.3);
     expect(shot[i].dof).toBeGreaterThan(0.2);
     expect(shot[i].dof).toBeLessThan(0.4);
     // Never under the floor the chase keeps over the sled.
     for (const q of shot) expect(q.up).toBeGreaterThan(0.79);
     const end = shot[shot.length - 1];
     expect(end.track).toBeLessThan(0.1);
-    expect(end.box).toBeLessThan(0.1);
   });
 
   it('whips onto the reveal once: a drift off the road, a snap back across it, a settle', () => {
@@ -929,7 +932,7 @@ describe('directed shots: the lens', () => {
     expect(peak).toBeLessThan(0.125);
   });
 
-  it('under reduced motion nothing whips or tracks: the same lens as with no shots, and the street keeps its letterbox', () => {
+  it('under reduced motion nothing whips or tracks: the same lens as with no shots', () => {
     const feel = { ...IDLE_FEEL, reduced: true };
     const plain = ride(chase([], feel), 200, feel);
     const shot = ride(chase([WHIP, TRACK], feel), 200, feel);
@@ -939,17 +942,17 @@ describe('directed shots: the lens', () => {
       expect(shot[i].side).toBeCloseTo(plain[i].side, 9);
       expect(shot[i].whip).toBe(0);
     }
-    expect(Math.max(...shot.map((q) => q.box))).toBeGreaterThan(0.3);
     // Speed's blur is halved, as the streaks are, and nothing spikes it.
     expect(Math.max(...shot.map((q) => q.blur))).toBeLessThan(0.3);
   });
 
-  it('writes motion blur from the speed curve: none at a crawl, a third at 28 m/s, all of it only at the cap', () => {
+  it('writes motion blur from the speed curve: none at a crawl, a fifth at 28 m/s, three fifths at the cap', () => {
     expect(blurK(15)).toBe(0);
-    expect(blurK(28)).toBeGreaterThan(0.3);
-    expect(blurK(28)).toBeLessThan(0.4);
-    expect(blurK(TOP_SPEED)).toBeCloseTo(1, 6);
-    expect(blurK(60)).toBeCloseTo(1, 6);
+    // (DECISIONS 509: all of it smeared the new snow under the sled to one value.)
+    expect(blurK(28)).toBeGreaterThan(0.18);
+    expect(blurK(28)).toBeLessThan(0.24);
+    expect(blurK(TOP_SPEED)).toBeCloseTo(0.6, 6);
+    expect(blurK(60)).toBeCloseTo(0.6, 6);
     let last = -1;
     for (let v = 0; v <= TOP_SPEED; v += 0.5) {
       expect(blurK(v)).toBeGreaterThanOrEqual(last);
@@ -1232,7 +1235,7 @@ describe('the set piece look', () => {
     return { yaw: Math.atan2(d.x, -d.z), pitch: Math.asin(d.y) };
   };
   // Fire baskets off to the right and high over the frame's band, 40 m on; a landing below a lip, 30 m on.
-  const gate = { x: 14, y: 16, z: -440, w: 1 };
+  const gate = { x: 14, y: 20, z: -440, w: 1 };
   const landing = { x: -3, y: -9, z: -432, w: 1 };
 
   it('turns and tips toward the object, within its own limits, the rider kept in the frame', () => {

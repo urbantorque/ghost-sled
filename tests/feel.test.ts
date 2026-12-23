@@ -55,11 +55,11 @@ describe('speed curves', () => {
   it('keeps the lens where the hazard read wants it', () => {
     expect(chaseFov(10)).toBeLessThan(63);
     expect(chaseFov(30)).toBeGreaterThan(72);
-    expect(chaseFov(30)).toBeLessThan(74.5);
-    expect(chaseFov(TOP_SPEED)).toBeLessThanOrEqual(79.01);
-    // It rises with speed, never into the snow, and the rider sinks to open the road above it.
-    expect(chaseUp(44)).toBeGreaterThan(chaseUp(30));
-    expect(chaseUp(30)).toBeGreaterThan(1.4);
+    expect(chaseFov(30)).toBeLessThan(76.5);
+    expect(chaseFov(TOP_SPEED)).toBeLessThanOrEqual(84.01);
+    // (DECISIONS 509: it drops with speed, never into the snow, and the rider sinks to open the road above it.)
+    expect(chaseUp(44)).toBeLessThan(chaseUp(30));
+    expect(chaseUp(TOP_SPEED)).toBeGreaterThanOrEqual(1.09);
     expect(chaseRow(44)).toBeLessThan(chaseRow(20));
     expect(chaseBack(44)).toBeLessThan(chaseBack(22));
     // The look reaches the 1.5 s the brief asks for.

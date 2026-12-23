@@ -21,7 +21,7 @@ import { decodeLog } from '../src/sim/input';
 import { applyLogEvent, recordFromString, recordToString, simConfigOf, type RunRecord } from '../src/sim/replay';
 import { Sim } from '../src/sim/sim';
 import type { ResultsModel } from '../src/ui/contract';
-import { resultsMoment, storyButton, storyReward } from '../src/ui/sequence';
+import { momentText, resultsMoment, storyButton, storyReward } from '../src/ui/sequence';
 import { titleRide } from '../src/ui/title';
 
 // A save's very first run ends at the first stage's line (21 December 2026, the owner's word: "Shorten first run"):
@@ -179,17 +179,16 @@ describe('its results', () => {
   it('a win is the line’s and not the mountain’s, and names the nearest rider', () => {
     const m = resultsMoment(model());
     expect(m.kind).toBe('win');
-    expect(m.word).toBe('First to the line');
+    expect(momentText(m).replace(/\u00a0/g, ' ')).toBe('0:52.3, 1.7 s ahead of Mika');
     expect(m.fact?.name).toBe('Mika');
-    expect(resultsMoment(model({ stageOnly: undefined })).word).toBe('First down the mountain');
   });
 
   it('leads to the whole mountain and nowhere else', () => {
     const b = storyButton(model());
     expect(b.label).toBe('The Full Run');
-    expect(b.why).toBe('The whole mountain, down to the town');
+    expect(b.why).toBe('All the way to the town');
     expect(b.aria.toLowerCase().startsWith(b.label.toLowerCase())).toBe(true);
-    expect(storyReward(model())).toMatchObject({ kind: 'next', name: 'Frostfang Glacier', from: 'pinecrest' });
+    expect(storyReward(model({ runs: 1 }))).toEqual({ kind: 'lantern' });
   });
 });
 

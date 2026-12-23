@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, Quaternion, type Scene, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, PlaneGeometry, Quaternion, type Scene, ShaderMaterial, Vector3 } from 'three';
 import { POWER, WAVE } from '../sim/core';
 import type { Course } from '../sim/course';
 import { draftsOn } from '../sim/rivals';
@@ -64,7 +64,37 @@ function wing(side: 1 | -1): BufferGeometry {
   return paint(g, (_x, _y, _z, i) => tint[i]);
 }
 
+/** The grip a big wall has left (sim/pipes.ts): a ring round the rider that runs out, white, then the rider's own red. */
+function gripRing(): Mesh<PlaneGeometry, ShaderMaterial> {
+  const mat = new ShaderMaterial({
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    uniforms: { uGrip: { value: 1 }, uShow: { value: 0 }, uLow: { value: new Color('#FF4B2E') }, uInk: { value: new Color('#101B4D') } },
+    vertexShader: `varying vec2 vP; uniform float uShow;
+      void main() { vP = position.xy * 2.0; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); c.xy += position.xy * 3.3 * (0.8 + 0.2 * uShow); gl_Position = projectionMatrix * c; }`,
+    fragmentShader: `varying vec2 vP; uniform float uGrip; uniform float uShow; uniform vec3 uLow; uniform vec3 uInk;
+      void main() {
+        float r = length(vP); float w = fwidth(r) * 1.2;
+        float a = atan(vP.x, vP.y) / 6.2831853; a = a < 0.0 ? a + 1.0 : a;
+        float track = smoothstep(0.84, 0.84 + w, r) * (1.0 - smoothstep(0.97 - w, 0.97, r));
+        float fill = smoothstep(0.87, 0.87 + w, r) * (1.0 - smoothstep(0.945 - w, 0.945, r)) * step(a, uGrip);
+        vec3 col = mix(uInk, mix(uLow, vec3(1.0), smoothstep(0.26, 0.34, uGrip)), fill);
+        float o = max(track * 0.42, fill) * uShow;
+        if (o < 0.01) discard;
+        gl_FragColor = vec4(col, o);
+      }`,
+  });
+  const m = new Mesh(new PlaneGeometry(1, 1), mat);
+  m.frustumCulled = false;
+  m.renderOrder = 60;
+  m.visible = false;
+  return m;
+}
+
 export class Powers {
+  private readonly ring = gripRing();
+  private ringK = 0;
   private readonly root = new Group();
   private readonly wings = new Group();
   private readonly left: Mesh;
@@ -95,7 +125,7 @@ export class Powers {
     this.ball = new Mesh(lump(1, 3), snow);
     this.wave = new InstancedMesh(lump(1, 1), snow, PUFFS);
     this.wave.frustumCulled = false;
-    this.root.add(this.wings, this.ball, this.wave);
+    this.root.add(this.wings, this.ball, this.wave, this.ring);
     this.wings.visible = this.ball.visible = this.wave.visible = false;
     scene.add(this.root);
   }
@@ -110,6 +140,17 @@ export class Powers {
     const ease = (k: number): number => 1 - Math.exp(-dt * k);
     const up = sim !== null && sim.c && sim.s.tumble === 0;
     this.car.set(s.vx, 0, -s.vz);
+
+    // The grip ring: there while a wall is ridden, and for a moment after it is all gone.
+    const wall = up && sim!.onBig;
+    this.ringK += ((wall ? 1 : 0) - this.ringK) * ease(wall ? 14 : 9);
+    this.ring.visible = this.ringK > 0.02;
+    if (this.ring.visible) {
+      const low = wall && sim!.grip < 0.3 && !calm ? 0.08 : 0;
+      this.ring.position.set(s.x + Math.sin(this.t * 61) * low, s.y + 0.85 + Math.sin(this.t * 47) * low, -s.z);
+      this.ring.material.uniforms.uShow.value = this.ringK;
+      if (wall) this.ring.material.uniforms.uGrip.value = sim!.grip;
+    }
 
     // The wings: folded away on the snow, open in the air, a slow beat while they carry.
     const fly = up && sim!.power(POWER.wings) && !s.grounded;

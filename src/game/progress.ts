@@ -290,9 +290,9 @@ export function friendBeatenText(name: string, friend: Standing): string {
   return trH('say.friendBeaten', { name, figure: figure(friend) });
 }
 
-/** Where a challenge was ridden, for copy: a Daily Mountain reads "the Daily Mountain". */
+/** Where a challenge was ridden, for copy: the day's race reads "today’s mountain". */
 function placeName(mountain: string): string {
-  return /^daily/i.test(mountain) ? tt('title.greet.daily') : mountain;
+  return /^(daily|today)/i.test(mountain) ? tt('title.greet.daily') : mountain;
 }
 
 /**

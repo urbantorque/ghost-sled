@@ -3,11 +3,8 @@ import type { MountainCard, ResultsModel, TitleModel, TitleTwelve, TwelveRung } 
 import { bareFigures } from '../scripts/playtest/r9-screenbars';
 import { type NextGoal, primaryButton } from '../src/game/goals';
 import { rankBar } from '../src/game/spineview';
-import { factText, resultsMoment, storyButton, storyGifts, storyReward } from '../src/ui/sequence';
+import { factText, momentText, prizeTitle, resultsMoment, storyButton, storyGifts, storyReward } from '../src/ui/sequence';
 import { pickerOrder, shortName, titleAim, titleRide } from '../src/ui/title';
-
-/** The quiet line, where it must say something. */
-const aimOf = (...a: Parameters<typeof titleAim>): NonNullable<ReturnType<typeof titleAim>> => titleAim(...a)!;
 
 // Round 9 (the ui lane): the words the new title and results say, held to section 2's copy bars without a browser.
 // Ride's reason is the run's purpose, never a duel the run is not and never the rider's time (DECISIONS 391); the
@@ -31,7 +28,7 @@ function twelve(rides: boolean, here = true): TitleTwelve {
 
 function title(over: Partial<TitleModel> = {}): TitleModel {
   return {
-    mountains: [card('pinecrest', 'Pinecrest', { bestTime: 124 }), card('frostfang', 'Frostfang Glacier'), card('ember', 'Ember Peak'), card('sakura', 'Sakura Ridge', { locked: true, unlockText: 'Finish Old Run to unlock' }), card('lanternfall', 'Lanternfall', { locked: true, unlockText: 'Reach level 22 or beat 6 more of The Twelve to unlock' })],
+    mountains: [card('pinecrest', 'Pinecrest', { bestTime: 124 }), card('frostfang', 'Frostfang Glacier'), card('ember', 'Ember Peak'), card('sakura', 'Sakura Ridge', { locked: true, unlockText: 'Finish Old Run to unlock' }), card('lanternfall', 'Lanternfall', { locked: true, unlockText: 'Win 12 more medals or beat 6 more of The Twelve to unlock' })],
     selected: 'pinecrest',
     daily: { key: '2026-11-23', best: 0, ready: true },
     best: 0,
@@ -70,7 +67,7 @@ describe("Ride's reason", () => {
 
   it('says the Daily and the Cup when they are chosen', () => {
     // (Round 10, W2: "keeps your flame lit" was a metaphor, and named the streak before its time.)
-    expect(titleRide(title({ selected: 'daily' })).why).toBe('Today\u2019s Daily');
+    expect(titleRide(title({ selected: 'daily' })).why).toBe('Today\u2019s Race');
     expect(titleRide(title({ selected: 'cup', cup: { key: 'w', week: 48, ready: true, mood: 'Powder Day', event: null, best: 0, medal: 0 } })).why).toBe('This week\u2019s Cup');
   });
 });
@@ -83,7 +80,7 @@ describe('the picker of eight', () => {
     card('frostfang', 'Frostfang Glacier', { unlockGhosts: 4 }),
     card('ember', 'Ember Peak', { unlockGhosts: 12 }),
     card('sakura', 'Sakura Ridge', { unlockGhosts: 24, locked: true, unlockText: 'Finish Old Run to unlock' }),
-    card('lanternfall', 'Lanternfall', { unlockGhosts: 48, finale: true, biome: 'lantern', locked: true, unlockText: 'Reach level 22 or beat 9 more of The Twelve to unlock' }),
+    card('lanternfall', 'Lanternfall', { unlockGhosts: 48, finale: true, biome: 'lantern', locked: true, unlockText: 'Win 12 more medals or beat 9 more of The Twelve to unlock' }),
     card('gablefall', 'Gablefall', { unlockGhosts: 8 }),
     card('oldrun', 'The Old Run', { unlockGhosts: 18 }),
     card('gullhaven', 'Gullhaven', { unlockGhosts: 32, locked: true, unlockText: 'Finish Sakura to unlock' }),
@@ -99,54 +96,16 @@ describe('the picker of eight', () => {
     expect(eight.map(shortName)).toEqual(['Pinecrest', 'Frostfang', 'Ember', 'Sakura', 'Lanternfall', 'Gablefall', 'Old Run', 'Gullhaven']);
   });
 
-  it('says what opens the nearest locked one in the quiet line', () => {
-    // (Round 10: the reader test asked what to do with the ghosts; the line says it, "Overtake 6 more ghosts to open".
-    // Wave B: "Overtake", the results' verb for the same count.)
-    expect(aimOf(title({ mountains: eight })).text).toBe('Finish Old Run to open Sakura Ridge');
-  });
 });
 
-describe('the quiet line', () => {
-  it('is one goal in words: the next mountain first', () => {
-    expect(aimOf(title()).text).toBe('Finish Old Run to open Sakura Ridge');
-  });
-
-  it('then Lanternfall by The Twelve, then the next Rider Rank named as a prize', () => {
-    const open = title().mountains.map((c) => (c.id === 'sakura' ? { ...c, locked: false, unlockText: '' } : c));
-    // (Round 10, wave B, DECISIONS 425: Lanternfall's two ways in, named together.)
-    expect(aimOf(title({ mountains: open })).text).toBe('Lanternfall: level\u00a022 or 6\u00a0more of The Twelve');
-    const all = open.map((c) => ({ ...c, locked: false, unlockText: '' }));
-    const bar = rankBar(31299);
-    const spine = { bar } as unknown as NonNullable<TitleModel['spine']>;
-    const t = plain(aimOf(title({ mountains: all, spine })).text);
-    // (DECISIONS 504: this page's charm is gifts now.)
-    expect(t).toMatch(/^[\d,]+ XP to (the |\d+ gifts$)/);
-    expect(bare(t)).toBe(0);
-  });
-
-  it('a locked chip pressed says what opens it, as the line says it', () => {
+describe('a locked mountain, pressed', () => {
+  it('says what opens it, in medals or riders, one or many', () => {
     const m = title();
-    expect(aimOf(m, m.mountains[3]).text).toBe('Finish Old Run to open Sakura Ridge');
-    expect(aimOf(m, m.mountains[4]).text).toBe('Lanternfall: level\u00a022 or 6\u00a0more of The Twelve');
-    expect(aimOf(m, card('oldrun', 'The Old Run', { locked: true, unlockText: 'Finish Ember to unlock' })).text).toBe('Finish Ember to open The Old Run');
-  });
-
-  // Round 9, the polish lane: ART.md 10 gives the line a glyph and at most nine words. "1,281 XP to Rider Rank 26: the
-  // Crane's Memory charm" was ten; the line says how far and the prize, every page of the Almanac within nine.
-  it('is nine words at most, on every page of the Almanac and for every locked chip', () => {
-    const count = (t: string): number => plain(t).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
-    const open = title().mountains.map((c) => ({ ...c, locked: false, unlockText: '' }));
-    let xp = 0;
-    let most = 0;
-    for (let p = 0; p < 50; p++) {
-      const bar = rankBar(xp);
-      most = Math.max(most, count(aimOf(title({ mountains: open, spine: { bar } as unknown as NonNullable<TitleModel['spine']> })).text));
-      xp += bar.need + 1;
-    }
-    const locked = [card('oldrun', 'The Old Run', { locked: true, unlockText: 'Finish Ember to unlock' }), card('lanternfall', 'Lanternfall', { locked: true, unlockText: 'Reach level 22 or beat 12 more of The Twelve to unlock' })];
-    for (const c of locked) most = Math.max(most, count(aimOf(title(), c).text));
-    console.log(`  the quiet line's longest: ${most} words`);
-    expect(most).toBeLessThanOrEqual(9);
+    expect(titleAim(m, m.mountains[3])).toBe('Finish Old Run to open Sakura Ridge');
+    expect(plain(titleAim(m, m.mountains[4]))).toBe('Lanternfall: 12 more medals, or 6 more of The Twelve');
+    const lf = (unlockText: string) => plain(titleAim(m, card('lanternfall', 'Lanternfall', { locked: true, unlockText })));
+    expect(lf('Win 1 more medal or beat 1 more of The Twelve to unlock')).toBe('Lanternfall: 1 more medal, or 1 more of The Twelve');
+    expect(titleAim(m, card('oldrun', 'The Old Run', { locked: true, unlockText: 'Finish Ember to unlock' }))).toBe('Finish Ember to open The Old Run');
   });
 });
 
@@ -175,7 +134,7 @@ describe("the results' words", () => {
     doubled: false,
     canChallenge: false,
     unlocked: [],
-    runAgainLabel: { text: 'Run Again', aria: 'Run Again' },
+    runAgainLabel: { text: 'Ride Again', aria: 'Ride Again' },
     ...over,
   });
   const spine = (primary: NonNullable<ResultsModel['spine']>['primary'], opened: NonNullable<ResultsModel['spine']>['opened'] = []): NonNullable<ResultsModel['spine']> => ({
@@ -188,14 +147,13 @@ describe("the results' words", () => {
     contracts: { met: [], bonus: false, form: null, today: [], formNext: null },
     league: null,
     primary,
-    swap: null,
   });
   const cases: ResultsModel[] = [
-    base({ spine: spine({ kind: 'again', text: 'Run Again', sub: '300 XP to Rider Rank 8', aria: 'Run Again' }, [{ kind: 'sled', name: 'A new sled', page: 5, chapter: null }, { kind: 'flourish', name: 'A flourish for Spinning Top', page: 5, chapter: null }]) }),
-    base({ spine: spine({ kind: 'mission', text: 'Run Again', sub: 'Mission: ride 800 m in one run. 12 m short', aria: 'Run again' }) }),
+    base({ spine: spine({ kind: 'again', text: 'Ride Again', sub: 'Silver is 3.4 s away', aria: 'Ride Again' }, [{ kind: 'sled', name: 'A new sled', page: 5, chapter: null }, { kind: 'flourish', name: 'A flourish for Spinning Top', page: 5, chapter: null }]) }),
+    base({ spine: spine({ kind: 'again', text: 'Ride Again', sub: 'Gold in stage 2 is 0.4 s away', aria: 'Ride again' }) }),
     base({ runAgainLabel: { text: 'Next Duel: Old Wren', aria: 'Duel' }, spine: spine({ kind: 'duel', text: 'Next Duel: Old Wren', sub: 'On Pinecrest, head to head', aria: 'Duel' }, [{ kind: 'charm', name: 'Power-up: Ghost Grapple', page: 2, chapter: null }]) }),
-    base({ finish: null, distance: 2140, crashCause: 'Hugged a tree', spine: spine({ kind: 'again', text: 'Run Again', sub: null, aria: 'Run Again' }) }),
-    base({ raceLine: { text: 'Daily: Bronze. Silver at 2:27.6.', tone: 'event' }, spine: spine({ kind: 'again', text: 'Run Again', sub: null, aria: 'Run Again' }) }),
+    base({ finish: null, distance: 2140, crashCause: 'Hugged a tree', spine: spine({ kind: 'again', text: 'Ride Again', sub: null, aria: 'Ride Again' }) }),
+    base({ raceLine: { text: 'Daily: Bronze. Silver at 2:27.6.', tone: 'event' }, spine: spine({ kind: 'again', text: 'Ride Again', sub: null, aria: 'Ride Again' }) }),
   ];
 
   it('say every figure with its word, and never "+1", "Page N" or "done before"', () => {
@@ -203,12 +161,19 @@ describe("the results' words", () => {
       const mo = resultsMoment(m);
       const r = storyReward(m);
       const b = storyButton(m);
-      const said = [mo.word, mo.fact ? factText(mo.fact) : '', r?.kind === 'prize' ? `${r.kicker} ${r.name} ${r.line ?? ''}` : '', b.label, b.why ?? ''];
+      const said = [momentText(mo), r?.kind === 'prize' ? `${r.name} ${r.line ?? ''}` : '', b.label, b.why ?? ''];
       for (const t of said) {
         expect(bare(t), t).toBe(0);
         expect(t).not.toMatch(/\+1\b|\bPage \d|done before/);
       }
     }
+  });
+
+  it('say that a sky or a mirror has come, not only its name', () => {
+    const r = { page: 3, chapter: null };
+    expect(prizeTitle({ ...r, kind: 'hour', name: 'x', mountain: 'gablefall' }, 'Gablefall at day’s end')).toEqual(['New Sky for Gablefall', false]);
+    expect(prizeTitle({ ...r, kind: 'mirror', name: 'x', mountain: 'pinecrest' }, 'Mirror Pinecrest')).toEqual(['Mirror Pinecrest is Open', false]);
+    expect(prizeTitle({ ...r, kind: 'garage', name: 'x' }, 'The Cowbell ornament')).toEqual(['The Cowbell ornament', true]);
   });
 
   it('name every prize of a page in words', () => {
@@ -218,18 +183,14 @@ describe("the results' words", () => {
 
   it('say the gifts as one figure: a prize of gifts joins the run’s own and is not turned over', () => {
     // (A chapter's "70 gifts" on a card over the bar's "+54 gifts" read as two hauls that disagree.)
-    const chapter = base({ giftsEarned: 54, spine: spine({ kind: 'again', text: 'Run Again', sub: null, aria: 'Run Again' }, [{ kind: 'gifts', name: '70 gifts', page: 3, chapter: '2026-11' }]) });
+    const chapter = base({ giftsEarned: 54, spine: spine({ kind: 'again', text: 'Ride Again', sub: null, aria: 'Ride Again' }, [{ kind: 'gifts', name: '70 gifts', page: 3, chapter: '2026-11' }]) });
     expect(storyReward(chapter)).toBeNull();
     expect(storyGifts(chapter)).toBe(124);
-    const both = base({ giftsEarned: 40, spine: spine({ kind: 'again', text: 'Run Again', sub: null, aria: 'Run Again' }, [{ kind: 'gifts', name: '1,200 gifts', page: 30, chapter: null }, { kind: 'sled', name: 'A new sled', page: 30, chapter: null }]) });
+    const both = base({ giftsEarned: 40, spine: spine({ kind: 'again', text: 'Ride Again', sub: null, aria: 'Ride Again' }, [{ kind: 'gifts', name: '1,200 gifts', page: 30, chapter: null }, { kind: 'sled', name: 'A new sled', page: 30, chapter: null }]) });
     expect(storyReward(both)).toMatchObject({ name: 'A new sled' });
     expect(storyGifts(both)).toBe(1240);
   });
 
-  it('say a Trial without a medal was the Trial', () => {
-    const trial = base({ trial: { medal: 0, line: '', figure: '0', unit: 'perfects', word: null, fact: '13 short of bronze' } });
-    expect(resultsMoment(trial)).toMatchObject({ figure: '0', of: 'perfects', word: 'This week’s Trial' });
-  });
 });
 
 describe('the results of a Long Night', () => {
@@ -237,27 +198,22 @@ describe('the results of a Long Night', () => {
     ({ score: 1, distance: 4540, finishZ: 4500, finish: { seconds: 150, medal: 0, splits: [], bestTime: null, newBest: true }, best: 0, newBest: false, giftsEarned: 40, wallet: 400, ghosts: [{ name: 'Mika', kind: 'pool', score: 1, time: 155, distance: 4400, passed: true }], ghostsPassed: 1, missions: [], crashCause: '', bestCombo: 0, perfects: 0, maxAir: 0, mountain: 'Pinecrest', mood: '', canRevive: false, canDouble: false, doubled: false, canChallenge: false, unlocked: [], runAgainLabel: { text: 'Ride the Long Night', aria: 'Ride the Long Night again from its first leg' }, raceLine: { text: line, tone: 'event' } }) as ResultsModel;
 
   it('leads with the depth, not the last leg race, and the button says what it does', () => {
-    const deepest = night('The Long Night: 2 legs: your deepest night');
-    expect(resultsMoment(deepest)).toMatchObject({ figure: '2', of: 'legs', word: 'Your deepest night', time: null });
-    expect(factText(resultsMoment(deepest).fact!)).toBe('1st\u00a0of\u00a02\u00a0on the last leg');
-    expect(storyButton(deepest)).toMatchObject({ label: 'Ride the Long Night', why: 'From its first leg' });
-    const short = night('The Long Night: 1 leg. Your deepest: 2 legs and 340 m');
-    expect(resultsMoment(short)).toMatchObject({ figure: '1', of: 'leg', word: 'Through the Long Night' });
-    expect(factText(resultsMoment(short).fact!)).toBe('Your deepest: 2 legs and 340 m');
+    const deepest = resultsMoment(night('The Long Night: 2 legs: your deepest night'));
+    expect(plain(deepest.figure)).toBe('2 legs');
+    expect(plain(momentText(deepest))).toMatch(/^Your deepest night/);
+    expect(storyButton(night('The Long Night: 2 legs: your deepest night')).label).toBe('Ride the Long Night');
+    const short = resultsMoment(night('The Long Night: 1 leg. Your deepest: 2 legs and 340 m'));
+    expect(plain(short.figure)).toBe('1 leg');
+    expect(plain(factText(short.fact!))).toContain('2 legs and 340 m');
   });
 });
 
-describe("the results' button and where its reason is served", () => {
-  const contract = (text: string, here: boolean, toDaily = false): NextGoal => ({ kind: 'contract', text, short: '', reachable: true, gap: 0.2, names: [text], here, toDaily });
+describe("the results' button and its reason", () => {
+  const goal = (kind: NextGoal['kind'], text: string, gap: number, reachable = true): NextGoal => ({ kind, text, short: '', reachable, gap, names: [text] });
 
-  it("never gives Run Again a reason only another place serves: a contract on the Daily is the Daily's button", () => {
-    // (A Cup's results said "Run Again / Contract: pass 5 ghosts on the Daily.", and Run Again rides the Cup.)
-    // (Round 10: the button's words come from the results' deck, with its curly apostrophe.)
-    expect(primaryButton([contract('Pass 5 ghosts on the Daily.', false, true)])).toMatchObject({ kind: 'daily', text: 'Today’s Daily', sub: 'Today’s goal: pass 5 ghosts.' });
-    expect(primaryButton([contract('Pass 3 ghosts on Frostfang.', false)])).toMatchObject({ kind: 'again', text: 'Run Again', sub: null });
-  });
-
-  it('names a goal served here before one served elsewhere', () => {
-    expect(primaryButton([contract('Pass 5 ghosts on the Daily.', false, true), contract('Land a trick.', true)])).toMatchObject({ kind: 'again', sub: 'Today’s goal: land a trick.' });
+  it('is the ride again for the medal nearest to hand, and today\u2019s race only once nothing here is near', () => {
+    expect(primaryButton([goal('daily', 'Today\u2019s Race', 0.1), goal('medal', 'Silver is 3.4 s away', 0.2)])).toMatchObject({ kind: 'again', text: 'Ride Again', sub: 'Silver is 3.4 s away' });
+    expect(primaryButton([goal('daily', 'Today\u2019s Race', 0.1)])).toMatchObject({ kind: 'daily', text: 'Today\u2019s Race' });
+    expect(primaryButton([goal('rung', 'Beat Mika for 2nd', 0.3, false)])).toMatchObject({ kind: 'again', text: 'Ride Again', sub: null });
   });
 });

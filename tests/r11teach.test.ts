@@ -5,7 +5,6 @@ import { defaultSave } from '../src/game/save';
 import { cardKey, firstMet, hudTeachOf, SEASONED_RUNS, taughtRows, Teacher, WARD_COMBO_GAP_S, type TeachSim } from '../src/game/teach';
 import { ARCH_TOP_M, DROP_PX, MEDAL, dropClear, fitRow, partTags, pointers, rowFloor, tagHits } from '../src/render/archtags';
 import { ARCH_TOP, MEDAL_CAP, MEDAL_FLOOR_PX, MEDAL_HALF } from '../src/render/charmgates';
-import { pointsLine } from '../src/ui/sequence';
 import { lessonWords } from '../src/ui/hint';
 import { words as howWords } from '../src/ui/howto';
 import { tm } from '../src/ui/deck/mech';
@@ -253,7 +252,7 @@ describe('"How to ride"', () => {
     expect(taughtRows({}, {}, SEASONED_RUNS + 1)).not.toContain('wall');
     expect(taughtRows({ steer: 1, crouch: 1, pop: 1 }, {}, 0)).toEqual(['steer', 'crouch', 'jump']);
     expect(taughtRows({ steer: 1, crouch: 1, pop: 1, [cardKey('lantern')]: 1, [cardKey('ward')]: 1 }, { dash: 1 }, 1)).toEqual(['steer', 'crouch', 'jump', 'lantern', 'boost', 'saved']);
-    expect(taughtRows({}, {}, SEASONED_RUNS + 1)).toEqual(expect.arrayContaining(['steer', 'boost', 'saved', 'combo', 'charm', 'wake', 'drift']));
+    expect(taughtRows({}, {}, SEASONED_RUNS + 1)).toEqual(expect.arrayContaining(['steer', 'boost', 'saved', 'charm', 'wake', 'drift']));
   });
 });
 
@@ -299,15 +298,6 @@ describe("the charm arches' tags", () => {
   it('stand over the medallions as the gates draw them', () => {
     expect([...ARCH_TOP_M]).toEqual([...ARCH_TOP]);
     expect(MEDAL).toEqual({ half: MEDAL_HALF, floorPx: MEDAL_FLOOR_PX, cap: MEDAL_CAP });
-  });
-});
-
-describe("the results' points line", () => {
-  const m = { comboPaid: true, score: 15942, best: 15942, newBest: true };
-  it('says where a paid combo\'s points went, once: your best here, or how far from it', () => {
-    expect(pointsLine(m)).toBe('Points 15,942 · your best score here');
-    expect(pointsLine({ ...m, newBest: false, best: 17942 })).toBe('Points 15,942 · your best score 17,942');
-    expect(pointsLine({ ...m, comboPaid: false })).toBeNull();
   });
 });
 

@@ -9,7 +9,7 @@ import { COMBO_CARD, FINISH_CARD, type FinishClose, type Notices } from './notic
 import { momentLine, missSaid, type MomentPaid } from './momentcopy';
 import { tr } from './deck/hud';
 import { tp } from './deck/pieces';
-import { overWords, styleWords } from './deck/names';
+import { medalWord, overWords, styleWords } from './deck/names';
 import { lineOutWords, tm } from './deck/mech';
 import { LANDING_RUN, pieceAsked, scoreSaid } from '../game/reached';
 import { finishWaitMs } from '../game/beats';
@@ -652,7 +652,8 @@ export class BeatRouter {
     // (News with no words asks nothing: its tag would ride the next line, the critics' recheck n33.)
     const text = newsText(b);
     if (text === '') return;
-    const mine = b.ghost.name !== '' && b.ghost.name === this.hud.pillName;
+    // (A rider brought in beside you at a stage line is who you race next: said as a race word whoever the pill has.)
+    const mine = b.news === 'joined' || (b.ghost.name !== '' && b.ghost.name === this.hud.pillName);
     this.fx.as?.(mine ? { rank: RANK.raceWord, sys: 'race', wait: RACE_WAIT_MS, dest: DEST.pill } : { rank: RANK.news, sys: 'race', wait: 1000, dest: DEST.none });
     this.hud.news(b.ghost.name, b.ghost.kind, text);
   }
@@ -802,10 +803,8 @@ export function goalCard(g: RunGoal): { title: string; sub: string | null; chase
     case 'unlock': {
       return g.text ? { title: tr('card.goal.finish'), sub: tr('card.goal.opens', { mountain: g.text }) } : null;
     }
-    // ("Mission" over its words: a mission's words are six or seven, over a card line's four; the critic's n3. Under it, its
-    // short form, four words or fewer: the critics' recheck s5.)
-    case 'mission':
-      return g.text ? { title: tr('card.goal.mission'), sub: g.card ?? g.text } : null;
+    case 'medal':
+      return g.time ? { title: tr('card.goal.medal', { medal: medalWord(g.medal ?? 2).toLowerCase() }), sub: clock(g.time) } : null;
     default:
       return null;
   }

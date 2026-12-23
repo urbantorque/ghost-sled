@@ -5,7 +5,6 @@ import { runAgainLabel } from '../src/game/progress';
 import { boardOf, medalsHeld, spotOn } from '../src/game/ladder';
 import { SAVE_KEY, type Climb, type SaveData, SaveStore, oldBest, recordOk, retireGrudge, rideableGrudge } from '../src/game/save';
 import { oldScore, settleBest, settleGrudge, settleRun, settleWinTop, topScore, winTop } from '../src/game/settle';
-import { pointsWords } from '../src/ui/results';
 import { FINISH_Z } from '../src/game/standing';
 import { ChaosEvent, Mood } from '../src/sim/chaos';
 import { MOUNTAINS } from '../src/sim/mountains';
@@ -220,7 +219,6 @@ describe('a new best on the new course', () => {
     expect(winTop(d.best.pinecrest)).toBe(5000);
     expect(topScore(d.best.pinecrest)).toBe(9000);
     expect(oldScore(d.best.pinecrest)).toBe(true);
-    expect(pointsWords({ score: 5000, newBest: under.newTop, verdict: null, ridden: null, bestScoreOld: topScore(d.best.pinecrest) })).toBe('5,000 · your best from before the update: 9,000');
     // (One over it, 9,500: a best score, the bar now a window run's, and no mark.)
     const at2 = { ...d.best.pinecrest };
     const over = settleBest(d, 'pinecrest', at2, { score: 9500, distance: 3100, time: null, splits: [], record: rec(3) });
@@ -254,7 +252,7 @@ describe('a grudge whose replay is stale', () => {
   it('claims no rematch: the button never names a ghost that will not ride', () => {
     const d = load();
     expect(rideableGrudge(d, 'pinecrest')).toBeNull();
-    expect(runAgainLabel(null, rideableGrudge(d, 'pinecrest'))).toEqual({ text: 'Run Again', aria: 'Run Again' });
+    expect(runAgainLabel(null, rideableGrudge(d, 'pinecrest'))).toEqual({ text: 'Ride Again', aria: 'Ride Again' });
     d.grudge.ember = { name: 'Bo', score: 1, record: recordToString(run('Bo', 1, 900)) };
     expect(runAgainLabel(null, rideableGrudge(d, 'ember')).text).toBe('Rematch Bo');
   });

@@ -24,7 +24,9 @@ const COURSES: Record<string, string> = {
   'daily 2027-01-02': 'ef6ec2e6f5eff1d6',
   'daily 2027-05-30': '2befb82048bb5d4a',
 };
-const CHAOS = '971b49a82c74646b';
+// (DECISIONS 509: '971b49a82c74646b' until Haunted Hollow was dealt no more. With that one line of chaos.ts taken out the
+// old digest comes back, so it is the only roll that moved: a Haunted run is a plain one, every other is what it was.)
+const CHAOS = '4984236c91209a2b';
 const SCRIPTED: Record<string, string> = {
   pinecrest: '9a7c7d176e3a3997',
   frostfang: '1adc580ed293bd94',

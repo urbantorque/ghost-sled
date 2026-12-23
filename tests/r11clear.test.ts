@@ -17,36 +17,31 @@ const ctx = { key: 'pinecrest', mi: 0, day: DAY, board, lostTo: null, duelWon: f
 const run = (ss: number[]) => ({ k: 'pinecrest', t: 130, ss, s: {}, won: 0, tricks: 0, xp: 100 });
 
 describe('the results never contradict the run', () => {
-  it('asks a stage gold only once the ladder shows it, and never of a stage ridden under gold', () => {
+  it('asks for the medal nearest to hand, once the first finish is made', () => {
     const d = defaultSave('Ada');
-    d.ghostsPassed = 99;
-    d.recent = [run([39, 40.4, 45])];
-    for (const runs of [2, 6, NAMED_FROM.ladder - 1]) {
-      d.runs = runs;
-      expect(nextGoals(d, ctx).filter((g) => g.kind === 'gold'), `run ${runs}`).toEqual([]);
-    }
-    d.runs = NAMED_FROM.ladder;
-    // Stage 1 was ridden under gold (a first ride takes no stage medal): no "a little faster" for it.
-    expect(nextGoals(d, ctx).filter((g) => g.kind === 'gold').map((g) => g.names[0])).toEqual(['Stage 2', 'Stage 3']);
+    d.runs = 2;
+    const medal = (stages: number[], ss: number[]) => {
+      d.climb = { pinecrest: { v: 10, stages, medal: 1 } } as unknown as typeof d.climb;
+      d.recent = [run(ss)];
+      return nextGoals(d, { ...ctx, run: { time: 130, laps: ss } }).filter((g) => g.kind === 'medal');
+    };
+    expect(medal([1, 1, 1], [52, 58, 58])).toHaveLength(1);
+    // A stage already gold is never asked for.
+    for (const g of medal([3, 3, 1], [39, 39, 45])) expect(g.text).not.toMatch(/stage [12]/i);
+    expect(medal([3, 3, 3], [39, 39, 39])).toEqual([]);
   });
 
-  it('names no contract before contracts are reached', () => {
+  it('asks for no daily goal, and turns over no system no screen shows, on any run (DECISIONS 512)', () => {
     const d = defaultSave('Ada');
-    d.ghostsPassed = 99;
     d.contracts = { day: DAY, list: [{ id: 'c1', on: 'any', metric: 'finish', target: 1 }], done: 0, form: { id: 'f1', on: 'any', metric: 'passes', target: 2 } };
-    d.runs = NAMED_FROM.contracts - 1;
-    expect(nextGoals(d, { ...ctx, board: null }).filter((g) => g.kind === 'contract' || g.kind === 'form')).toEqual([]);
-    d.runs = NAMED_FROM.contracts;
-    expect(nextGoals(d, { ...ctx, board: null }).filter((g) => g.kind === 'contract' || g.kind === 'form').length).toBe(2);
-  });
-
-  it('turns over no prize whose system is not named yet: the bar shows the level alone', () => {
-    const spine = (name: string, page = 2) => ({ ticks: [{ source: 'ride' as const, label: 'Finished', xp: 110 }], before: rankBar(0), after: rankBar(700), opened: [{ kind: 'feature' as const, name, page, chapter: null }], stickers: [], flame: { lit: true, streak: 1, calendarDay: 1, embered: false, emberEarned: false }, contracts: { met: [], bonus: false, form: null, today: [], formNext: null }, league: null, primary: { kind: 'again' as const, text: 'Run Again', sub: null, aria: 'Run again' }, swap: null });
-    const m = (runs: number, name: string): ResultsModel => ({ runs, score: 1, distance: 4540, finishZ: 4500, finish: { seconds: 151.4, medal: 0, splits: [], bestTime: 150, newBest: true }, best: 0, newBest: true, giftsEarned: 54, wallet: 54, ghosts: [], ghostsPassed: 0, missions: [], crashCause: '', bestCombo: 0, perfects: 0, maxAir: 0, mountain: 'Pinecrest', mood: '', canRevive: false, canDouble: false, doubled: false, canChallenge: false, unlocked: [], spine: spine(name) }) as ResultsModel;
-    expect(storyReward(m(NAMED_FROM.contracts - 1, 'Daily contracts'))).toBeNull();
-    expect(storyReward(m(NAMED_FROM.contracts, 'Daily contracts'))).toMatchObject({ kind: 'prize' });
-    expect(storyReward(m(3, 'The Spirit Album'))).toBeNull();
-    expect(storyReward(m(NAMED_FROM.album, 'The Spirit Album'))).toMatchObject({ kind: 'prize' });
+    for (const runs of [2, 12, 60]) {
+      d.runs = runs;
+      for (const g of nextGoals(d, { ...ctx, board: null })) expect(['unlock', 'rematch', 'duel', 'daily', 'medal', 'rung']).toContain(g.kind);
+    }
+    for (const k of ['contracts', 'streak', 'album', 'stars', 'cup', 'trial', 'longNight', 'league'] as const) expect(NAMED_FROM[k], k).toBe(Infinity);
+    const spine = (name: string) => ({ ticks: [], before: rankBar(0), after: rankBar(700), opened: [{ kind: 'feature' as const, name, page: 2, chapter: null }], stickers: [], flame: { lit: true, streak: 1, calendarDay: 1, embered: false, emberEarned: false }, contracts: { met: [], bonus: false, form: null, today: [], formNext: null }, league: null, primary: { kind: 'again' as const, text: 'Ride Again', sub: null, aria: 'Ride again' } });
+    const m = (runs: number, name: string): ResultsModel => ({ runs, score: 1, distance: 4540, finishZ: 4500, finish: { seconds: 151.4, medal: 0, splits: [], bestTime: 150, newBest: true }, best: 0, newBest: true, giftsEarned: 54, wallet: 54, ghosts: [], ghostsPassed: 0, missions: [], crashCause: '', bestCombo: 0, perfects: 0, maxAir: 0, mountain: 'Pinecrest', mood: '', canRevive: false, canDouble: false, doubled: false, canChallenge: false, unlocked: [], spine: spine(name) });
+    for (const runs of [3, 12, 60]) for (const name of ['Daily contracts', 'The Spirit Album']) expect(storyReward(m(runs, name)), `${name}, run ${runs}`).toBeNull();
   });
 });
 

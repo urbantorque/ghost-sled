@@ -31,9 +31,9 @@ export function edgeK(v: number): number {
 }
 
 /** The chase lens's vertical FOV for a speed (degrees), before kicks: 62 at a calm 15 m/s or under,
- *  about 73 at 30 and 79 at the cap. */
+ *  about 76 at 30 and 84 at the cap. */
 export function chaseFov(v: number): number {
-  return 62 + 3 * speedK(v) + 14 * fastK(v);
+  return 62 + 3 * speedK(v) + 19 * fastK(v);
 }
 
 /** The radial speed streaks (post.ts): 0 to 24 m/s, about a fifth at 30, all of it only at the cap. Round 8 keeps
@@ -91,9 +91,10 @@ export function dashFov(t: number, on: boolean): number {
 }
 
 /** Speed-scaled motion blur (cine.motionBlur): none to 18 m/s, a third by 28 (already fast), then an even
- *  climb that is only all of it at the cap. */
+ *  climb. */
 export function blurK(v: number): number {
-  return 0.34 * smooth01((v - 18) / 10) + 0.66 * Math.pow(clamp01((v - 28) / 18), 1.1);
+  // (22 December 2026: three fifths of it. All of it smeared the snow under the sled to one value.)
+  return 0.6 * (0.34 * smooth01((v - 18) / 10) + 0.66 * Math.pow(clamp01((v - 28) / 18), 1.1));
 }
 
 /** The lens's rumble over the snow: 0 to 22 m/s, under half at 30, all of it only at the cap. */
@@ -135,18 +136,20 @@ export function roosterK(v: number): number {
  *  got fast. */
 export function chaseBack(v: number): number {
   const s = Math.min(v, TOP_SPEED);
-  return 2.2 - 0.06 * Math.min(s, 28) - 0.1 * Math.max(0, s - 28);
+  // (22 December 2026, DECISIONS 509: it closes less at speed, so the rider covers less of the road it is about to ride.)
+  return 2.2 - 0.045 * Math.min(s, 28) - 0.05 * Math.max(0, s - 28);
 }
 
-/** The chase lens's height over the sled: it rises with speed instead of dropping toward the snow, so
- *  the road ahead spreads down the frame and comes clear of the rider. */
+/** The chase lens's height over the sled. (22 December 2026, DECISIONS 509: it climbed 70 cm with speed, which kept the road
+ *  clear and took the speed out of it. It drops now, from 1.45 m at a crawl to 1.1 at the cap, and the wider lens and the
+ *  longer distance keep the road clear instead.) */
 export function chaseUp(v: number): number {
-  return 1.05 + 0.2 * speedK(v) + 0.5 * fastK(v);
+  return 1.45 - 0.05 * speedK(v) - 0.3 * fastK(v);
 }
 
 /** The rider's middle on the screen (NDC y): sinks a little with speed, opening the road above it. */
 export function chaseRow(v: number): number {
-  return -0.235 - 0.1 * fastK(v);
+  return -0.235 - 0.17 * fastK(v);
 }
 
 /** Metres down the road the chase's look reaches for: 1.5 s of travel, so the corner coming is framed

@@ -1883,3 +1883,28 @@ Where this section and an earlier one disagree, this one holds.
 - **Rooms open on a picture.** The Daily, the Cup, the Trial and Progress each lead with a poster: the mountain as the
   game draws it, sinking into ink where the words stand, a heading over its whole width, then one line and one button.
   The Garage shows every sled and piece, on a dusk ground so a pale one stands off it.
+
+## 18. The mountain does the talking (23 December 2026, DECISIONS 507 to 514)
+
+Where this section and an earlier one disagree, this one holds.
+
+- **A big wall becomes the ground.** On one the horizon banks up to 35 degrees with the sled and the lens opens 7 degrees
+  (`camera.ts` BIG_ROLL, BIG_FOV); reduced motion keeps the horizon level. A ring round the sled is the grip, draining.
+  Frostfang's is ice; nothing solid and no post stands on any.
+- **Faster is lower and wider.** The chase lens drops from 1.45 m at a crawl to 1.1 at full speed, opens from 62 to 84
+  degrees, and stays further back, so the rider covers less of the road. (Section 8 had it rise.)
+- **Black bars mean one thing:** the great jump. No other leap, shot or opening has them.
+- **Near snow has one bold form:** low scalloped steps the wind cut, some nine metres apart, a crisp lit crest over a
+  blue face. Old tracks throw up a lip of snow on the side the light is on.
+- **Posts on a third of the course,** in whole stretches, so they strobe past and then the snow is bare.
+- **No mood is all one colour.** Haunted Hollow is dealt no more: its green hid the ghosts. Old records keep it.
+- **A power is a gold disc over the ghost that carries it,** with its sign: marigold, the colour of a gift. The same disc
+  is its lesson's picture and its place in the lantern. (Section 17's arches stand only in old records.)
+- **One message at a time.** A run speaks of the race and of you, one thing at a time and at least three seconds apart. No
+  points, combo, praise, jump names or stage cards: the picture and the sound play those (`voice.ts` brief).
+- **The mountain is the menu.** The title is the scene, the mountain's name, one line, Ride, and three round buttons.
+  The mountains lie side by side: swipe, arrow keys, or the arrows at the edges.
+- **The results are the finish itself:** the place, one sentence, one button and why. A card comes only for something won.
+- **The garage is the sled:** it fills the screen over a tray of pictures. One button, whatever is picked.
+- **Medals are the one thing counted:** four discs a mountain, three stages and a larger one for the run. Bronze, silver
+  and gold are metals and are used for nothing else.

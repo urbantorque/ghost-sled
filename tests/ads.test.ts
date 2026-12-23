@@ -7,7 +7,7 @@ import { PAGES, xpToPage } from '../src/game/almanac';
 
 // Round 10 (the cg lane, DECISIONS 413): the ads' pure rules (src/platform/ads.ts) and what the platform is told about
 // progress (src/platform/progress.ts). No ad on a first finish; Double Gifts from the first garage purchase, one ad a
-// reward; Revive once a session and never where Run Again may play a midgame; no offer until the session has shown ads
+// reward; Revive once a session and never where Ride Again may play a midgame; no offer until the session has shown ads
 // work, so a Basic Launch never shows one; an ad blocker's line where an offer would have been.
 
 const MIN = 60000;
@@ -157,7 +157,7 @@ describe('the ads through a session', () => {
     expect(f.asked).toEqual(['midgame', 'rewarded', 'midgame']);
   });
 
-  it('Revive once a session, and the screen that offered it plays no midgame on its Run Again', async () => {
+  it('Revive once a session, and the screen that offered it plays no midgame on its Ride Again', async () => {
     const clock = { t: 0 };
     const f = fakePlatform({ midgame: 'shown' });
     const ads = desk(f.platform, clock);
@@ -168,7 +168,7 @@ describe('the ads through a session', () => {
     clock.t += 30000;
     const wreck = facts({ runs: 9, wreck: true, distance: 800 });
     expect(ads.offers(wreck).offer).toBe('revive');
-    // The player sits on the results past the 3 minutes and presses Run Again: no midgame from this screen.
+    // The player sits on the results past the 3 minutes and presses Ride Again: no midgame from this screen.
     clock.t += 4 * MIN;
     ads.runEnded();
     expect(ads.between()).toBeNull();
@@ -179,7 +179,7 @@ describe('the ads through a session', () => {
     expect(f.asked).toEqual(['midgame', 'midgame']);
   });
 
-  it('a revive watched: its second card offers nothing and its Run Again plays no midgame', async () => {
+  it('a revive watched: its second card offers nothing and its Ride Again plays no midgame', async () => {
     const clock = { t: 0 };
     const f = fakePlatform({ midgame: 'shown' });
     const ads = desk(f.platform, clock);
@@ -204,7 +204,7 @@ describe('the ads through a session', () => {
     await ads.between();
     expect(ads.offers(facts()).offer).toBe('double');
     expect(await ads.rewarded()).toBe(false);
-    // An unfilled ad shows nothing, so the pacing did not move: the next Run Again may ask again.
+    // An unfilled ad shows nothing, so the pacing did not move: the next Ride Again may ask again.
     ads.runEnded();
     expect(ads.midgameDue()).toBe(true);
   });

@@ -59,7 +59,7 @@ export type IconName =
   | 'trail'
   | 'ornament'
   | 'brush'
-  | 'arch'
+  | 'carried'
   | 'wall';
 
 const STROKE = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
@@ -186,9 +186,8 @@ const GLYPHS: Record<IconName, string> = {
   brush: `<g ${STROKE}><path d="M14.2 4.6l5.2 5.2-6.6 6.6-5.2-5.2z"/><path d="M7.6 11.2c-2.2.6-3.4 2.4-3.4 4.6 0 1.6-.6 2.6-1.4 3.2 2.8.4 6.6-.4 7.8-3.2"/></g>`,
   // A bank climbed and left: the wall ride (22 December 2026).
   wall: `<g ${STROKE}><path d="M3 20c8 0 13-4 14-14"/><path d="M13 9l4-4 4 4"/></g>`,
-  // Round 11 (teach1): a charm gate's arch, as the world draws one: a round arch on its two posts over the snow (the
-  // "Ride through one" tip and the "How to ride" sheet).
-  arch: `<g ${STROKE}><path d="M5.5 21V11a6.5 6.5 0 0 1 13 0v10"/><path d="M9 21v-9.6a3 3 0 0 1 6 0V21"/></g>`,
+  // The gold medal over a ghost that carries a power-up (render/carried.ts), with a sign on it.
+  carried: `<circle ${FILL} cx="12" cy="12" r="9.8"/><g transform="translate(4.4 4.2) scale(0.66)" fill="none" stroke="#121933" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20c8 0 13-4 14-14"/><path d="M12 9.5l5-5 5 5"/></g>`,
 };
 
 /** Raw SVG markup for a glyph (24 x 24 viewBox). */

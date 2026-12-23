@@ -65,7 +65,7 @@ export interface GhostRef {
 }
 export type BankTier = 0 | 1 | 2 | 3;
 export type PassWord = 'jostle' | 'beat' | 'duelWon' | 'heldOff' | 'slung' | 'tookBack' | 'double' | 'triple' | 'streak' | 'yourBest' | 'passed';
-export type RaceNews = 'wipeout' | 'wipeoutBehind' | 'pulledAway' | 'unlockTease';
+export type RaceNews = 'joined' | 'wipeout' | 'wipeoutBehind' | 'pulledAway' | 'unlockTease';
 export type FinaleOutcome = 'caught' | 'hopped' | 'dodged' | 'rode' | 'passed' | 'outran';
 
 interface B {
@@ -164,6 +164,9 @@ export type Beat =
   | (B & { type: 'charmGate'; phase: 'near' | 'take'; gate: number; offers: readonly number[]; id: number; lane: number })
   /** Round 8: a named pair of charms (charms.ts SYNERGIES), called once as its second half is taken. */
   | (B & { type: 'synergy'; id: number; name: string })
+  /** The big walls' rules: riding in a carrier's trail, a fifth further along (n, 1 to 5); and a power-up fired or run out. */
+  | (B & { type: 'tuck'; n: number })
+  | (B & { type: 'power'; phase: 'fired' | 'over'; id: number })
   /** Round 8: a showdown (rivals.ts): 'start' as it begins (its marker 300 m on, sim metres), 'won' or 'lost'. */
   // (Round 11, clear5: `ahead`, at a start, how far its rider is ahead of you, m: level or behind, the card says "Stay ahead".)
   | (B & { type: 'showdown'; phase: 'start' | 'won' | 'lost'; ghost: GhostRef; markerZ: number; ahead?: number })

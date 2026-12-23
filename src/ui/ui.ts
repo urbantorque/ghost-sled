@@ -11,15 +11,10 @@ import type {
   HudTeach,
   LessonState,
   HudModel,
-  LanternTownView,
-  MissionView,
   ResultsModel,
   RevealModel,
   ScreenRect,
   SettingsModel,
-  GarageShelf,
-  PaintCard,
-  SledCard,
   StyleTone,
   TitleModel,
   ToastTone,
@@ -55,10 +50,9 @@ import type { TouchViz } from './touch';
 import { tbo } from './deck/boot';
 
 /**
- * Optional hooks beyond the fixed contract. The title screen's Sleds and Settings buttons need the
- * game to supply data (SledCard[] / SettingsModel), and UIHandlers has no "open" intent for them.
- * When these are present the UI calls them and the game answers with showSleds / showSettings.
- * Without them, the UI reopens the last data it was given.
+ * Optional hooks beyond the fixed contract. The title screen's Garage and Settings buttons need the
+ * game to supply data (GarageView / SettingsModel), and UIHandlers has no "open" intent for them. When these are
+ * present the UI calls them and the game answers with showGarage / showSettings.
  */
 export interface UIMenuHandlers {
   /** Opens the garage (round 9: at a piece when given, the results' "Ready in the shop": 'sled:3', 'hat:muffs'). */
@@ -293,7 +287,7 @@ export class UI implements GameUI {
   private mountMenus(M: typeof Menus): void {
     const menus = placed(this.el, this.menusAt, () => new M(this.el, this.ctx, this.hd));
     // Menus are created before title/results for module wiring; keep them stacked on top.
-    for (const e of [menus.pause.el, menus.sleds.el, menus.garage.el, menus.settings.el, menus.books.el]) this.el.insertBefore(e, this.menusAt);
+    for (const e of [menus.pause.el, menus.garage.el, menus.settings.el, menus.books.el]) this.el.insertBefore(e, this.menusAt);
     menus.onChange = () => this.syncInert();
     // (Round 12, q5: Settings opened by a mouse, a tap or a reader's click, from the title: focus to the title's own as it
     // closes, title.ts focusDefault.)
@@ -337,8 +331,7 @@ export class UI implements GameUI {
   /** The garage, the one way in (the title's Garage door, and the results' Details when a sled is ready there, at
    *  that sled's piece). */
   private openGarage(piece?: string): void {
-    if (this.hd.onOpenSleds) this.hd.onOpenSleds(piece);
-    else if (this.menus?.lastSleds) this.menus.showSleds(this.menus.lastSleds.cards, this.menus.lastSleds.wallet, this.menus.lastSleds.paints, this.menus.lastSleds.shelves, this.menus.lastSleds.lanterns);
+    this.hd.onOpenSleds?.(piece);
   }
 
   /**
@@ -695,9 +688,9 @@ export class UI implements GameUI {
     this.syncInert();
   }
 
-  showPause(settings: SettingsModel, missions?: MissionView[], restart?: PauseRestart): void {
+  showPause(settings: SettingsModel, goal?: string | null, restart?: PauseRestart): void {
     // (Round 10, the load2 lane: only in a run, and a Ride waits for the sheets.)
-    this.menus?.showPause(settings, missions, restart);
+    this.menus?.showPause(settings, goal, restart);
   }
 
   hidePause(): void {
@@ -716,10 +709,6 @@ export class UI implements GameUI {
 
   closeGarage(): void {
     this.menus?.closeGarage();
-  }
-
-  showSleds(cards: SledCard[], wallet: number, paints?: PaintCard[], shelves?: GarageShelf[], lanterns?: LanternTownView[]): void {
-    this.withMenus((m) => m.showSleds(cards, wallet, paints, shelves, lanterns));
   }
 
   showSettings(m: SettingsModel): void {

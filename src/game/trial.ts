@@ -1,5 +1,5 @@
 import { ChaosEvent, type ChaosRoll, Mood, eventAllowed } from '../sim/chaos';
-import { eventsFor } from '../sim/course';
+import { type CourseRules, eventsFor } from '../sim/course';
 import { ALL_CHARMS, CHARMS, type CharmFamily } from '../sim/charms';
 import { MOUNTAINS } from '../sim/mountains';
 import { hash32, hashString } from '../sim/prng';
@@ -199,12 +199,13 @@ export function trialMountain(t: Trial): (typeof MOUNTAINS)[number] {
  *  charm pool. The gates stand as on any run (three), and a Trial is never a first run or a leg of a night. (Round 12,
  *  f2's hunk: `window`, the rules its field rides, the window's beside round 11's with their lines. The player's Trial
  *  run keeps its own round 11 rules and the window (windowrules.ts trialRules), so its lines stand only from run 6.) */
-export function trialConfig(t: Trial, sled: number, window = false, core = false): SimConfig {
+export function trialConfig(t: Trial, sled: number, window = false, core: CourseRules = false): SimConfig {
   const c: SimConfig = { seed: trialMountain(t).seed, chaos: t.chaos, sled, charmPool: t.charmPool };
   if (window) {
     c.mech = { lines: true };
     c.window = true;
     if (core) c.core = true;
+    if (core === 2) c.big = true;
   }
   return c;
 }

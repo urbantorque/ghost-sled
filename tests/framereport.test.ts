@@ -744,7 +744,7 @@ describe('the report card on the page', () => {
       expect(said()).toBe('');
     }
     expect(under).toBe(0);
-    // (Space and Enter on its buttons are the buttons': kept from the game's Run Again, and the card stays.)
+    // (Space and Enter on its buttons are the buttons': kept from the game's Ride Again, and the card stays.)
     toResults();
     for (const code of ['Space', 'Enter']) {
       const e = button('Close').fire('keydown', { code });

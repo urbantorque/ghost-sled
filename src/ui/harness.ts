@@ -3,15 +3,12 @@
 // URL params: s=<scenario> (see SCENARIOS), mode=keyboard|mouse|touch,
 // bg=alpine|blizzard|night|ember|powder|glass, bare=1 hides the control panel (for screenshots).
 
-import type { GarageShelf, GarageShelfId, GhostKind, HudModel, MissionView, MountainCard, PaintCard, PrimaryButtonView, ResultsModel, ResultsSpine, RewardCard, SettingsModel, SledCard, StickerCard, TitleModel, TitleSpine, TitleTwelve, TwelveRung, UIHandlers } from './contract';
-import { albumModel, almanacModel, lanternRow, rankBar, titleSpine } from '../game/spineview';
+import type { GhostKind, HudModel, MissionView, MountainCard, PrimaryButtonView, ResultsModel, ResultsSpine, RewardCard, SettingsModel, StickerCard, TitleModel, TitleSpine, TitleTwelve, TwelveRung, UIHandlers } from './contract';
+import { albumModel, almanacModel, rankBar, titleSpine } from '../game/spineview';
 import { albumCatalogue } from '../game/album';
 import { chapterKey } from '../game/almanac';
 import { defaultSave, type SaveData } from '../game/save';
-import { lanternId } from '../game/lanterns';
 import { TWELVE } from '../game/twelve';
-import { SHELVES } from '../game/garage';
-import { PAINTS } from '../game/paints';
 import type { Beat, BankTier, GhostRef, PassWord } from '../game/beats';
 import type { InputMode, TouchVisual } from '../game/input';
 import { bankHeader, bankTier } from '../game/stake';
@@ -57,15 +54,7 @@ const missions: MissionView[] = [
 
 let settings: SettingsModel = { master: 0.9, music: 0.8, sfx: 0.8, quality: 'auto', currentTier: 'high', hints: true, rumble: true };
 
-let wallet = 1240;
-let sleds: SledCard[] = [
-  { id: 0, name: 'Pine Flyer', trait: 'Balanced classic', price: 0, owned: true, equipped: true, affordable: true },
-  { id: 1, name: 'Whirl Saucer', trait: 'Spins 20% faster, 8% less grip', price: 120, owned: true, equipped: false, affordable: true },
-  { id: 2, name: 'Lodge Toboggan', trait: 'Forgiving landings, turns 8% slower', price: 260, owned: false, equipped: false, affordable: true },
-  { id: 3, name: 'Comet Bob', trait: '3% higher cruise, drifts charge 15% slower', price: 420, owned: false, equipped: false, affordable: true },
-  { id: 4, name: 'Wisp', trait: 'Drafts 30% stronger, weaker gift pull', price: 640, owned: false, equipped: false, affordable: true },
-  { id: 5, name: 'Tea Tray', trait: 'Combos last 20% longer, 8% lower pop', price: 1900, owned: false, equipped: false, affordable: false },
-];
+const wallet = 1240;
 
 let selected = 'pinecrest';
 
@@ -119,7 +108,7 @@ function titleModel(over: Partial<TitleModel> = {}): TitleModel {
     daily: { key: '2026-10-24', best: 8420, ready: true },
     best: 14280,
     wallet,
-    sledName: sleds.find((s) => s.equipped)?.name ?? 'Pine Flyer',
+    sledName: 'Pine Flyer',
     challenge: null,
     missions,
     inputMode: mode,
@@ -182,7 +171,7 @@ const STAGES: NonNullable<ResultsModel['stages']> = {
  * Round 8: the spine's part of the results (game/spineview.ts), built on the real Almanac: the bar from `xp0` to
  * `xp1`, the ticks that paid it, the cards opened, the stickers, the flame and the one button.
  */
-function spine(o: { xp0: number; xp1: number; opened?: RewardCard[]; stickers?: StickerCard[]; primary?: PrimaryButtonView; streak?: number; swap?: boolean }): ResultsSpine {
+function spine(o: { xp0: number; xp1: number; opened?: RewardCard[]; stickers?: StickerCard[]; primary?: PrimaryButtonView; streak?: number }): ResultsSpine {
   const before = rankBar(o.xp0);
   const after = rankBar(o.xp1);
   const paid = o.xp1 - o.xp0;
@@ -203,15 +192,14 @@ function spine(o: { xp0: number; xp1: number; opened?: RewardCard[]; stickers?: 
     flame: { lit: (o.streak ?? 0) > 0, streak: o.streak ?? 0, calendarDay: o.streak ?? 0, embered: false, emberEarned: false },
     contracts: { met: [], bonus: false, form: null, today: [], formNext: null },
     league: null,
-    primary: o.primary ?? { kind: 'again', text: 'Run Again', sub: after.next ? `Page ${after.page + 1}: ${after.next.map((r) => r.name).join(', ')}: ${after.need} to go` : null, aria: 'Run Again' },
-    swap: o.swap ? { id: 'drift-2', text: 'Drift for 400 m total' } : null,
+    primary: o.primary ?? { kind: 'again', text: 'Ride Again', sub: after.next ? `Page ${after.page + 1}: ${after.next.map((r) => r.name).join(', ')}: ${after.need} to go` : null, aria: 'Ride Again' },
   };
 }
 const STICKERS: StickerCard[] = [
   { id: 'p-mirror-lake', name: 'Mirror Lake, clean', mountain: 'pinecrest', group: 'variant', hint: '', frame: false },
   { id: 'trick-crane', name: 'Crane Fold', mountain: '', group: 'trick', hint: '', frame: false },
 ];
-const REMATCH: PrimaryButtonView = { kind: 'rematch', text: 'Rematch Ansel', sub: '1.2 s behind', aria: 'Rematch Ansel, 1.2 s behind, run again' };
+const REMATCH: PrimaryButtonView = { kind: 'rematch', text: 'Rematch Ansel', sub: '1.2 s behind', aria: 'Rematch Ansel, 1.2 s behind, ride again' };
 
 /** A finish as the app sends it now, with the ladder and the stage table. */
 const FINISH: Partial<ResultsModel> = {
@@ -242,7 +230,7 @@ const FINISH: Partial<ResultsModel> = {
   ],
   ladder: LADDER,
   stages: STAGES,
-  runAgainLabel: { text: 'Rematch Ansel', aria: 'Rematch Ansel, 1.2 s behind, run again' },
+  runAgainLabel: { text: 'Rematch Ansel', aria: 'Rematch Ansel, 1.2 s behind, ride again' },
   spine: spine({ xp0: 2100, xp1: 2610, primary: REMATCH, streak: 3 }),
 };
 
@@ -391,41 +379,11 @@ const handlers: UIHandlers & UIMenuHandlers = {
   },
   onDaily: () => log('onDaily'),
   onCup: () => log('onCup'),
-  onSelectSled: (id) => {
-    log(`onSelectSled(${id})`);
-    sleds = sleds.map((s) => ({ ...s, equipped: s.id === id }));
-    showGarage();
-  },
-  onBuySled: (id) => {
-    log(`onBuySled(${id})`);
-    const s = sleds.find((x) => x.id === id);
-    if (!s) return;
-    wallet -= s.price;
-    sleds = sleds.map((x) => (x.id === id ? { ...x, owned: true } : { ...x, affordable: x.owned || x.price <= wallet }));
-    showGarage();
-  },
   onSettings: (s) => {
     settings = { ...settings, ...s };
     log(`onSettings(${JSON.stringify(s)})`);
   },
   onUiSound: () => undefined,
-  onPaint: (id) => {
-    log(`onPaint(${id})`);
-    wearLook('paint', id);
-  },
-  onGarage: (shelf, id) => {
-    log(`onGarage(${shelf}, ${id})`);
-    wearLook(shelf, id);
-  },
-  onListenSound: (id) => log(`onListenSound(${id})`),
-  onSwapMission: (id) => {
-    log(`onSwapMission(${id})`);
-    window.setTimeout(() => {
-      results = { ...results, spine: results.spine ? { ...results.spine, swap: null } : null };
-      ui.updateResults(results);
-      ui.toast('Mission swapped', 'mission', 'Pass 2 ghosts in a tuck');
-    }, 200);
-  },
   onResultsBeat: (kind, i) => log(`onResultsBeat(${kind}, ${i})`),
   onOpenAlmanac: () => {
     log('onOpenAlmanac');
@@ -435,43 +393,9 @@ const handlers: UIHandlers & UIMenuHandlers = {
     log('onOpenAlbum');
     ui.showAlbum(albumModel(spineD));
   },
-  onOpenSleds: () => showGarage(),
+  onOpenSleds: () => log('onOpenSleds'),
   onOpenSettings: () => ui.showSettings(settings),
 };
-
-// The garage's other shelves, as the game builds them (app.ts paintCards, garageShelves): the free item worn.
-const looks: Record<'paint' | GarageShelfId, { owned: Set<string>; on: string }> = {
-  paint: { owned: new Set(PAINTS.filter((p) => p.price === 0).map((p) => p.id)), on: PAINTS.find((p) => p.price === 0)?.id ?? PAINTS[0].id },
-  scarf: { owned: new Set(['classic']), on: 'classic' },
-  hat: { owned: new Set(['beanie']), on: 'beanie' },
-  trail: { owned: new Set(SHELVES.trail.filter((t) => t.price === 0).map((t) => t.id)), on: SHELVES.trail.find((t) => t.price === 0)?.id ?? '' },
-  sound: { owned: new Set(['runners']), on: 'runners' },
-};
-function paintCards(): PaintCard[] {
-  const st = looks.paint;
-  return PAINTS.map((p) => ({ id: p.id, name: p.name, hex: p.hex, price: p.price, owned: st.owned.has(p.id), on: st.on === p.id, affordable: wallet >= p.price }));
-}
-function shelves(): GarageShelf[] {
-  return (['scarf', 'hat', 'trail', 'sound'] as const).map((id) => ({ id, items: SHELVES[id].map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, price: i.price, owned: looks[id].owned.has(i.id), on: looks[id].on === i.id, affordable: wallet >= i.price })) }));
-}
-function showGarage(): void {
-  // (Round 8: the Lantern Row from the spine save, three lit in Pinecrest's Old Town.)
-  const d = spineD;
-  d.gifts = wallet;
-  d.lit = [0, 1, 2].map((i) => lanternId('pinecrest', i));
-  ui.showSleds(sleds, wallet, paintCards(), shelves(), lanternRow(d, (m) => m === 'pinecrest' || m === 'frostfang'));
-}
-function wearLook(shelf: 'paint' | GarageShelfId, id: string): void {
-  const st = looks[shelf];
-  const price = shelf === 'paint' ? (PAINTS.find((p) => p.id === id)?.price ?? 0) : (SHELVES[shelf].find((i) => i.id === id)?.price ?? 0);
-  if (!st.owned.has(id)) {
-    if (wallet < price) return;
-    wallet -= price;
-    st.owned.add(id);
-  }
-  st.on = id;
-  showGarage();
-}
 
 const ui = new UI(document.getElementById('app')!, handlers);
 /** The live UI, for automation (window.__ui.toast(...) etc.). */
@@ -896,14 +820,14 @@ const SCENARIOS: Record<string, () => void> = {
     showResults({
       ...{ ...FINISH, ghosts: (FINISH.ghosts ?? []).map((g) => (typeof g.time === 'number' && g.time < 171.45 ? { ...g, time: g.time + 9, passed: true } : g)) },
       twelve: { tone: 'fell', line: 'Bram Oakhollow falls. 3 of 12 beaten.', rider: { key: 'bram', name: 'Bram Oakhollow', hat: 'antlers', emblem: 'leaf', accent: '#CFE8B8' }, says: 'Good on you.', beaten: 3, of: 12, gifts: 40 },
-      runAgainLabel: { text: 'Duel Juno Vale', aria: 'Duel Juno Vale, run again' },
+      runAgainLabel: { text: 'Duel Juno Vale', aria: 'Duel Juno Vale, ride again' },
     }),
   'results-duel-lost': () =>
     showResults({
       ...FINISH,
       finish: { ...FINISH.finish!, newBest: false },
       twelve: { tone: 'held', line: 'Old Wren held you off by 1.2 s.', rider: { key: 'wren', name: 'Old Wren', hat: 'stovepipe', emblem: 'bell', accent: '#E6E0C8' }, says: 'Patience, child.', beaten: 2, of: 12, gifts: 0 },
-      runAgainLabel: { text: 'Rematch Old Wren', aria: 'Duel Old Wren, run again' },
+      runAgainLabel: { text: 'Rematch Old Wren', aria: 'Duel Old Wren, ride again' },
     }),
   'results-duel-opens': () =>
     showResults({
@@ -930,7 +854,7 @@ const SCENARIOS: Record<string, () => void> = {
     showResults({
       ...FINISH,
       ladder: { ...LADDER, rank: 1, top: true, next: null, up: 1, medals: { stages: [3, 3, 3], run: 3 }, fresh: [2, 3], moment: 'Top of the Pinecrest ladder. All 36 riders beaten.', topNow: true, gifts: 175 },
-      runAgainLabel: { text: 'Rematch your best', aria: 'Rematch your best, run again' },
+      runAgainLabel: { text: 'Rematch your best', aria: 'Rematch your best, ride again' },
     }),
   // A wreck that still took a stage gold: the card is a wreck's, the strip says what it earned.
   'results-wreck-medal': () =>
@@ -950,7 +874,7 @@ const SCENARIOS: Record<string, () => void> = {
       raceLine: { text: 'You lost 2.1 s to Rook in Stage 1.', tone: 'rung' },
       ladder: { ...LADDER, rank: 33, next: 'Next: ida_runs, 2:29.7', fresh: [0], medals: { stages: [3, 0, 0], run: 0 }, moment: 'Gold on Stage 1.', gifts: 50 },
       stages: { rival: { name: 'Rook', kind: 'pool' }, best: false, line: 'You lost 2.1 s to Rook in Stage 1.', rows: [{ name: 'Stage 1', seconds: 54.2, medal: 3, rival: 52.1, best: null }] },
-      runAgainLabel: { text: 'Race ida_runs', aria: 'Race ida_runs, run again' },
+      runAgainLabel: { text: 'Race ida_runs', aria: 'Race ida_runs, ride again' },
     }),
   // A finish with no field: the card stands on its own.
   'results-finish-solo': () =>
@@ -1249,14 +1173,14 @@ const SCENARIOS: Record<string, () => void> = {
 
   // ------------------------------------------------------------ Round 8: the results as a sequence (sequence.ts)
   // Each plays its five seconds; a tap or a key lands it. ?view=details opens Details on any results scenario.
-  // A first run: a page turned (0 to 1), its reward turned over, the button Run Again with the next page as its line.
+  // A first run: a page turned (0 to 1), its reward turned over, the button Ride Again with the next page as its line.
   'seq-first': () =>
     showResults({
       ...FINISH,
       ladder: null,
       stages: null,
       finish: { ...FINISH.finish!, newBest: true, bestTime: null, medal: 1 },
-      runAgainLabel: { text: 'Run Again', aria: 'Run Again' },
+      runAgainLabel: { text: 'Ride Again', aria: 'Ride Again' },
       spine: spine({ xp0: 0, xp1: 420, opened: rankBar(0).next ?? [], streak: 1 }),
     }),
   // A rematch: third, 1.2 s behind Ansel, no page turned, nothing opened.
@@ -1266,22 +1190,22 @@ const SCENARIOS: Record<string, () => void> = {
     showResults({
       ...FINISH,
       unlockedMountains: [{ id: 'ember', name: 'Ember Peak', biome: 'volcanic', tagline: 'Ash snow over a lava glow' }],
-      runAgainLabel: { text: 'Run Again', aria: 'Run Again' },
+      runAgainLabel: { text: 'Ride Again', aria: 'Ride Again' },
       spine: spine({ xp0: 1900, xp1: 2400, opened: [...(rankBar(1900).next ?? []), { kind: 'gifts', name: '150 gifts', page: 5, chapter: null }], stickers: STICKERS, streak: 4 }),
     }),
   // Two cards, no mountain: a page turned with its reward, and a sticker.
   'seq-cards': () =>
     showResults({
       ...FINISH,
-      runAgainLabel: { text: 'Run Again', aria: 'Run Again' },
+      runAgainLabel: { text: 'Ride Again', aria: 'Ride Again' },
       spine: spine({ xp0: 1500, xp1: 1700, opened: rankBar(1500).next ?? [], stickers: STICKERS.slice(0, 1), streak: 2 }),
     }),
   // A wreck with both ad offers up and a mission 12 m short as the button.
   'seq-wreck': () =>
     showResults({
-      runAgainLabel: { text: 'Finish the mission', aria: 'Finish the mission, Ride 800 m in one run, 12 m short, run again' },
+      runAgainLabel: { text: 'Finish the mission', aria: 'Finish the mission, Ride 800 m in one run, 12 m short, ride again' },
       finishZ: 4500,
-      spine: spine({ xp0: 640, xp1: 900, primary: { kind: 'mission', text: 'Finish the mission', sub: 'Ride 800 m in one run: 12 m short', aria: 'Finish the mission' }, swap: true }),
+      spine: spine({ xp0: 640, xp1: 900, primary: { kind: 'again', text: 'Ride Again', sub: 'Silver is 3.4 s away', aria: 'Ride again. Silver is 3.4 s away' } }),
     }),
   // The longest label the spine names: a duel of The Twelve.
   'seq-duel': () =>
@@ -1290,17 +1214,24 @@ const SCENARIOS: Record<string, () => void> = {
       runAgainLabel: { text: 'Next Duel: Bram Oakhollow', aria: 'Duel Bram Oakhollow' },
       spine: spine({ xp0: 3400, xp1: 3990, primary: { kind: 'duel', text: 'Next Duel: Bram Oakhollow', sub: 'Time to beat 2:09.2', aria: 'Duel Bram Oakhollow' } }),
     }),
-  // First place: clear of second, the button today's Daily.
+  // A new sky opened: its card says whose ("New Sky for Gablefall").
+  'seq-sky': () =>
+    showResults({
+      ...FINISH,
+      runAgainLabel: { text: 'Ride Again', aria: 'Ride Again' },
+      spine: spine({ xp0: 1500, xp1: 1700, opened: [{ kind: 'hour', name: "Gablefall at day's end", page: 5, chapter: null, mountain: 'gablefall' }] }),
+    }),
+  // First place: clear of second, the button today's race.
   'seq-win': () =>
     showResults({
       ...FINISH,
       ghosts: (FINISH.ghosts ?? []).map((g) => (typeof g.time === 'number' && g.time < 171.45 ? { ...g, time: g.time + 9, passed: true } : g)),
-      runAgainLabel: { text: "Today's Daily", aria: "Ride today's Daily" },
-      spine: spine({ xp0: 2700, xp1: 3300, primary: { kind: 'daily', text: "Today's Daily", sub: 'Keep the flame lit', aria: "Ride today's Daily" }, streak: 6 }),
+      runAgainLabel: { text: 'Today’s Race', aria: 'Ride today’s race' },
+      spine: spine({ xp0: 2700, xp1: 3300, primary: { kind: 'daily', text: 'Today’s Race', sub: 'A new mountain every day', aria: 'Ride today’s race' }, streak: 6 }),
     }),
   'results-plain': () =>
     showResults({ newBest: false, score: 9120, canRevive: false, canDouble: false, canChallenge: false, crashCause: 'Hit a rock', mood: '', missions: missions.map((m) => ({ ...m, justCompleted: false })), unlocked: [] }),
-  'results-unlock': () => showResults({ unlocked: ['Ember Peak'], canRevive: false }),
+  'results-unlock': () => showResults({ unlocked: ['Ember Peak'], unlockedMountains: [{ id: 'ember', name: 'Ember Peak', biome: 'volcanic', tagline: 'Ash snow over a lava glow' }], canRevive: false }),
   // A personal record (the optional `records` the game may send) shows first, with a Record tag.
   'results-record': () => showResults({ records: ['maxAir'], perfects: 0, canRevive: false }),
   // A first run on a phone: sixth of eight after passing every ghost once (most went on further),
@@ -1387,16 +1318,6 @@ const SCENARIOS: Record<string, () => void> = {
   pause: () => {
     staticHud();
     ui.showPause(settings);
-  },
-  sleds: () => {
-    goTitle();
-    showGarage();
-  },
-  // Round 8: the garage open on the Lantern Row.
-  lanterns: () => {
-    goTitle();
-    showGarage();
-    document.querySelector<HTMLElement>('[data-fk="gtab-lanterns"]')?.click();
   },
   settings: () => {
     goTitle();
@@ -1715,8 +1636,8 @@ const GROUPS: Record<string, string[]> = {
   fx: ['callouts', 'callouts-merge', 'callouts-landing', 'callouts-landing-big', 'callouts-late-stomp', 'callouts-perfect', 'callouts-chase', 'callouts-chase-band', 'callouts-band', 'callouts-pass', 'overtake-frame', 'lost', 'bank', 'toasts', 'toasts-2', 'pass', 'pass-you', 'pass-landing', 'landing-pass', 'pass-grudge', 'pass-grudge-settled', 'passed-by', 'passed-by-grudge', 'passed-by-you', 'queue'],
   chaos: ['reveal', 'reveal-lantern', 'reveal-comet', 'reveal-haunted', 'reveal-event', 'reveal-plain', 'warn-avalanche', 'warn-yeti', 'warn-gifts', 'warn-train'],
   hints: ['hint-steer', 'hint-crouch', 'hint-drift', 'hint-drift-done', 'hint-pop', 'hint-stomp', 'hint-draft', 'hint-dash', 'hint-flipspin', 'hint-learn', 'tricks-long', 'stamp-long'],
-  spine: ['seq-first', 'seq-rematch', 'seq-turn', 'seq-cards', 'seq-wreck', 'seq-duel', 'seq-win', 'title-spine', 'title-spine-risk', 'title-flame', 'title-spine-early', 'almanac', 'album', 'lanterns', 'night-sixteen', 'night-beat-sixteen'],
-  menus: ['results', 'results-win', 'results-duel', 'results-duel-lost', 'results-duel-opens', 'results-crowned', 'results-finish', 'results-line', 'results-line-win', 'results-finish-solo', 'results-short', 'results-plain', 'results-unlock', 'results-record', 'results-mid', 'results-last', 'results-zero', 'results-doubled', 'pause', 'sleds', 'settings'],
+  spine: ['seq-first', 'seq-rematch', 'seq-turn', 'seq-cards', 'seq-wreck', 'seq-duel', 'seq-win', 'title-spine', 'title-spine-risk', 'title-flame', 'title-spine-early', 'almanac', 'album', 'night-sixteen', 'night-beat-sixteen'],
+  menus: ['results', 'results-win', 'results-duel', 'results-duel-lost', 'results-duel-opens', 'results-crowned', 'results-finish', 'results-line', 'results-line-win', 'results-finish-solo', 'results-short', 'results-plain', 'results-unlock', 'results-record', 'results-mid', 'results-last', 'results-zero', 'results-doubled', 'pause', 'settings'],
   cash: ['bank-tiers', 'bank-t0', 'bank-t1', 'bank-t2', 'bank-t3', 'bank-best', 'bank-draft', 'bank-bump', 'stake', 'stake-fuse', 'stake-held', 'lost-crack', 'lost-best', 'lost-small', 'chase-stake'],
   beats: ['streak', 'streak-5', 'pass-words', 'pass-streak', 'race-news', 'race-queue', 'race-call', 'race-call-grudge', 'race-call-you', 'duel', 'duel-lost', 'lead', 'grudge-settled', 'nemesis-down', 'finale-avalanche', 'finale-storm', 'finale-train', 'finale-yeti', 'finale-dodged', 'pops', 'pop-mission', 'pop-unlock', 'new-best', 'friend-beaten', 'says', 'countdown', 'countdown-storm', 'countdown-plain', 'countdown-yeti'],
 };
@@ -1763,7 +1684,7 @@ function run(s: string): void {
   fn();
   // Round 8: ?view=details opens a results scenario one level down; ?land=1 lands its sequence at once.
   if (params.get('land') === '1' || params.get('view') === 'details') document.querySelector<HTMLElement>('.gs-results')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-  if (params.get('view') === 'details') document.querySelector<HTMLElement>('[data-fk="details"]')?.click();
+  if (params.get('view') === 'details') document.querySelector<HTMLElement>('[data-fk="run"]')?.click();
   log(`scenario ${s}`);
   const q = new URLSearchParams(location.search);
   q.set('s', s);

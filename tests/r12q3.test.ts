@@ -8,7 +8,6 @@ import { CHIP_BOX, pushBox, pushRect } from '../src/ui/rects';
 import { Txt } from '../src/ui/dom';
 import type { ScreenRect } from '../src/ui/contract';
 import { momentLine } from '../src/ui/momentcopy';
-import { giftsSaid } from '../src/ui/sequence';
 import { readFileSync } from 'node:fs';
 import { CHARM } from '../src/sim/charms';
 
@@ -121,16 +120,6 @@ describe('race words true to the place seen (item 3)', () => {
 });
 
 describe('a figure or a door with nothing to tie it to (items 8 and 9)', () => {
-  it('the results say what gifts buy only where the Garage button is: never on a first finish', () => {
-    expect(giftsSaid(124, 1, false)).toBe(false);
-    expect(giftsSaid(124, 1, true)).toBe(false);
-    expect(giftsSaid(220, 2, true)).toBe(true);
-    expect(giftsSaid(220, 3, true)).toBe(true);
-    expect(giftsSaid(220, 4, true)).toBe(false);
-    expect(giftsSaid(0, 2, true)).toBe(false);
-    expect(giftsSaid(220, 2, false)).toBe(false);
-  });
-
   it("a paid chip never shows the combo's lantern cell beside its figure", () => {
     const css = readFileSync('src/ui/teach.css', 'utf8');
     const lan = css.indexOf('.gs-combo.has-lan .gs-combo-lan');

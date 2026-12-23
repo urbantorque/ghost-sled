@@ -75,6 +75,8 @@ export const CLIP_SHOTS = 3;
 export const CLIP_MAX_TICKS = 13 * 60;
 /** A shot trimmed to fit keeps at least this much before its moment and this long in all (ticks). */
 const KEEP_BEFORE = 66;
+/** Nor does its tail go closer than this to the moment, where only a tail is left to trim. */
+const KEEP_AFTER = 240;
 const SHOT_MIN = 156;
 
 /** Which of the reel's shots the clip keeps first: the end (the line, or the wreck), then the shots the reel claims
@@ -101,7 +103,14 @@ export function clipCut(shots: readonly ReelShot[]): ReelShot[] {
       const room = Math.min(s.peak - KEEP_BEFORE - s.t0, s.t1 - s.t0 - SHOT_MIN);
       if (room > 0 && (k < 0 || s.t1 - s.t0 > keep[k].t1 - keep[k].t0)) k = i;
     }
-    if (k < 0) break;
+    if (k < 0) {
+      // (The great jump's shot runs nearly seven seconds past its top. With every opening as late as it goes, the longest
+      // tail before the end gives up what is left over, after its landing.)
+      const over = total() - CLIP_MAX_TICKS;
+      const long = keep.slice(0, -1).reduce<ReelShot | null>((a, s) => (!a || s.t1 - s.peak > a.t1 - a.peak ? s : a), null);
+      if (long) long.t1 -= Math.max(0, Math.min(over, long.t1 - long.peak - KEEP_AFTER));
+      break;
+    }
     const s = keep[k];
     s.t0 += Math.min(12, total() - CLIP_MAX_TICKS, s.peak - KEEP_BEFORE - s.t0, s.t1 - s.t0 - SHOT_MIN);
   }

@@ -1,6 +1,7 @@
 import { ROSTER, type Rider, riderByKey } from '../bot/roster';
 import { LANTERNFALL_PAGE, almanacOpens } from './almanac';
 import { MOUNTAINS, type MountainDef } from '../sim/mountains';
+import { medalsAt, medalsToStep } from './medals';
 import type { FieldPick } from './field';
 import type { PoolGhostData } from './ghostdata';
 import { type Standing, aheadOf, clock, marginPhrase } from './standing';
@@ -100,11 +101,6 @@ export const KING = TWELVE[TWELVE.length - 1];
 /** How many must fall before Lanternfall opens: everyone but the King. */
 export const TWELVE_GATE = TWELVE.length - 1;
 
-/** The level whose reward opens Lanternfall to ride, the other way in (almanac.ts LANTERNFALL_PAGE: page n comes with
- *  level n + 1, a fresh save being level 1, goals.ts levelOf). Round 10, wave B (DECISIONS 425): the two ways are named
- *  together wherever either is. */
-export const LANTERNFALL_LEVEL = LANTERNFALL_PAGE + 1;
-
 /** A saved value read safely: unknown keys and repeats are dropped, an old save reads as nobody beaten. */
 export function readTwelve(v: unknown): TwelveSave {
   const out: TwelveSave = { beaten: [] };
@@ -139,10 +135,11 @@ export function mountainOpen(d: UnlockSave & { twelve?: TwelveSave; rank?: { xp:
 }
 
 /** What a locked mountain's card says ("to unlock" is the card's own word for the lock). */
-export function lockText(d: UnlockSave & { twelve?: TwelveSave }, m: Pick<MountainDef, 'id' | 'unlockGhosts' | 'finale'>): string {
+export function lockText(d: UnlockSave & { twelve?: TwelveSave; rank?: { xp: number; claimed: number } }, m: Pick<MountainDef, 'id' | 'unlockGhosts' | 'finale'>): string {
   if (mountainOpen(d, m)) return '';
   if (m.finale) {
-    return tt('title.lock.twelve', { n: TWELVE_GATE - gateCount(d.twelve), lvl: LANTERNFALL_LEVEL });
+    const v = Math.max(1, medalsToStep(LANTERNFALL_PAGE) - medalsAt(d.rank?.xp ?? 0));
+    return tt(v === 1 ? 'title.lock.twelveOne' : 'title.lock.twelve', { n: TWELVE_GATE - gateCount(d.twelve), v });
   }
   // (ui/title.ts reads these words back for the quiet line: the deck's title.lock entries.)
   const from = openerOf(m);
@@ -302,7 +299,7 @@ export function gateLine(t: TwelveSave | undefined, ridden = false): string | nu
   // (Round 9: Lanternfall already open to ride by its Almanac page, what the eleven open is the King's duel, so the line
   // names him; "1 more opens Lanternfall" sat under a Lanternfall chip drawn open.)
   if (ridden) return tw('twelve.hook.before', { n: left, name: KING.name });
-  return tw('twelve.hook.open', { n: left, mountain: mountainName(KING.home), lvl: LANTERNFALL_LEVEL });
+  return tw('twelve.hook.open', { n: left, mountain: mountainName(KING.home) });
 }
 
 /** The results' line for a duel: who fell and what that leaves, or how close it was. */

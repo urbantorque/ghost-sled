@@ -26,7 +26,7 @@ export const TWELVE_DECK = {
   'twelve.hook.waits': '{name} waits on {mountain}',
   'twelve.hook.before': 'Beat {n} more to race {name}',
   // (Round 10, wave B, DECISIONS 425: Lanternfall's two ways in, named together.)
-  'twelve.hook.open': { one: 'Beat 1 more or reach level {lvl} to open {mountain}', other: 'Beat {n} more or reach level {lvl} to open {mountain}' },
+  'twelve.hook.open': { one: 'Beat 1 more to open {mountain}', other: 'Beat {n} more to open {mountain}' },
 
   // ---- a race with one of The Twelve: its start card, and the results' line after it
   'twelve.start.race': 'Race {name}',

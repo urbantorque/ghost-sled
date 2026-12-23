@@ -343,7 +343,7 @@ describe('the grudge (settleGrudge)', () => {
 
   it('a settled grudge with nobody within reach to follow it leaves none, and keeps its tally', () => {
     // r2-fresh-08: SparkleCedar settled at 1,397 m; RidgeUlla's 2,299 m run is 902 m past it, beyond
-    // the 838 m reach. The button then reads Run Again.
+    // the 838 m reach. The button then reads Ride Again.
     const sparkle: Grudge = { name: 'SparkleCedar', score: 900, record: 'rec-SparkleCedar', them: 2, streak: 1, by: 40, distance: 1898 };
     const ridge = { ...next('RidgeUlla', 2299), role: 'pack' as const, gapAtCrash: 337 };
     const r = settleGrudge(sparkle, { youDistance: 1397, rode: { distance: 1898, passed: true }, next: { ...next('SparkleCedar', 1898), record: 'rec-SparkleCedar' }, ahead: [{ ...next('SparkleCedar', 1898), record: 'rec-SparkleCedar' }, ridge] });
@@ -386,8 +386,9 @@ describe('the daily medal and streak (stretch)', () => {
   it('thresholds sit at the 60th, 30th and 10th percentile of the pool times', () => {
     expect(t).toEqual([204, 177, 159]);
     expect(medalThresholds([])).toBeNull();
-    expect(medalFor(204.1, t)).toBe(0);
-    expect(medalFor(204, t)).toBe(1);
+    // (DECISIONS 512: a finish is a bronze, however slow; no finish is none.)
+    expect(medalFor(204.1, t)).toBe(1);
+    expect(medalFor(null, t)).toBe(0);
     expect(medalFor(170, t)).toBe(2);
     expect(medalFor(150, t)).toBe(3);
   });
@@ -419,10 +420,13 @@ describe('the daily medal and streak (stretch)', () => {
   it('is credited once across a revive', () => {
     const d = defaultSave('Test');
     const first = settleRun(d, finished(200), null, day, t);
-    expect(first.daily).toEqual({ medal: 1, best: 1, streak: 1, line: 'Daily: Bronze. Silver at 2:57.0.' });
+    expect(first.daily).toEqual({ medal: 1, best: 1, streak: 1, line: 'Daily: Bronze. Silver at 2:57.0.', off: expect.closeTo(23, 5) });
     const again = settleRun(d, finished(170), first.settlement, day, t);
     expect(again.daily).toMatchObject({ medal: 2, best: 2, streak: 1 });
     expect(again.settlement.medal).toBe(2);
+    // (How far off the next medal it was, for the button after it: none with gold in hand.)
+    expect(again.daily?.off).toBeCloseTo(11, 5);
+    expect(settleRun(defaultSave('Gold'), finished(150), null, day, t).daily?.off).toBeNull();
     expect(d.daily).toMatchObject({ medal: 2, streak: 1, last: '2026-10-26' });
     // A second run the same day keeps the streak and the better medal.
     settleRun(d, finished(230), null, day, t);
@@ -433,7 +437,8 @@ describe('the daily medal and streak (stretch)', () => {
     const d = defaultSave('Test');
     settleRun(d, finished(150), null, 'daily:2026-10-24', t);
     settleRun(d, finished(235), null, 'daily:2026-10-25', t);
-    expect(d.daily).toMatchObject({ streak: 2, medal: 0, last: '2026-10-25' });
+    // (A finish is a bronze: DECISIONS 512.)
+    expect(d.daily).toMatchObject({ streak: 2, medal: 1, last: '2026-10-25' });
     expect(dailyStreakNow(d.daily, '2026-10-26')).toBe(2);
     expect(dailyMedalNow(d.daily, '2026-10-26')).toBe(0);
     // 26 skipped: the 27th starts over.
@@ -446,7 +451,7 @@ describe('the daily medal and streak (stretch)', () => {
   it('counts the streak without a pool, and never touches plain runs', () => {
     const d = defaultSave('Test');
     const r = settleRun(d, summary({ mountain: 'daily', distance: 950 }), null, day);
-    expect(r.daily).toEqual({ medal: 0, best: 0, streak: 1, line: null });
+    expect(r.daily).toEqual({ medal: 0, best: 0, streak: 1, line: null, off: null });
     expect(settleRun(d, summary({ distance: 950 }), null, 'pinecrest', t).daily).toBeUndefined();
     expect(prevDay('2026-03-01')).toBe('2026-02-28');
     expect(prevDay('2027-01-01')).toBe('2026-12-31');

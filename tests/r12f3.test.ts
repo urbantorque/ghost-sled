@@ -351,7 +351,10 @@ describe("the bundled pools meet wave B's changes (F3, DECISIONS 454 item 2: med
   });
 
   it("every Lanternfall pool record rides its first gate at 575 m, where a window run from a save's run 2 draws its arches", () => {
-    const ghosts = read(join(process.cwd(), 'src/data/ghosts')).lanternfall;
+    // (DECISIONS 508: a run with the big walls stands no gate, so this is read on the core ride's pools, and the pools the
+    // game carries now meet none on any mountain.)
+    for (const [id, now] of Object.entries(read(join(process.cwd(), 'src/data/ghosts')))) expect(new Sim(simConfigOf(recordFromString(now[0].record))).charmGates, id).toEqual([]);
+    const ghosts = read(join(process.cwd(), 'tests/fixtures/pools-core')).lanternfall;
     expect(ghosts.length).toBeGreaterThan(40);
     for (const g of ghosts) {
       const rec = recordFromString(g.record);

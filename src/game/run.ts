@@ -2,7 +2,7 @@ import { POWER } from '../sim/core';
 import { ChaosRoll } from '../sim/chaos';
 import { InputRecorder, LogEvent, packInput } from '../sim/input';
 import { RunRecord, applyLogEvent } from '../sim/replay';
-import { type RiderPoint, type RivalEvent, riderPoint } from '../sim/rivals';
+import { type RiderPoint, type RivalEvent, catchToken, riderPoint } from '../sim/rivals';
 import { Sim, SimConfig, SimEvent, SledState } from '../sim/sim';
 
 // One live run: owns the Sim, samples input once per tick, records the input log, and keeps the
@@ -221,6 +221,7 @@ export class Run {
         if (e.type === 'showdown' && e.phase === 'won') this.tokens.push(LogEvent.Showdown);
         // (Round 11: a gift rides the steal's token; the sim, opened by the record's bit, pays it as a gift.)
         else if (e.type === 'steal' || e.type === 'gift') this.tokens.push(LogEvent.Steal);
+        else if (e.type === 'catch') this.tokens.push(catchToken(e.power));
       }
     }
     return !s.crashed;

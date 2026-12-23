@@ -31,14 +31,14 @@ import { reduced } from '../ui/motion';
 import { RESULTS_TIMING, REVEAL_TIMING } from '../ui/timing';
 import { TRAVEL_TIMING } from '../ui/title';
 import { forgetSeatedPortraits, prewarmSledPortraits, setSledPortraits } from '../ui/portraits';
-import type { AlmanacModel, GarageShelf, GhostKind, HintKind, HudModel, MountainCard, PaintCard, PauseRestart, ResultsModel, ResultsSpine, TitleDoor, TitleIntro, TitleSpine, LanternTownView, SettingsModel, TitleModel, TitleTrial, TitleTwelve, TwelveRung } from '../ui/contract';
+import type { AlmanacModel, GhostKind, HintKind, HudModel, MountainCard, PauseRestart, ResultsModel, ResultsSpine, TitleDoor, TitleIntro, TitleSpine, LanternTownView, SettingsModel, TitleModel, TitleTrial, TitleTwelve, TwelveRung } from '../ui/contract';
 import { CRASH_PACK_MAX_MS, CRASH_PACK_NEAR_M, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_SKIP_MS, IDLE_FEEL, finishWaitMs } from './beats';
 import { type OldLink, linkLine, linkMountain, readChallengeLink, targetZ } from './challenge';
 import type { Director } from './director';
 import { BOARD_ROWS, boardGhosts, boardRecord, boardRefuses, dailyChaos } from './dailyboard';
 import { type Board as DayBoard, type Mine, type Online, copySoon, deviceStore, keepMine, onlineFor, readMine, riderToken } from '../platform/online';
 import { anchorFor, fieldCount, finishZOfKey, pickField, recentFor } from './field';
-import { duelsOn, liveRules, recordRules, trialRules } from './windowrules';
+import { courseRules, duelsOn, liveRules, recordRules, trialRules } from './windowrules';
 import { unlockMark } from './unlock';
 import { PoolGhostData } from './ghostdata';
 import { GhostEntry, GhostManager, GhostPose, RaceEvent, emptyPose, jobsMayFinish, jobsWait, realStanding, trackStanding } from './ghosts';
@@ -56,12 +56,12 @@ import { courseFor, eventsFor } from '../sim/course';
 import { rollForVariant } from '../sim/moments';
 import { askLesson, HintCoach, LENS_NEAR_M, lessonAsk, lessonTail } from './hints';
 import { holdGateZ, raceFromFor, voice, voiceClock } from './voice';
-import { FIRST_COMBO_POINTS, firstMet, PIECE_LESSON, START_AFTER_GATE_TICKS, START_HOLD_MAX_TICKS, Teacher, taughtRows } from './teach';
+import { firstMet, PIECE_LESSON, START_AFTER_GATE_TICKS, START_HOLD_MAX_TICKS, Teacher, taughtRows } from './teach';
 import { intensity } from './intensity';
 import { InputController, QUICK_KEY_RAMP, startsFromMenu } from './input';
 import { FixedLoop } from './loop';
-import { type MissionCtx, type MissionResult, type MissionState, RunSummary, missionViews, swapMission, unlockedBiomes } from './missions';
-import { bestPayFor, challengeShareTitle, crashLine, dailyHook, doubledGifts, ellipsize, friendLine, liveMissionViews, missionsCrossed, nextUnlock, resultsRaceLine, runAgainLabel, runPay, titleGreeting } from './progress';
+import { RunSummary, missionViews } from './missions';
+import { bestPayFor, challengeShareTitle, crashLine, dailyHook, doubledGifts, ellipsize, friendLine, nextUnlock, resultsRaceLine, runAgainLabel, runPay, titleGreeting } from './progress';
 import { ResolutionScaler, TierController, deviceClimbCeiling, guessTier } from './quality';
 import { Rumble } from './rumble';
 import { WARD_CURVE } from './timescale';
@@ -71,20 +71,22 @@ import { SHORT_LINE_M, SHORT_OPEN_M, SHORT_STAGE, shortRun } from './shortrun';
 import { SessionLog, localStore } from './sessionlog';
 import { lanternSignals } from './charmsignals';
 import { ALL_CHARMS, CHARMS, FIRST_GATE_Z } from '../sim/charms';
+import { POWER } from '../sim/core';
 import { TRICKS } from '../sim/tricks';
-import { CHAPTER_EXTRAS, GARAGE_EXTRAS, type GarageExtra, almanacOpens, featureOpen, homeRiders, hourOpen, legsOpen, mirrorOpen, monthsOpen, shelfExtras } from './almanac';
+import { almanacOpens, featureOpen, homeRiders, hourOpen, legsOpen, mirrorOpen, monthsOpen } from './almanac';
 import { type Trial, type TrialOutcome, type TrialTally, type TrialTargets, daysLeftWords, figureShort, figureText, newTally, startWords, settleTrial, stageWords, tallyStep, trialConfig, trialFor, trialKey, trialMedalNow, trialMountain, trialTargets, trialValue } from './trial';
 import { type Night, depthWords, mirrorKey, nightBeat, nightDepth, nightLeg, nightOn, settleLongNight, startNight } from './modes';
 import { showNightBeat } from '../ui/nightbeat';
 import { SYNERGY_KEYS } from './album';
-import { type LostTo, type PrimaryButton, type RunGoal, buttonWithCall, callOpen, goalPromiseOf, primaryButton, runGoal } from './goals';
+import { type LostTo, type PrimaryButton, type RunGoal, buttonWithCall, goalPromiseOf, homeGoal, primaryButton, runGoal, runGoalWords } from './goals';
 import { LANTERNS, litByTown, lightLantern } from './lanterns';
 import { setLanternRow } from '../render/lanternrow';
 import { FIRST_PACE, type Hour, LIGHT_IDS, hasAltHour, hourOf, hourSwatches, lightReady, loadLight, loadLights, paceOf, setHour } from '../render/palette';
 import { type SpineOutcome, type SpineRun, type SpineSettlement, settleSpine } from './rank';
 import { albumModel, almanacModel, lanternRow, resultsSpine, titleSpine } from './spineview';
 import { flameNow } from './flame';
-import { type Board, type ClimbOutcome, type Spot, bestStanding, boardOf, climbMoment, decidedLine, goldHook, laps, medalsHeld, nextLine, rungHook, settleClimb, spotOn, stageSeconds } from './ladder';
+import { medalWorth, worthOn } from './medals';
+import { type Board, type ClimbOutcome, NEAR_MEDAL_S, type Spot, bestStanding, boardOf, climbMoment, decidedLine, goldHook, laps, medalsHeld, nextLine, rungHook, settleClimb, spotOn, stageSeconds } from './ladder';
 import { type BestRun, type Climb, Grudge, INTROS_KEPT, INTROS_SEEN_KEPT, SHELF_KEYS, SaveStore, lastRunOf, oldBest, oldRules, ornamentState, recordOk, retireGrudge, rideableGrudge, shelfState } from './save';
 import { UNSAID, introOf, noteReached, pieceAsked, reachAt, reachOf } from './reached';
 import { tt } from '../ui/deck/title';
@@ -97,7 +99,6 @@ import { tr as trR } from '../ui/deck/results';
 import { td } from '../ui/deck/details';
 import { tl } from '../ui/deck/reel';
 import { tn } from '../ui/deck/night';
-import { tm } from '../ui/deck/missions';
 import { medalWord, trialWords, ttr } from '../ui/deck/trial';
 import { useFixture } from './devsave';
 import { feelSave, feelStorage, feelSwitches, feelTag } from './feeldev';
@@ -139,7 +140,7 @@ const LOG_EVERY_MS = 5000;
 const DEV = new URLSearchParams(location.search);
 const DEV_ON = import.meta.env.DEV || DEV.has('debug');
 /** The core ride (sim/core.ts, DECISIONS 504): the course a live run rides, as windowrules.ts liveRules hands it its rules. */
-const CORE = liveRules(0, { r10: DEV_ON && DEV.has('r10rules'), r11: import.meta.env.DEV && DEV.has('r11rules'), r12: import.meta.env.DEV && DEV.has('r12rules') }).core === true;
+const CORE = courseRules(liveRules(0, { r10: DEV_ON && DEV.has('r10rules'), r11: import.meta.env.DEV && DEV.has('r11rules'), r12: import.meta.env.DEV && DEV.has('r12rules'), r13: import.meta.env.DEV && DEV.has('r13rules') }));
 /** Round 12, the feel lab (feeldev.ts): the dev server's feel build, `?debug&feel=airBoost,softCap`. Null in a release. */
 const FEEL = import.meta.env.DEV ? feelSwitches(DEV.get('feel'), DEV.get('sens')) : null;
 /** The attract reel starts at least 6 s into the replays: before that its riders sit on top of each
@@ -350,13 +351,6 @@ export class App {
   /** Round 12 (r1, the recheck's n5): this run's medals, read once as it starts (settle.ts medalsFor, on the course's
    *  own length), so the grading, the best's pay and the boards can never take two readings of one run. */
   private runMedals: MedalThresholds | null = null;
-  /** Round 12 (r1, n24; the recheck's n9): the results' one button as the spine chose it, before any call made it give
-   *  way, with the goal it names (its rider, by data), and the rival this run lost to: each pick and stop works the
-   *  button out again from these, so a stop brings a rematch back. */
-  private spineRaw: PrimaryButton | null = null;
-  private spineLostTo: LostTo | null = null;
-  /** Run Again's words when a friend's challenge holds them (they ride next whatever the button says), else null. */
-  private againFixed: { text: string; aria: string } | null = null;
   private bestPersisted = false;
   /** Your best as the run started: what this run is measured against, however often it persists. */
   private bestAtStart: BestRun | null = null;
@@ -389,11 +383,6 @@ export class App {
   }
   /** Counts results cards shown and hidden: a card's first-frame sounds skip a card already gone. */
   private resultsSeq = 0;
-  /** Rewards landed on this card (each coin's index). */
-  private coinsLanded = 0;
-  /** Mission Done stamps drawn on this card (each chime's index), and which rows already chimed. */
-  private chimesLanded = 0;
-  private readonly chimedRows = new Set<number>();
   /** Results sounds asked for while the audio context is still waking after a rewarded ad (the ad
    *  muted it and the engine suspended it): played together once it runs, or dropped after
    *  WAKE_WAIT_MS. Same moment, same sound: the doubled coin and the landings it sets off play once. */
@@ -419,6 +408,8 @@ export class App {
   private spineSettlement: SpineSettlement | null = null;
   /** The Daily's or the Cup's medal, and whether Lanternfall was open by its Almanac page, as the run started. */
   private dayMedalAtStart = 0;
+  /** What the save's medals were worth as the run started (medals.ts medalWorth): a run's rise on the one ladder. */
+  private medalsAtStart = 0;
   private lanternfallPagedAtStart = false;
   /** Where the results' one button sends Run Again when it names another place: 'daily', or a duel's home. */
   private againTo: string | null = null;
@@ -471,10 +462,6 @@ export class App {
    *  the grudge or names a nemesis (it then outranks the event note). */
   private grudgeLine: string | null = null;
   private grudgeStrong = false;
-  /** Missions already popped this run (kept across a revive; the results still credit them). */
-  private missionsPopped = new Set<string>();
-  /** Missions a results card of this run already showed Done (seeded into missionsPopped on a revive). */
-  private missionsSettled = new Set<string>();
   /** The stake the crash took (results: "with 4,960 on the line"). */
   private lostCombo = 0;
   /** This mountain's graveyards (graveyards.ts): the cairns the world places and the director's beat. */
@@ -615,9 +602,6 @@ export class App {
       onDouble: () => this.doubleGifts(),
       onChallenge: () => this.shareChallenge(),
       ...(this.online ? { onPostDaily: () => this.postDaily() } : {}),
-      onPaint: (id) => this.paint(id),
-      onGarage: (shelf, id) => this.garage(shelf, id),
-      onListenSound: (id) => this.audio.previewSledSound(soundById(id).id),
       onRideHome: () => this.rideHome(),
       onWatchReel: () => this.watchReel(),
       onHome: () => this.home(),
@@ -638,14 +622,9 @@ export class App {
       },
       // (The trials lane: the Cup's card's two halves under Ride, the week's Cup or its Trial.)
       onTrial: (on) => this.pickTrial(on),
-      onSelectSled: (id) => this.selectSled(id),
-      onBuySled: (id) => this.buySled(id),
       onSettings: (s) => this.applySettings(s),
       // (Round 9: the garage is a place, opened at a piece when the results' "Ready in the shop" names one.)
       onOpenSleds: (piece?: string) => void this.openGarage(piece),
-      onLightLantern: (id) => this.lightLantern(id),
-      onSwapMission: (id) => this.swapMission(id),
-      onCallRival: (name) => this.callRival(name),
       // Round 8: the books (the title's Rider Rank card and the album's count, and their tabs) and the results' beats.
       onOpenAlmanac: () => this.ui.showAlmanac?.(this.almanacWithModes()),
       // (The modes lane: the title's mirror toggle, and an Almanac page's Ride for a mirror or the Long Night.)
@@ -666,8 +645,6 @@ export class App {
         this.audio.unlock();
         this.audio.ui(k);
       },
-      onRewardLanded: () => this.rewardLanded(),
-      onMissionStamp: (row) => this.missionStamp(row),
     });
     // (Round 12, q1: a first-time card cleared before it was ever on stage is not met: the next moment asks again.)
     this.ui.onFirstUnshown = (what) => this.teach.unmet(what, this.save.data.hints);
@@ -1000,7 +977,10 @@ export class App {
     const next = nextDuel(t, open);
     const rung = (r: (typeof TWELVE)[number]): TwelveRung => {
       // (Round 10, the load lane: read from the pools' index, so the title has it before the records are in.)
-      const time = homeTime(r);
+      // (A time your own best there has beaten is no longer one to beat.)
+      const theirs = homeTime(r);
+      const yours = this.save.data.best[MOUNTAINS[r.home].id]?.time ?? 0;
+      const time = theirs !== null && yours > 0 && yours <= theirs && !hasBeaten(t, r.key) ? null : theirs;
       const state: TwelveRung['state'] = hasBeaten(t, r.key) ? 'beaten' : next?.kind === 'duel' && next.rider === r ? 'next' : open(r.home) ? 'open' : 'locked';
       return { key: r.key, name: r.name, hat: r.hat, emblem: r.emblem, accent: r.accent, bio: twelveBio(r.key), mountain: mountainName(MOUNTAINS[r.home].id), time: time === null ? null : clock(time), state };
     };
@@ -1312,6 +1292,7 @@ export class App {
     const entries = picks.map((g) => ({ name: g.name, kind: 'pool' as GhostKind, score: g.score, record: g.record }));
     this.ghosts.lineStage = null;
     this.ghosts.great = null;
+    this.ghosts.course = this.world.course;
     this.ghosts.setField(entries);
     this.world.setGhostField(this.ghostField());
   }
@@ -1320,12 +1301,12 @@ export class App {
    *  try the batch alone: ?charms=all (every charm can be dealt), ?charms=<mask>, ?gates=1|2|3, ?firstrun. */
   private demoExtra: RunExtra = {};
 
-  /** Metres to the next lit wall (course.ts wallRuns), under 0 along it; Infinity with none near. */
+  /** Metres to the next wall to ride up, under 0 along it; Infinity with none near. (23 December 2026: a big wall where
+   *  the mountain has them, else a lit bank (course.ts wallRuns). "Ride up the wall" came up on Pinecrest at a low bank
+   *  1,100 m before its first big wall, with no wall to see.) */
   private wallIn(sim: Run['sim']): number {
-    for (const w of sim.course.wallRuns) {
-      const d = w.z0 - sim.s.z;
-      if (d > -30) return d;
-    }
+    const big = sim.course.bigWalls;
+    for (const w of big.length > 0 ? big : sim.course.wallRuns) if (w.z0 - sim.s.z > -30) return w.z0 - sim.s.z;
     return Infinity;
   }
 
@@ -1348,7 +1329,7 @@ export class App {
     // run 6, in every mode; the record says so. (Dev: ?lamps stands the lines on any run, ?r10rules rides round 10's.)
     // (Round 12, DECISIONS 454: and the window's, the record's bit 30, only beside them. Dev server: ?r11rules rides 11's.
     // windowrules.ts, pinned by tests/r12rules.test.ts.)
-    Object.assign(extra, liveRules(d.runs, { lamps: DEV_ON && DEV.has('lamps'), r10: DEV_ON && DEV.has('r10rules'), r11: import.meta.env.DEV && DEV.has('r11rules'), r12: import.meta.env.DEV && DEV.has('r12rules') }));
+    Object.assign(extra, liveRules(d.runs, { lamps: DEV_ON && DEV.has('lamps'), r10: DEV_ON && DEV.has('r10rules'), r11: import.meta.env.DEV && DEV.has('r11rules'), r12: import.meta.env.DEV && DEV.has('r12rules'), r13: import.meta.env.DEV && DEV.has('r13rules') }));
     // (Round 12, dev server only: the feel build's candidates, feeldev.ts. A release never sets one.)
     if (import.meta.env.DEV && FEEL?.sim) extra.feel = FEEL.sim;
     return extra;
@@ -1519,58 +1500,6 @@ export class App {
     this.refreshTitle();
   }
 
-  private selectSled(id: number): void {
-    if (!this.save.data.ownedSleds.includes(id)) return;
-    this.save.data.sled = id;
-    this.save.save();
-    this.ui.showSleds(this.sledCards(), this.save.data.gifts, this.paintCards(), this.garageShelves(), this.lanternRows());
-    this.refreshTitle();
-  }
-
-  /** A sled paint: bought with gifts the first time, then put on (a look, never an edge). Round 8: an Almanac paint
-   *  is only ever found (never sold), and a chapter's is sold from its month on (almanac.ts shelfExtras). */
-  private paint(id: string): void {
-    const p = paintById(id);
-    if (p.id !== id) return;
-    const d = this.save.data;
-    const owned = p === PAINTS[0] || (d.paints ?? []).includes(p.id);
-    if (!owned) {
-      if (d.gifts < p.price || !(PAINTS.includes(p) || this.extrasSold('paint').some((e) => e.id === p.id))) return;
-      d.gifts -= p.price;
-      d.paints = [...(d.paints ?? []), p.id];
-      this.audio.ui('unlock');
-      this.ui.toast(tg('garage.toast.paint', { name: p.name }), 'gift', tg('garage.toast.onSled'));
-    }
-    if (p === PAINTS[0]) delete d.paint;
-    else d.paint = p.id;
-    this.save.flush();
-    this.world.rider.setFinish(p);
-    this.ui.showSleds(this.sledCards(), d.gifts, this.paintCards(), this.garageShelves(), this.lanternRows());
-  }
-
-  /** A garage item (round 6): bought with gifts the first time, then worn. A look or a sound, never an edge:
-   *  nothing here reaches the sim, a sled or the lantern. */
-  private garage(shelf: ShelfId, id: string): void {
-    const d = this.save.data;
-    const k = SHELF_KEYS[shelf];
-    const owned = shelfState(d, shelf).owned.includes(id);
-    // (Round 8: the scarf and trail shelves also hold the chapters' sets for gifts and the Almanac's found pieces.)
-    const item = SHELVES[shelf].find((i) => i.id === id) ?? (shelf === 'scarf' || shelf === 'trail' ? this.extrasOn(shelf).find((e) => e.id === id) : undefined);
-    if (!item) return;
-    if (!owned) {
-      if (d.gifts < item.price || (item as GarageExtra).page !== undefined) return;
-      d.gifts -= item.price;
-      d[k.owned] = [...(d[k.owned] ?? []), id];
-      this.audio.ui('unlock');
-      this.ui.toast(item.name, 'gift', shelf === 'sound' || shelf === 'trail' ? tg('garage.toast.onSled') : tg('garage.toast.wearing'));
-    }
-    if (id === freeItem(shelf)) delete d[k.on];
-    else d[k.on] = id;
-    this.save.flush();
-    this.applyLook();
-    this.ui.showSleds(this.sledCards(), d.gifts, this.paintCards(), this.garageShelves(), this.lanternRows());
-  }
-
   /** Puts on what the save says is worn: the rider's hat and scarf, the sled's trail and its sound. */
   private applyLook(): void {
     const d = this.save.data;
@@ -1588,67 +1517,9 @@ export class App {
     this.world.rider.setTracks(tracks, ornamentState(d).on);
   }
 
-  garageShelves(): GarageShelf[] {
-    const d = this.save.data;
-    return (['scarf', 'hat', 'trail', 'sound'] as const).map((shelf) => {
-      const st = shelfState(d, shelf);
-      const items = [...SHELVES[shelf], ...(shelf === 'scarf' || shelf === 'trail' ? this.extrasOn(shelf) : [])];
-      return { id: shelf, items: items.map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, price: i.price, owned: st.owned.includes(i.id), on: st.on === i.id, affordable: d.gifts >= i.price })) };
-    });
-  }
-
-  paintCards(): PaintCard[] {
-    const d = this.save.data;
-    const on = paintById(d.paint).id;
-    const paints = [...PAINTS, ...this.extrasOn('paint').map((e) => paintById(e.id))];
-    return paints.map((p) => ({ id: p.id, name: p.name, hex: p.hex, price: p.price, owned: p === PAINTS[0] || (d.paints ?? []).includes(p.id), on: p.id === on, affordable: d.gifts >= p.price }));
-  }
-
-  /** Round 8: the chapters' pieces on sale today (almanac.ts shelfExtras), by shelf. */
-  private extrasSold(shelf: GarageExtra['shelf']): GarageExtra[] {
-    return shelfExtras(this.daily.tagline).filter((e) => e.shelf === shelf);
-  }
-
-  /** A shelf's added pieces as the garage lists them: the chapters' sets on sale today, then any Almanac or chapter
-   *  piece already owned (an Almanac piece is found on its page, never sold, so it shows only once owned). */
-  private extrasOn(shelf: GarageExtra['shelf']): GarageExtra[] {
-    const d = this.save.data;
-    const sold = this.extrasSold(shelf);
-    const have = shelf === 'scarf' ? d.scarves : shelf === 'trail' ? d.trails : d.paints;
-    const owned = [...GARAGE_EXTRAS, ...CHAPTER_EXTRAS].filter((e) => e.shelf === shelf && (have ?? []).includes(e.id) && !sold.includes(e));
-    return [...sold, ...owned];
-  }
-
-  /** Round 8: the Lantern Row (lanterns.ts), a town a mountain that is open: lights the next lantern for gifts. A look
-   *  only, hung in the finish town; nothing in it reaches a race. */
-  private lightLantern(id: string): void {
-    const d = this.save.data;
-    const open = (m: string): boolean => MOUNTAINS.some((x) => x.id === m && this.isOpen(x));
-    if (!lightLantern(d, id, open)) return;
-    this.save.flush();
-    this.audio.ui('unlock');
-    this.ui.toast(tg('garage.toast.lantern'), 'gift', tg('garage.toast.lanternWhere'));
-    this.ui.showSleds(this.sledCards(), d.gifts, this.paintCards(), this.garageShelves(), this.lanternRows());
-    this.refreshTitle();
-  }
-
   /** The Lantern Row's model (spineview.ts lanternRow) for the garage. */
   lanternRows(): LanternTownView[] {
     return lanternRow(this.save.data, (m) => MOUNTAINS.some((x) => x.id === m && this.isOpen(x)));
-  }
-
-  private buySled(id: number): void {
-    const def = SLEDS[id];
-    const d = this.save.data;
-    if (!def || d.ownedSleds.includes(id) || d.gifts < def.price) return;
-    d.gifts -= def.price;
-    d.ownedSleds.push(id);
-    d.sled = id;
-    this.save.flush();
-    this.audio.ui('unlock');
-    this.ui.toast(tg('garage.bought', { name: sledName(def.key) }), 'gift', sledLine(def.key));
-    this.ui.showSleds(this.sledCards(), d.gifts, this.paintCards(), this.garageShelves(), this.lanternRows());
-    this.refreshTitle();
   }
 
   // ------------------------------------------------------------------ round 9: the garage as a place
@@ -1795,6 +1666,9 @@ export class App {
         return;
       case 'watch':
         scene.watchTrick(a.sled);
+        return;
+      case 'turn':
+        scene.turn(a.by, a.held);
         return;
       case 'rafters':
         scene.show(a.on ? 'lanterns' : 'home');
@@ -1952,16 +1826,15 @@ export class App {
     return item.name;
   }
 
-  /** The mountains' sets: each mastery board past a third, two thirds and all of its stars holds that set's pieces
-   *  (a save from before round 9, or a board filled on a mirror). Returns whether anything was added. */
+  /** The mountains' sets: each mountain holds the pieces its medals have opened (garage.ts setPiecesFor; a save from
+   *  before they went by medals keeps every piece it has). Returns whether anything was added. */
   private syncSets(): boolean {
     const d = this.save.data;
     let added = false;
     for (const m of MOUNTAINS) {
       const set = SETS[m.id];
-      if (!set || !d.mastery?.[m.id] || (d.sets?.[m.id] ?? 0) >= 3) continue;
-      const board = masteryBoard(courseFor(m.seed, false, CORE), m.id, readMastery(d.mastery[m.id]), d.climb?.[m.id]?.medal ?? 0);
-      const now = setPiecesFor(board.filter((s) => s.done).length, board.length);
+      if (!set || (d.sets?.[m.id] ?? 0) >= 3) continue;
+      const now = setPiecesFor(worthOn(d, m.id));
       const held = d.sets?.[m.id] ?? 0;
       for (let i = held; i < now; i++) {
         const list = i === 0 ? 'scarves' : i === 1 ? 'trails' : 'ornaments';
@@ -1989,7 +1862,7 @@ export class App {
     const list = <T extends { id: string; name: string; blurb: string; price: number; source: Source }>(items: readonly T[], owned: readonly string[], on: string): GarageItemView[] =>
       items
         .filter((i) => onShelf(i.source, owned.includes(i.id), months))
-        .map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, from: sourceLine(i.source, reachOf(d)), price: i.price, state: state(owned.includes(i.id), i.id === on, i.source, i.price) }))
+        .map((i) => ({ id: i.id, name: i.name, blurb: i.blurb, from: sourceLine(i.source), price: i.price, state: state(owned.includes(i.id), i.id === on, i.source, i.price) }))
         .sort((x, y) => ORDER[x.state] - ORDER[y.state]);
     const ORDER: Record<GarageItemView['state'], number> = { on: 0, owned: 1, buy: 2, short: 2, later: 3, found: 4 };
     const sh = (k: ShelfId) => shelfState(d, k);
@@ -2037,11 +1910,6 @@ export class App {
       lanterns: this.lanternRows(),
       focus,
     };
-  }
-
-  sledCards() {
-    const d = this.save.data;
-    return SLEDS.map((s) => ({ id: s.id, name: sledName(s.key), trait: sledLine(s.key), price: s.price, owned: d.ownedSleds.includes(s.id), equipped: d.sled === s.id, affordable: d.gifts >= s.price }));
   }
 
   private settingsModel(): SettingsModel {
@@ -2583,6 +2451,7 @@ export class App {
     // (Every rider in a short first run is read at its line.)
     this.ghosts.lineStage = this.short ? SHORT_STAGE : null;
     this.ghosts.great = this.world.course.greatRamp;
+    this.ghosts.course = this.world.course;
     this.world.setStageFinish(this.short ? SHORT_STAGE : null);
     this.log.add('ride', { what: this.mountain.id, n: this.save.data.runs + 1 });
     this.logAt = performance.now();
@@ -2663,6 +2532,7 @@ export class App {
     if (tc) this.run.onStep = (s) => tallyStep(this.trialTally, s);
     this.run.draftProbe = demo ? null : this.ghosts.draftProbe;
     // (Round 8: the field's showdowns and spirit steals; a demo replays its own log and decides nothing.)
+    this.ghosts.deal(!demo && this.run.sim.b, chaos.seed, this.short ? POWER.wave : -1);
     this.run.rivalProbe = demo ? null : this.ghosts.rivalProbe(this.run.sim.lineZ, this.run.sim.mx !== null, duelsOn(this.run.sim));
     // (Round 11, the course0 lane, dev only: a demo replays its record's own tokens too, a showdown won or a wisp stolen,
     // at the ticks the record has them, as replayRecord does. Nearly every pool record carries some, and without them
@@ -2718,6 +2588,7 @@ export class App {
     this.linesCredited = 0;
     this.setPiecesOpened = [];
     this.againTo = null;
+    this.medalsAtStart = medalWorth(d);
     this.dayMedalAtStart = this.mountain.id === 'daily' ? dailyMedalNow(d.daily, this.daily.tagline) : this.mountain.id === 'cup' ? cupMedalNow(d.cup, this.cup.tagline) : 0;
     this.lanternfallPagedAtStart = almanacOpens(d, 'lanternfall');
     this.results = null;
@@ -2732,8 +2603,6 @@ export class App {
     this.lostCombo = 0;
     this.grudgeLine = null;
     this.grudgeStrong = false;
-    this.missionsPopped.clear();
-    this.missionsSettled.clear();
     this.crashTicks = 0;
     this.voiceAt = 0;
     this.voiceTick = this.run.sim.tick;
@@ -2765,7 +2634,8 @@ export class App {
     this.teach.begin(d.runs, d.hints, d.hintsSeen ?? {}, this.run.sim, this.ui, !d.settings.hints);
     // (Round 12, q1: the Voice starts the run, its arrivals keyed to the run's number; a points Trial or a score mission
     // keeps the running score in the first ten runs, reached.ts scoreSaid. In dev it keeps its drops, game/voice.ts.)
-    voice.start(d.runs + 1, this.trialRun?.measure === 'score' || d.missions.active.some((a) => a.id.startsWith('score')));
+    // (One message at a time, DECISIONS 511, but in a Trial ridden for points, whose score is its whole point.)
+    voice.start(d.runs + 1, this.trialRun?.measure === 'score' || d.missions.active.some((a) => a.id.startsWith('score')), this.trialRun?.measure !== 'score');
     voice.log = import.meta.env.DEV;
     // (Round 11, the smooth4 lane: it comes up at the run's first frameRun, written in the frame it is first shown, not
     // here: here it cost the click's frame 2 to 14 ms and stood over the last picture for the frames before the run's.)
@@ -2929,7 +2799,6 @@ export class App {
       lifetimePassed: d.ghostsPassed,
       // (A mountain opens at the line now, unlock.ts, so none is announced mid-run: the results say it.)
       unlockLadder: [],
-      missionsCrossed: () => this.missionsCrossedNow(),
       graveyards: this.graves,
       // A named mountain's authored set pieces; a Daily's or a Cup's biggest places.
       marquee: planMarquee(courseFor(this.mountain.seed, false, CORE), this.mountain.id === 'daily' || this.mountain.id === 'cup' ? null : this.mountain.id, this.chaos),
@@ -2939,33 +2808,10 @@ export class App {
     this.director.time.reset();
   }
 
-  /** Missions this run has newly met (display only: settleRun still credits them). Pass metrics
-   *  count only the passes that showed, so a start-line jostle never pops 'Pass a ghost'. After a
-   *  revive the run is judged against the missions it started with, as its settlement is. */
-  private missionsCrossedNow(): Array<{ id: string; text: string; reward: number }> {
-    if (!this.run) return [];
-    const { state, sum, ctx } = this.missionInputs();
-    const met = missionsCrossed(state, sum, this.missionsPopped, ctx);
-    for (const m of met) this.missionsPopped.add(m.id);
-    return met;
-  }
-
-  /** The pause card's missions: the run's live progress on the same terms as missionsCrossedNow, Done
-   *  for each one that popped this run. Display only. */
-  private missionsNow(): MissionResult[] {
-    if (!this.run) return [];
-    const { state, sum, ctx } = this.missionInputs();
-    return liveMissionViews(state, sum, ctx, this.missionsPopped);
-  }
-
-  /** What a run's missions are judged on mid-run: the mission state it started with, the summary so far
-   *  with shown passes only, and the open biomes. */
-  private missionInputs(): { state: MissionState; sum: RunSummary; ctx: MissionCtx } {
-    const d = this.save.data;
-    const sum = this.summary();
-    // (Round 11, clear3: passes kept, the ghost still behind you now, as the results will count them.)
-    sum.ghostsPassed = Math.min(this.run ? this.keptPasses(this.run.sim, true) : 0, this.director.shownPasses.size);
-    return { state: this.settlement ? this.settlement.missionsBefore : d.missions, sum, ctx: { unlockedBiomes: unlockedBiomes(unlockMark(d)) } };
+  /** What this run is for, in a few words (the pause card's one line); null with no goal of its own. */
+  private goalLine(): string | null {
+    const g = this.goal;
+    return g && g.key === this.mountainKey() ? runGoalWords(g) : null;
   }
 
   /** The course strip's feed (HudModel.course): the stage ends once a course, the ghosts read each frame into one array. */
@@ -3116,7 +2962,7 @@ export class App {
     this.input.releaseAll();
     if (p) {
       if (userInitiated) this.platform.gameplayStop();
-      this.ui.showPause(this.settingsModel(), this.missionsNow(), this.night ? 'off' : restart);
+      this.ui.showPause(this.settingsModel(), this.goalLine(), this.night ? 'off' : restart);
     } else {
       this.ui.hidePause();
       this.last = performance.now();
@@ -3139,7 +2985,6 @@ export class App {
       }
       this.hideResults();
       // What the first results card already showed Done is not news again mid-run.
-      for (const id of this.missionsSettled) this.missionsPopped.add(id);
       this.run.revive();
       this.log.add('resume', { z: this.run.sim.distance });
       // (The director's revive also resets its time scale: no crash curve, no held pulse.)
@@ -3410,7 +3255,7 @@ export class App {
     this.input.releaseAll();
     this.last = performance.now();
     if (show && p.from === 'results' && p.pressed?.isConnected) p.pressed.focus({ preventScroll: true });
-    if (show && p.from === 'pause' && this.phase === 'run' && this.paused) this.ui.showPause(this.settingsModel(), this.missionsNow(), this.night ? 'off' : 'on');
+    if (show && p.from === 'pause' && this.phase === 'run' && this.paused) this.ui.showPause(this.settingsModel(), this.goalLine(), this.night ? 'off' : 'on');
   }
 
   /** The run's card for a photo's corner: the mountain, the time (or how far the run has come), the place, the rider. */
@@ -4154,8 +3999,6 @@ export class App {
     }
     // Round 9 (the shop lane): the garage's part of the settle, in the game layer after the sim is done.
     this.settleShop(sim, mi >= 0 && !this.night && !trial && key === this.mountain.id ? mastery : null);
-    // The missions this card shows Done: a revive never pops them again mid-run.
-    for (const mv of settled.missions) if (mv.justCompleted) this.missionsSettled.add(mv.id);
     const missions = { views: settled.missions };
     const unlocked: string[] = [];
     const unlockedMountains: NonNullable<ResultsModel['unlockedMountains']> = [];
@@ -4228,8 +4071,6 @@ export class App {
       }
     }
     const spineOut = this.settleSpineRun(sim, sum, settled, climb, board, kept, mi);
-    this.spineRaw = spineOut.raw;
-    this.spineLostTo = spineOut.lostTo;
     // (Round 8, the photo lane: the stickers it earned take the frames this run kept of them.)
     this.shots?.settle(spineOut.outcome.stickers);
     // (Round 9: what it opened is said once on the title's doors.)
@@ -4317,10 +4158,7 @@ export class App {
       ? { text: trR('results.button.full'), aria: trR('results.aria.full', { mountain: mountainName(this.mountain.id) }) }
       : this.againLabel(duelLabel ?? runAgainLabel(friendLabel, grudgeNext, friendLabel?.beaten === false || grudgeNext ? null : this.promiseNext(you, key, climb?.spot ?? null)), spineOut.primary, friendLabel?.beaten === false, spineOut.lostTo, key);
     if (stage) this.againTo = null;
-    this.againFixed = friendLabel?.beaten === false ? againWords : null;
     const nextGoal = this.goalNow();
-    // (Round 12, R2: a call is offered only where the next run can carry it, goals.ts callOpen.)
-    const callable = callOpen(nextGoal);
     this.results = {
       score: sim.score,
       distance: sim.distance,
@@ -4381,7 +4219,7 @@ export class App {
       // the finishing place (results.ts, only when it was better).
       rankAtCrash: this.rankAtCrash,
       runAgainLabel: againWords,
-      spine: offer.offer === 'revive' ? { ...spineOut.view, swap: null } : spineOut.view,
+      spine: spineOut.view,
       twelve,
       nextUnlock: unlocked.length ? null : nextUnlock(d),
       sendItBack: this.friendBeaten(sim),
@@ -4414,7 +4252,6 @@ export class App {
       // (Round 12, R2: "Call your rival" from level 7, on a mountain's own race.)
       // (r1: a call that can only be stopped where a duel, the last race or a friend's challenge rides next (n54); a link
       // for another mountain or the Daily no longer hides it (n18); a call whose record no longer rides is none (n27).)
-      rivalCall: featureOpen(d, 'rival') && mi >= 0 && !this.night && !this.trialRun && (callable || this.callOn(key)) ? { called: this.callOn(key)?.name ?? null, open: callable } : null,
       ridden: { survived: [...this.ridden.survived], finales: [...this.ridden.finales], legends: [...this.ridden.legends], pieces: [...this.ridden.pieces], races: [...this.ridden.races], chains: this.ridden.chains, falls: this.tumbles, saves: this.ridden.saves, charms: [...new Set(this.spineFacts.charms)].map((k) => charmName(k)) },
       goal: this.goal,
       nextGoal,
@@ -4436,9 +4273,6 @@ export class App {
     this.audio.setScene('results');
     // The card's sounds start on its first painted frame, where its CSS beats start: anchored here, a
     // long frame at open put the count-up ticks over a frozen card. Skipped if the card went meanwhile.
-    this.coinsLanded = 0;
-    this.chimesLanded = 0;
-    this.chimedRows.clear();
     const seq = ++this.resultsSeq;
     const model = this.results;
     const live = (): boolean => seq === this.resultsSeq && this.phase === 'results' && this.results === model;
@@ -4468,8 +4302,7 @@ export class App {
 
   /**
    * Round 9, the shop lane: the stage lines this run crossed go to the sled it rode (its track's tiers open by riding,
-   * tracks.ts), and a mountain's mastery board past a third, two thirds or all of its stars opens the next piece of
-   * its set (garage.ts SETS). Both are the game layer's, after the run has settled: nothing of the garage reaches the
+   * tracks.ts), and a mountain's medals past 4, 8 or all 12 open the next piece of its set (garage.ts SETS). Both are the game layer's, after the run has settled: nothing of the garage reaches the
    * sim or the bot, and a run that crashes early still counts the lines it rode.
    */
   private settleShop(sim: Sim, mastery: { got: number; of: number } | null): void {
@@ -4484,7 +4317,7 @@ export class App {
     const set = SETS[m];
     if (!set) return;
     const held = d.sets?.[m] ?? 0;
-    const now = setPiecesFor(mastery.got, mastery.of);
+    const now = setPiecesFor(worthOn(d, m));
     for (let i = held; i < now; i++) {
       const id = set[i];
       const shelf = i === 0 ? 'scarf' : i === 1 ? 'trail' : 'ornament';
@@ -4548,10 +4381,13 @@ export class App {
       board,
       open: MOUNTAINS.filter((m) => this.isOpen(m)).map((m) => m.id),
       dailyReady: this.dailyReady,
+      // (Today's race with its gold won, or its next medal further off than one good run: the button takes you home.)
+      home: dayMedal && !this.night && !this.trialHere() && (dayMedal.off === null || dayMedal.off > NEAR_MEDAL_S) ? homeGoal(d, MOUNTAINS.filter((m) => this.isOpen(m)).map((m) => m.id), (id) => this.boardFor(id)) : null,
       cupPool: this.mountain.id === 'cup' ? this.cupPool : undefined,
       record: this.run ? recordToString(this.run.toRecord(d.name)) : undefined,
       // (The night's depth in legs finished, on the leg it ended on: the album's Long Night stickers.)
       ...(this.nightEnd ? { nightLegs: this.nightEnd.legs } : {}),
+      medals: { worth: medalWorth(d), rise: Math.max(0, medalWorth(d) - this.medalsAtStart), day: this.mountain.id === 'daily' && settled.daily ? Math.max(0, settled.daily.best - this.dayMedalAtStart) : 0 },
     };
     // (Round 12, dev server only: nor do a feel run's stickers keep its record for their frame, for the same reason.)
     // (And a short first run's: shortrun.ts.)
@@ -4570,7 +4406,7 @@ export class App {
     // button (r1, n1). It gives way to a plain Run Again whose reason is the call, never to the next button down the
     // list, "Today's Daily" (the recheck's n17). goals.ts buttonWithCall; callRival works it out again on each pick.)
     const primary = buttonWithCall(raw, this.goalNow());
-    this.againTo = primary.kind === 'daily' ? 'daily' : primary.kind === 'duel' && next ? MOUNTAINS[duelMountain(next)].id : null;
+    this.againTo = primary.kind === 'daily' ? 'daily' : primary.kind === 'home' ? (primary.goal?.id ?? null) : primary.kind === 'duel' && next ? MOUNTAINS[duelMountain(next)].id : null;
     return { outcome, view: resultsSpine({ ...outcome, primary }, d, today), primary, raw, lostTo };
   }
 
@@ -4618,70 +4454,6 @@ export class App {
     if (t) this.promised = { key, name: t.entry.name, score: t.entry.score, record: t.entry.record, rematch: true, ...(time !== null ? { time } : {}) };
   }
 
-  /** Round 8: the results' secondary action, a mission held too long swapped for the next (missions.ts, once a
-   *  day). Not offered while a revive is (its second settle starts again from the missions the run began with). */
-  private swapMission(id: string): void {
-    const r = this.results;
-    if (this.phase !== 'results' || !r?.spine?.swap || r.spine.swap.id !== id) return;
-    const d = this.save.data;
-    if (!swapMission(d.missions, id, this.daily.tagline, { unlockedBiomes: unlockedBiomes(unlockMark(d)) })) return;
-    this.save.flush();
-    const was = r.spine.swap.text;
-    const fresh = missionViews(d.missions).find((v) => !r.missions.some((o) => o.text === v.text));
-    // (The next goal again: the swapped mission may have been it. r1, n17.)
-    this.results = { ...r, spine: { ...r.spine, swap: null }, missions: [...r.missions.filter((v) => v.text !== was), ...(fresh ? [fresh] : [])], nextGoal: this.goalNow() };
-    this.ui.updateResults(this.results);
-    this.ui.toast(tm('missions.swapped'), 'mission', fresh?.text);
-  }
-
-  /** Round 12 (R2): "Call your rival" from Details (level 7): the rider of this race to race each run here, held on
-   *  the save until beaten or changed (null: stop). Ride, the press and the plain Run Again then name them. */
-  private callRival(name: string | null): void {
-    const r = this.results;
-    if (this.phase !== 'results' || !r?.rivalCall) return;
-    const d = this.save.data;
-    const key = this.mountainKey();
-    if (name === null) this.dropCall(key);
-    else {
-      // (Only where a new call can ride next, and only a rider ahead of this run and of your best as it started, on the
-      // time it rides next: a time already beaten is no goal. r1, n12, n54. Details offers on the same real time, so a
-      // refusal is rare; it is said, never silent: the recheck's n15, n25.)
-      const refuse = (): void => {
-        this.results = { ...r, rivalCall: { ...r.rivalCall!, refused: name } };
-        this.ui.updateResults(this.results);
-      };
-      if (r.rivalCall.open === false || !this.run) return refuse();
-      const t = this.ghosts.tracks.find((q) => q.entry.name === name && q.entry.kind !== 'you' && q.entry.kind !== 'friend');
-      if (!t || !recordOk(t.entry.record)) return refuse();
-      const st = realStanding(t);
-      const best = this.bestAtStart ? bestStanding(this.bestAtStart) : null;
-      if (!aheadOf(st, this.youStanding(this.run.sim)) || (best && !aheadOf(st, best))) return refuse();
-      const time = st.time;
-      (d.rivals ??= {})[key] = { name, score: t.entry.score, record: t.entry.record, ...(time !== null ? { time } : {}) };
-    }
-    this.save.flush();
-    // (A "Rematch" with another rider becomes a plain Run Again, whose reason is the called rival: matched by name, never
-    // by the label's words (r1, n24), and its promise to the field goes with it. Worked out again from the spine's own
-    // button on every pick and every stop, so a stop brings the rematch back with its promise: the recheck's n9.)
-    const raw = this.spineRaw;
-    let button: Partial<ResultsModel> = {};
-    if (raw?.kind === 'rematch' && r.spine) {
-      if (this.promised?.rematch) this.promised = null;
-      const b = buttonWithCall(raw, this.goalNow());
-      // (A friend's challenge up holds Run Again's words and promises nobody, as againLabel.)
-      if (b === raw && !this.againFixed) this.promiseRematch(raw, this.spineLostTo, key);
-      button = { runAgainLabel: this.againFixed ?? { text: b.text, aria: b.aria }, spine: { ...r.spine, primary: { kind: b.kind, text: b.text, sub: b.sub, aria: b.aria } } };
-    }
-    const next: ResultsModel = {
-      ...r,
-      rivalCall: { called: this.callOn(key)?.name ?? null, open: r.rivalCall.open },
-      nextGoal: this.goalNow(),
-      ...button,
-    };
-    this.results = next;
-    this.ui.updateResults(next);
-  }
-
   /** The results' one button may name another place (today's Daily, a duel's home ground): Run Again goes there. */
   private followAgain(): void {
     const to = this.againTo;
@@ -4697,29 +4469,11 @@ export class App {
     this.save.data.mountain = m.id;
   }
 
-  /** A results reward landed in the wallet (results.ts, flown or not): its coin, in landing order. Under
-   *  reduced motion the card lands whole and cueResults plays the one coin. */
-  private rewardLanded(): void {
+  /** A beat of the results' story (ui/sequence.ts): a mallet as the card turns over. Reduced motion lands it whole:
+   *  none. */
+  private resultsBeat(kind: 'card' | 'button', i: number): void {
     if (this.phase !== 'results' || reduced()) return;
-    this.resultsSound('coin', this.coinsLanded++);
-  }
-
-  /** A mission's Done stamp started on screen (results.ts): its chime, in landing order, once per row.
-   *  A list folded away or scrolled out of view draws no stamp and makes no sound. Under reduced
-   *  motion the card lands whole and cueResults plays the one chime. */
-  /** A beat of the results' sequence (ui/sequence.ts): a tick as the rank bar starts each stretch, the stamp as a
-   *  page turns at the top, a mallet as each card turns over. Reduced motion lands the sequence whole: none. */
-  private resultsBeat(kind: 'fill' | 'page' | 'card' | 'button', i: number): void {
-    if (this.phase !== 'results' || reduced()) return;
-    if (kind === 'fill') this.resultsSound('results-tick', Math.min(9, 5 + i * 2));
-    else if (kind === 'page') this.resultsSound('results-stamp');
-    else if (kind === 'card') this.resultsSound('results-mallet', i);
-  }
-
-  private missionStamp(row: number): void {
-    if (this.phase !== 'results' || reduced() || this.chimedRows.has(row)) return;
-    this.chimedRows.add(row);
-    this.resultsSound('mission', this.chimesLanded++);
+    if (kind === 'card') this.resultsSound('results-mallet', i);
   }
 
   /** The friend's challenge on this mountain, for the Rematch label: only a ghost that will ride (an
@@ -4809,7 +4563,6 @@ export class App {
       key,
       mi,
       day: this.daily.tagline,
-      biome: biomeForSeed(this.mountain.seed),
       board: mi >= 0 ? this.boardFor(this.mountain.id) : null,
       friend,
       duel: duel?.kind === 'duel' ? { name: duel.rider.name, time: homeTime(duel.rider) } : null,
@@ -4817,8 +4570,7 @@ export class App {
       called: called ? { name: called.name, time: called.time ?? null } : null,
       rematch: promised ? { name: promised.name, time: promised.time ?? null } : null,
       grudge: grudge ? { name: grudge.name, time: null } : null,
-      // (r1, n14, n21: the course's line, which a distance mission must not pass, and the riders the field withholds.)
-      courseM: finishZOfKey(key),
+      // (r1, n21: the riders the field withholds.)
       short: mi >= 0 && this.shortNow(),
       withheld: withheldRiders(d.twelve),
     });
@@ -5391,6 +5143,7 @@ export class App {
     const last = sim.course.stages[sim.endStage];
     this.ghosts.leftAlone = leftAlone(sim.idleTicks);
     this.ghosts.pace(tick, sim.s.z, this.phase === 'run' && !sim.finished && !sim.s.crashed, sim.lineZ, this.short ? SHORT_OPEN_M : last.z1 - last.z0);
+    this.relayHere(sim);
     this.ghostPoses.clear();
     for (const t of this.ghosts.tracks) {
       const p = this.pooledPose(t.entry.id);
@@ -5433,6 +5186,7 @@ export class App {
       rivals,
       race,
       tracks: this.ghosts.tracks,
+      tuck: this.ghosts.tuck?.k ?? 0,
       poses: this.ghostPoses,
       // The rider as rendered, on the poses' render tick: the pill's gap no longer flickers.
       riderZ: this.view.z,
@@ -5496,9 +5250,7 @@ export class App {
           }
           break;
         case 'bank':
-          // (Round 11, first2: not for a combo a save paid: that moment is the save's card, and two first cards at once cut
-          // the first off in under a second.)
-          if (b.points >= FIRST_COMBO_POINTS && !events.some((e) => e.type === 'ward')) this.teach.first('combo', this.save.data.hints, this.ui, b.points);
+          // (A combo is never said since DECISIONS 511: its moves fill the lantern, and the lantern shows it.)
           break;
         case 'passedBy':
           // (A ghost riding past your wreck pays nothing: the results wait a moment for its flash, and
@@ -5547,6 +5299,8 @@ export class App {
       sim,
       airTicks: this.airTicks,
       ghostPoses: this.ghostPoses,
+      carried: this.phase === 'run' ? this.ghosts.carried : null,
+      tuck: this.ghosts.tuck,
       playerVisible: true,
       occluders: this.ui.occluders(),
       // Where the HUD hung the avalanche mirror (top-centre, over its danger meter); null with no chase.
@@ -5583,7 +5337,7 @@ export class App {
         // the next has come back.
         wipeouts: sim.s.getUps < GET_UPS || this.tumbles > 0 ? { left: sim.s.getUps, of: GET_UPS, back: sim.s.getUps < GET_UPS ? Math.min(1, Math.max(0, (sim.s.z - sim.s.getUpZ) / GET_UP_BACK_M)) : 0 } : null,
         gifts: runPay(sim) + this.passBonus,
-        lantern: { charge: sim.s.lantern, cells: sim.cells, dashing: sim.s.dash > 0, wards: sim.stats.wards, dashes: sim.stats.dashes, sig: lanternSignals(sim, sim.s.drafting) },
+        lantern: { charge: sim.s.lantern, cells: sim.cells, dashing: sim.s.dash > 0, wards: sim.stats.wards, dashes: sim.stats.dashes, sig: lanternSignals(sim, sim.s.drafting), power: this.powerNow(sim) },
         combo: { active: c.active, pending: c.pending, mult: c.multiplier, chain: c.chain, timer: c.window > 0 ? c.timer / c.window : 0, stake: hm.stake, fuse: hm.fuse, pace: hm.pace, charge: this.teach.comboCharge(sim) },
         speed: sim.s.speed,
         nextGhost: next,
@@ -5606,6 +5360,7 @@ export class App {
         drifting: sim.s.drifting,
         slip: sim.s.slip,
         onIce: sim.s.onIce,
+        wall: sim.onBig ? 0.15 + 0.85 * sim.wallStore : 0,
         boostGlow: sim.s.boostGlow,
         drafting: sim.s.drafting,
         comboChain: c.chain,
@@ -5659,6 +5414,36 @@ export class App {
     this.passedThisRun.add(ev.track.entry.id);
   }
 
+  /** Metres to the nearest rider ahead with a power-up to take, while none is held; Infinity with none. */
+  private carrierIn(sim: Sim): number {
+    let near = Infinity;
+    if (sim.held < 0) for (const t of this.ghosts.tracks) if (t.ready && t.power >= 0) {
+      const d = this.ghosts.zAt(t, sim.tick) - sim.s.z;
+      if (d > 0 && d < near) near = d;
+    }
+    return near;
+  }
+
+  /** What the lantern wears: the power-up it holds, or the one running (Sim.held, Sim.firing). */
+  private powerNow(sim: Sim): { name: string; left: number; held: boolean } | null {
+    const f = sim.held >= 0 ? { id: sim.held, left: 1 } : sim.firing;
+    return f ? { name: charmName(CHARMS[f.id].key), left: f.left, held: sim.held >= 0 } : null;
+  }
+
+  /** The stage lines this run has had its relay at (ghosts.ts relay): as each is crossed with nobody near, a rider joins. */
+  private relayed = 0;
+
+  private relayHere(sim: Sim): void {
+    const n = sim.stageTicks.length;
+    if (n < this.relayed) this.relayed = 0;
+    if (n === this.relayed) return;
+    this.relayed = n;
+    if (this.phase !== 'run' || sim.finished || sim.s.crashed || this.short) return;
+    const st = sim.course.stages[n - 1];
+    const s = (sim.stageTicks[n - 1] - (sim.stageTicks[n - 2] ?? 0)) / 60;
+    this.ghosts.relay(sim.tick, sim.s.z, sim.s.speed, s, st.z1 - st.z0, sim.lineZ);
+  }
+
   /** A sim event's game logic: the crash, onboarding, the event telegraph and the revive cut. */
   private onSimEvent(e: SimEvent): void {
     switch (e.type) {
@@ -5674,7 +5459,8 @@ export class App {
         if (e.phase === 'release') this.markHint('drift');
         break;
       case 'takeoff':
-        if (e.kind === 'pop') this.markHint('pop');
+        // (A big wall's launch is the wall's own: the flat's jump is still to be named.)
+        if (e.kind === 'pop' && !this.run?.sim.offWall) this.markHint('pop');
         // Holding the button through a kicker's lip wastes its pop: taught on the next approach.
         if (e.kind === 'lip' && this.run) this.heldLip = this.run.sim.s.action;
         break;
@@ -5697,6 +5483,12 @@ export class App {
       case 'wall':
         // (22 December 2026: a wall that paid is the wall's lesson done.)
         if (e.phase === 'drop' || e.phase === 'launch') this.markHint('wall');
+        break;
+      case 'power':
+        if (e.phase === 'caught') {
+          this.spineFacts.charms.push(CHARMS[e.id]?.key ?? String(e.id));
+          this.markHint('charm');
+        }
         break;
       case 'charm':
         if (e.id >= 0) this.spineFacts.charms.push(CHARMS[e.id]?.key ?? String(e.id));
@@ -5938,6 +5730,7 @@ export class App {
         lit: s.lantern >= 100,
         // (Round 11, clear3: whole cells lit, for run 1's boost tip, which waits for two.)
         cells: Math.floor(s.lantern / 100),
+        power: sim.held >= 0,
         dashed: sim.stats.dashes > 0,
         // (Round 12, q3: the saves so far, read only: a ward that costs no whole cell is a save to the boost's tip too.)
         wards: sim.stats.wards,
@@ -5948,7 +5741,7 @@ export class App {
         // (Round 11, teach1: the tips' quiet moment and their moments.)
         near: this.riderNear(sim),
         busy: !(this.ui.tipQuiet?.() ?? true),
-        gateIn: this.teach.gateIn(sim),
+        gateIn: sim.b ? this.carrierIn(sim) : this.teach.gateIn(sim),
         wallIn: this.wallIn(sim),
         gateFirst: this.startHold !== null,
         lineSince: this.teach.lineSince,
@@ -5962,7 +5755,10 @@ export class App {
         combo: sim.combo.active && sim.combo.chain >= 3,
         comboClock: sim.combo.window > 0 ? sim.combo.timer / sim.combo.window : 1,
         racing: this.director.bannerRace,
+        lineSoon: (sim.lineZ - s.z) / Math.max(8, s.speed),
+        upWall: sim.onBig ? sim.wallPeak : null,
         comboPaid: this.teach.paidNow,
+        brief: voice.brief,
         litCard: firstMet('lantern', h, this.save.data.runs),
         may: (k) => askLesson(voice, k),
       },
@@ -5981,7 +5777,9 @@ export class App {
     // Steered and drifted once: the touch zone outlines fade out for good (the labels stay).
     const learned = (h.steer ?? 0) >= 1 && (h.drift ?? 0) >= 1;
     // (Round 10: each thumb ring wears its word until its zone is used: steered, or the button held.)
-    this.ui.lessonState?.({ riding: true, drag: (h.steer ?? 0) >= 1, hold: (h.crouch ?? 0) >= 1 || (h.pop ?? 0) >= 1 || (h.drift ?? 0) >= 1 });
+    // (On a save's first run only: "Drag to steer" stood over a second.)
+    const first = this.save.data.runs === 0;
+    this.ui.lessonState?.({ riding: true, drag: !first || (h.steer ?? 0) >= 1, hold: !first || (h.crouch ?? 0) >= 1 || (h.pop ?? 0) >= 1 || (h.drift ?? 0) >= 1 });
     // (Round 12, q1: the lesson up stands in the low place by the Voice's leave, asked every frame; given way to a gate's
     // row it goes from sight, and comes back as the coach's when it may.)
     if (hint.show !== undefined) this.hintShown = hint.show;

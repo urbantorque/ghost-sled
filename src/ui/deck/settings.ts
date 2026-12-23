@@ -3,9 +3,6 @@ import { type Deck, deckOf } from './index';
 // The settings' words (round 10, W1 and W2): sound, quality and its line, the two switches.
 
 export const SETTINGS = {
-  'settings.title': 'Settings',
-  'settings.close': 'Close',
-  'settings.back': 'Back',
   'settings.sound.head': 'Sound',
   'settings.master': 'Master',
   'settings.music': 'Music',

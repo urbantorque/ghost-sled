@@ -1,17 +1,18 @@
 import { ChaosEvent, ChaosRoll } from '../sim/chaos';
-import { CHUNK_LEN, Course, Obstacle, Ramp } from '../sim/course';
+import { CHUNK_LEN, Course, type CourseRules, Obstacle, Ramp } from '../sim/course';
+import { PIPE, type PipeWall } from '../sim/pipes';
 import { clamp, datan2, dcos, dsin, lerp, smoothstep, wrapAngle } from '../sim/dmath';
 import { DRAFT_BIT, InputRecorder, LogEvent, packInput } from '../sim/input';
 import { Rng, hash32, hashFloat } from '../sim/prng';
 import { RunRecord, applyLogEvent } from '../sim/replay';
-import { type RiderPoint, RivalWatch, draftsOn, riderPoint } from '../sim/rivals';
+import { type RiderPoint, RivalWatch, catchToken, draftsOn, riderPoint } from '../sim/rivals';
 import { DT, LANTERN, Sim, TICK_RATE, TRACK_BANK, TRACK_DAMP, wallYaw } from '../sim/sim';
 import { FLOOR, WALL } from '../sim/oldrun';
 import type { KitRider } from '../sim/kit';
 import { Lines } from './lines';
 import type { RideStyle } from './roster';
 import { AirPlan, Flight, PlanResult, Rot, RotParams, actionAt, predictFlight, runPlan, solveFlip, solveSpin, steerAt } from './model';
-import { POWER } from '../sim/core';
+import { POWER, fieldPowers } from '../sim/core';
 import { CHARM, LANE_W, STARTER_POOL, charmFamily, synergiesOf } from '../sim/charms';
 import { GRAB_LATCH, TRICK } from '../sim/tricks';
 import { type MomentGate, type MomentPath, type MomentPlay, gateX, pathOff } from '../sim/moments';
@@ -477,11 +478,38 @@ export class Bot {
     this.steer.apply(now);
     const was = this.act.value;
     this.act.apply(now);
+    const wall = this.sim.b ? this.wallHands(now) : -1;
+    if (wall >= 0) return wall;
     if (this.act.value === 1 && was === 0 && !this.sim.s.grounded) this.armed = true;
     return packInput(this.steer.value, this.act.value === 1, false, now < this.spiritUntil);
   }
 
   private spiritUntil = -1;
+  private wallSteer = 0;
+
+  /** The big walls (sim/pipes.ts): this rider's hands on a wall it goes for, or -1 where it rides as ever. The better the
+   *  rider the likelier it goes, the higher it climbs and the later it lets go; it never waits for the grip to be gone,
+   *  but a poor one sometimes has it go. */
+  private wallHands(now: number): number {
+    const c = this.course;
+    const s = this.sim.s;
+    if (s.finished || s.crashed || s.tumble > 0 || s.fall !== 0) return -1;
+    let w: PipeWall | null = null;
+    for (const at of c.bigWalls) if (s.z > at.z0 - 32 && s.z < at.z1 - 4) w = at;
+    const inPipe = c.pipeK(s.z) > 0.3;
+    if (!w || hashFloat(this.key, w.z0, 0x3a11) > 0.3 + 0.66 * this.t.skill) return inPipe && this.sim.onBig ? packInput(0, false, false) : -1;
+    if (!s.grounded) return inPipe && this.sim.wallSide === 0 && s.z > w.z0 ? packInput(0, false, false) : -1;
+    if (this.mode !== 'ride') return -1;
+    if (now % 5 === 0) {
+      const ahead = s.z + s.speed * (0.4 + 0.12 * (1 - this.t.skill));
+      const want = Math.min(PIPE.top - 3, 7 + 11 * this.t.skill * (0.8 + 0.4 * hashFloat(this.key, w.z0, 0x51)));
+      const x = c.centerX(ahead) + w.side * (c.halfWidth(ahead) + want);
+      this.wallSteer = clamp((datan2(x - s.x, 22) - s.velHeading) * 3.2, -1, 1);
+    }
+    const low = 0.1 + 0.3 * (1 - this.t.skill) * hashFloat(this.key, w.z0, 0x52);
+    const go = this.sim.onBig && this.sim.wallSide === w.side && (this.sim.grip < low || w.z1 - s.z < 8 + 12 * hashFloat(this.key, w.z0, 0x53));
+    return packInput(this.wallSteer, !go, false);
+  }
 
   /** Spend a lantern on a dash, as a person would: only with one to spare over the wards this rider keeps,
    *  on the ground and out of a trick's set-up, either on an open straight (by temperament) or to ride as a
@@ -491,7 +519,9 @@ export class Bot {
     const t = this.t;
     if (s.dash > 0 || now < this.spiritUntil + 40 || !s.grounded || this.mode !== 'ride' || s.tumble > 0) return;
     // (In a showdown every lantern is a dash, the moment the line is open.)
-    if (Math.floor(s.lantern / LANTERN) <= (this.racing >= 0 ? 0 : t.dashKeep)) return;
+    // (And one that holds a power-up spends it on that, when it is of use.)
+    const fire = this.firesNow();
+    if (Math.floor(s.lantern / LANTERN) <= (this.racing >= 0 || fire ? 0 : t.dashKeep)) return;
     // A rider who tries a set piece that wants control does not dash into it, or in the three seconds before
     // it (nobody who has ridden Old Town twice does): a dash is 7 m/s the slalom has no room for.
     if (this.holdsDash() || this.keepsLight()) return;
@@ -500,7 +530,19 @@ export class Bot {
       return;
     }
     if (this.goal || !this.openAhead(s.z, s.speed, 1.6)) return;
-    if (this.rng.chance((t.dashRate * this.interval) / TICK_RATE)) this.spiritUntil = now + 3;
+    if (this.rng.chance(((fire ? 0.25 + 0.75 * t.skill : t.dashRate) * this.interval) / TICK_RATE)) this.spiritUntil = now + 3;
+  }
+
+  /** Whether the power-up held is of use here: the wall runners as a big wall comes up, the wings clear of one, the
+   *  avalanche anywhere. */
+  private firesNow(): boolean {
+    const held = this.sim.held;
+    if (held < 0) return false;
+    if (held === POWER.wave) return true;
+    const z = this.sim.s.z;
+    let next = Infinity;
+    for (const w of this.sim.course.bigWalls) if (w.z1 > z) next = Math.min(next, w.z0 - z);
+    return held === POWER.wall ? next < 160 : next > 380;
   }
 
   /** Whether the set piece this rider is in, or about to be in, is one it tries and one a dash would spoil. */
@@ -2445,8 +2487,8 @@ function lampX(line: LampLine, z: number): number {
  *  round 10's, as every pool so far was made. */
 export interface BotRules {
   window?: boolean;
-  /** The core ride (core.ts), beside the window. */
-  core?: boolean;
+  /** The core ride (core.ts), beside the window; 2, the big walls beside it (pipes.ts). */
+  core?: CourseRules;
 }
 
 /** Plays one bot run on the real Sim and also returns the finished Sim (for stats) and its track. With a field
@@ -2456,14 +2498,16 @@ export function runBot(seed: number, chaos: ChaosRoll, profile: BotProfile, maxT
   const charmPool = profile.charmPool ?? STARTER_POOL;
   // (Round 12: a window run rides round 11's rules too, lines and all, as a record with bit 30 must.)
   const win = rules.window === true;
-  const core = win && rules.core === true;
-  const sim = new Sim(win ? { seed, chaos, sled: profile.sled, charmPool, mech: { lines: true }, window: true, ...(core ? { core: true } : {}) } : { seed, chaos, sled: profile.sled, charmPool });
+  const core: Pick<RunRecord, 'core' | 'big'> = win && rules.core ? (rules.core === 2 ? { core: true, big: true } : { core: true }) : {};
+  const sim = new Sim(win ? { seed, chaos, sled: profile.sled, charmPool, mech: { lines: true }, window: true, ...core } : { seed, chaos, sled: profile.sled, charmPool });
   const bot = new Bot(sim, profile);
   const rec = new InputRecorder();
   const cap = maxTicks + 2;
   const track: Track = { n: 0, x: new Float32Array(cap), y: new Float32Array(cap), z: new Float32Array(cap), flags: new Uint8Array(cap) };
   const tracks = field ? field.tracks : [];
-  const watch = field ? new RivalWatch(tracks.length, (i) => field.duel[i], () => true, sim.course.finishZ, win) : null;
+  // (The big walls' rules: the riders ahead carry the power-ups, as a live field does.)
+  const powers = sim.b ? fieldPowers(tracks.length, chaos.seed) : [];
+  const watch = field ? new RivalWatch(tracks.length, (i) => field.duel[i], () => true, sim.course.finishZ, win, sim.b ? { of: (i) => powers[i], take: (i) => void (powers[i] = -1) } : null) : null;
   const them: (RiderPoint | null)[] = tracks.map(() => null);
   const tokens: LogEvent[] = [];
   while (sim.tick < maxTicks && !sim.s.crashed && !(sim.finished && sim.tick >= sim.s.finishTick + COAST_TICKS)) {
@@ -2499,6 +2543,7 @@ export function runBot(seed: number, chaos: ChaosRoll, profile: BotProfile, maxT
         else if (e.type === 'showdown') bot.showdownOver();
         if (e.type === 'showdown' && e.phase === 'won') tokens.push(LogEvent.Showdown);
         else if (e.type === 'steal' || e.type === 'gift') tokens.push(LogEvent.Steal);
+        else if (e.type === 'catch') tokens.push(catchToken(e.power));
       }
     }
   }
@@ -2511,7 +2556,7 @@ export function runBot(seed: number, chaos: ChaosRoll, profile: BotProfile, maxT
     chaos,
     sled: profile.sled,
     charmPool,
-    ...(win ? { mech: { lines: true }, window: true, ...(core ? { core: true } : {}) } : {}),
+    ...(win ? { mech: { lines: true }, window: true, ...core } : {}),
     inputs: rec.encode(),
     ticks: rec.tickCount,
     score: sim.score,

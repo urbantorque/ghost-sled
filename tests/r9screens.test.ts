@@ -10,7 +10,7 @@ import { rewardsLine } from '../src/ui/fmt';
 // held without a browser. The detectors r9-screenbars.ts runs over the captures are held to known cases here (these
 // pass), and the bars the game's own copy can be read for without a page. Milestone 0 wrote those two as `it.fails`
 // (19 of 50 pages, 33 of 33 missions); the ui lane's copy pass (round 9, U2) turned them over, and they are plain
-// tests now. Each prints its figure. The browser bars (words, one primary, said once, nothing lost, Run Again) are
+// tests now. Each prints its figure. The browser bars (words, one primary, said once, nothing lost, Ride Again) are
 // scripts/playtest/r9-screenbars.ts over r9-truth.js's captures.
 
 const at = (texts: string[][]): Chunk[] => texts.flatMap((box, b) => box.map((t) => ({ t, box: b })));

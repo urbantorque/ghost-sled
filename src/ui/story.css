@@ -1,8 +1,8 @@
 /*
-  Round 9 (U2, U3): the results as three beats over the scene (sequence.ts), and Details one level down
-  (results.ts), on tokens.css and kit9.css. Desk first: the moment at the top of the logo's side, the one column at
-  the far edge, so the rider stays the picture. Then a screen held upright (the moment over the sky, the column in the
-  thumbs' band under the rider: contract C6's band), and a short landscape phone.
+  The results (DECISIONS 513, sequence.ts): the scene is the picture, and the words stand at its corners as the title's
+  do (title.css). Top left the place and its sentence; bottom right the one card, when there is one, over the one button;
+  top right the round buttons. On a screen taller than it is wide the column and the round buttons share the thumbs' band
+  under the rider (contract C6). "Your run" is a short sheet from the column's side.
 */
 
 /* A light scrim where the words stand, the middle left to the scene. */
@@ -10,8 +10,8 @@
   display: block;
   padding: 0;
   background:
-    radial-gradient(110% 80% at 100% 100%, rgba(8, 12, 30, 0.56) 0%, rgba(8, 12, 30, 0.26) 42%, rgba(8, 12, 30, 0) 70%),
-    radial-gradient(80% 70% at 0% 0%, rgba(8, 12, 30, 0.42) 0%, rgba(8, 12, 30, 0) 60%);
+    radial-gradient(110% 80% at 100% 100%, rgba(18, 25, 51, 0.56) 0%, rgba(18, 25, 51, 0.26) 42%, rgba(18, 25, 51, 0) 70%),
+    radial-gradient(86% 78% at 0% 0%, rgba(18, 25, 51, 0.62) 0%, rgba(18, 25, 51, 0.24) 46%, rgba(18, 25, 51, 0) 68%);
 }
 
 .gs9-story {
@@ -25,45 +25,18 @@
   box-shadow: none;
 }
 
-/* ---- beat one: how you did ---- */
-/* The figure, and beside it the fact (the third critic: under the headline the fact's chip sat on the rider's pom-pom,
-   whose head stands under the logo's side in the results' shot); the rule under both, the word under the rule. So the
-   whole moment keeps above the rider's head and the fact inside the headline's rule. */
+/* ---- how you did: the place, and one sentence ---- */
 .gs9-mo {
   --mo: var(--c-text);
+  --soft: 0 2px 16px rgba(18, 25, 51, 0.8), 0 1px 3px rgba(18, 25, 51, 0.7);
   position: absolute;
   top: var(--st);
   left: var(--sl);
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  justify-items: start;
-  gap: 2px var(--sp-4);
   width: max-content;
-  max-width: min(48vw, 640px);
+  /* (It ends where the column and the sheet begin, whatever the frame's side insets.) */
+  max-width: min(48vw, 680px, calc(100vw - var(--sl) - var(--sr) - min(600px, 47vw) - var(--sp-4)));
   pointer-events: none;
-  text-shadow: var(--halo);
-}
-
-.gs9-mo > .gs9-mo-rule,
-.gs9-mo > .gs9-mo-word {
-  grid-column: 1 / -1;
-}
-
-.gs9-mo > .gs9-mo-fact {
-  grid-column: 2;
-  grid-row: 1;
-  margin: 0;
-}
-
-/* Round 11 (teach1, T2): where a paid combo's points went, once, a quiet line under the word (sequence.ts pointsLine). */
-.gs9-mo > .gs9-mo-pts {
-  grid-column: 1 / -1;
-  margin: 2px 0 0;
-  color: var(--text-dim, rgba(245, 243, 255, 0.86));
-  font-size: var(--fs-m);
-  font-weight: var(--fw-label);
-  line-height: var(--lh-text);
+  text-shadow: var(--soft);
 }
 
 .gs9-mo.is-win {
@@ -74,161 +47,78 @@
   --mo: var(--c-silver);
 }
 
-.gs9-mo-figrow {
-  display: flex;
-  align-items: baseline;
-  gap: 0.25em;
-}
-
 .gs9-mo-fig {
-  color: var(--mo);
-  font-size: var(--fs-display);
-  font-family: var(--display);
-  font-style: italic;
-  font-weight: var(--fw-display);
-  letter-spacing: -0.015em;
-  line-height: 0.95;
+  /* (The italic's foot hangs left of its box: in line with the sentence under it.) */
+  margin: 0 0 0 0.03em;
   padding-right: 0.08em;
-}
-
-.gs9-mo-of {
-  font-size: var(--fs-xl);
+  color: var(--mo);
   font-family: var(--display);
   font-style: italic;
   font-weight: var(--fw-display);
+  font-size: clamp(64px, 17vmin, 168px);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
 }
 
-/* A wreck's figure sits a little crooked (ART.md 10). (The rotate property, not transform: the beat's animation fills
-   transform and drew it straight, as both critics saw.) */
-.gs9-mo.is-wreck .gs9-mo-figrow {
-  rotate: -3deg;
+/* (A wreck's figure is longer, and sits a little crooked, ART.md 10. The rotate property, not transform: the beat's
+   animation fills transform.) */
+.gs9-mo.is-wreck .gs9-mo-fig {
+  rotate: -2deg;
   transform-origin: left bottom;
+  font-size: clamp(52px, 13vmin, 128px);
 }
 
-/* The headline's rule: as wide as the headline, and the fact keeps inside it, clear of the rider. */
-.gs9-mo-rule {
-  justify-self: stretch;
-  height: 5px;
-  margin: 4px 0 6px;
-  border-radius: var(--r-pill);
-  background: var(--mo);
-  box-shadow: 0 0 0 2px var(--halo-c);
-}
-
-.gs9-mo-word {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.2em 0.6em;
-  font-size: var(--fs-xl);
-  font-family: var(--display);
-  font-style: italic;
-  font-weight: var(--fw-display);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  line-height: var(--lh-tight);
-  padding-bottom: 0.06em;
-}
-
-.gs9-mo-word .gs9-medal {
-  align-self: center;
-}
-
-/* Round 12 (q2, r1's n34): the mountain just ridden, after the time: the word's italic, a step down in size and weight
-   and dimmed, its capitals as written, so the headline stays the place, the word and the time. */
-.gs9-mo-where {
-  /* (Full colour: dimmed, it sank into a sunset's pink snow. Its size keeps it under the time.) */
-  color: var(--c-text);
-  /* (Round 12, q2, the critics' second recheck t3: on an upright phone and a short screen 0.7em was 11.76 px; nothing
-     is under 12 px, tokens.css.) */
-  font-size: max(12px, 0.7em);
-  font-weight: var(--fw-label);
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-/* The time in the word's italic 900, a step larger than its capitals so the figure stands as one (ART.md 10: the place,
-   its word and the time in italic 900). Round 9, the feelui lane: upright at 800 and a fifth smaller, it read as a
-   caption to the word. */
-.gs9-mo-time {
-  font-size: 1.14em;
-  letter-spacing: -0.01em;
-  text-transform: none;
-}
-
-.gs9-mo-fact {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  max-width: 100%;
-  padding: 6px 14px 6px 10px;
-  border-radius: var(--r-card);
-  background: rgba(18, 25, 51, 0.8);
-  box-shadow: inset 0 0 0 1px var(--hair);
-  text-shadow: none;
-  font-size: var(--fs-l);
+.gs9-mo-line {
+  margin: 4px 0 0;
+  font-size: clamp(18px, 3.3vmin, 32px);
   font-weight: var(--fw-label);
   line-height: var(--lh-text);
-  /* (Two even lines, not a figure split from its word at the end of the first: "11 of / 12 down." at 907x510. Round 10,
-     the sizes lane.) */
   text-wrap: balance;
 }
 
-.gs9-mo-fact.is-best {
-  color: var(--c-best);
+.gs9-mo-line .gs9-medal {
+  width: 1.36em;
+  height: 1.36em;
+  margin-right: 0.18em;
+  vertical-align: -0.34em;
 }
 
-.gs9-mo-bust {
-  width: 32px;
-  height: 32px;
-  flex: none;
-  margin: -2px 0 -2px -4px;
-  border-radius: var(--r-pill);
-  overflow: hidden;
-  background: rgba(18, 25, 51, 0.7);
-  box-shadow: inset 0 0 0 2px var(--rider, var(--c-text));
-}
-
-.gs9-mo-bust svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* ---- beats two and three: the one column at the far edge ---- */
+/* ---- the one card and the one button ---- */
 .gs9-col {
   position: absolute;
   right: var(--sr);
   bottom: var(--sb);
   display: grid;
   gap: var(--sp-3);
-  /* (Round 10, the sizes lane: 35vw, not 33: at 1080x607 a half of 356 px left the offer 3 px to spare.) */
-  width: clamp(320px, 35vw, 440px);
+  width: clamp(320px, 35vw, 460px);
 }
 
 .gs9-got {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--sp-1) var(--sp-4);
   align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-3);
 }
 
 .gs9-got-art {
-  grid-row: 1 / span 2;
-  position: relative;
   display: grid;
   place-items: center;
-  width: 72px;
-  height: 72px;
-  border-radius: var(--r-card);
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
   overflow: hidden;
   background: rgba(245, 243, 255, 0.08);
 }
 
-.gs9-got-art svg {
-  display: block;
-  width: 100%;
-  height: 100%;
+/* (A mountain opened: its picture, wide, with its name on it.) */
+.gs9-got-mtn {
+  min-height: clamp(112px, 25vh, 210px);
+}
+
+.gs9-got-mtn .gs9-poster-h {
+  font-size: clamp(24px, 4.4vmin, 38px);
 }
 
 .gs9-got-art > .gs9-i {
@@ -236,166 +126,136 @@
   height: 34px;
 }
 
+.gs9-got-art > .gs9-medal {
+  width: 38px;
+  height: 38px;
+}
+
 .gs9-got-art.is-gift > .gs9-i {
   color: var(--c-gift);
 }
 
-.gs9-got-k {
-  align-self: end;
-  color: var(--text-dim);
-  font-size: var(--fs-s);
-  font-weight: var(--fw-label);
-}
-
 .gs9-got-n {
-  align-self: start;
-  font-size: var(--fs-2xl);
+  margin: 0;
+  padding-bottom: 0.06em;
   font-family: var(--display);
   font-style: italic;
   font-weight: var(--fw-display);
+  font-size: clamp(20px, calc(var(--u) * 1.6), 30px);
   line-height: var(--lh-tight);
-  padding-bottom: 0.06em;
   overflow-wrap: anywhere;
 }
 
 .gs9-got-l {
-  grid-column: 2;
-  color: var(--text-dim);
+  margin: 2px 0 0;
+  color: rgba(245, 243, 255, 0.86);
   font-weight: var(--fw-text);
+  line-height: var(--lh-text);
+  text-wrap: pretty;
 }
 
-/* (Round 12, r1, n11: what gifts are for sits under the bar and the gifts, across the card, on a card with a reward or
-   the bar alone: in column 2 it made a column beside the bar and squeezed it.) */
-.gs9-got-l.gs9-gifts-for {
-  grid-column: 1 / -1;
-}
-
-/* Rider Rank's bar and the gifts, at the card's foot. */
-.gs9-rank {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--sp-3);
-  margin-top: var(--sp-3);
-  padding-top: var(--sp-3);
-  border-top: 1px solid var(--hair);
-  font-size: var(--fs-s);
-  font-weight: var(--fw-label);
-}
-
-.gs9-rank.is-bare {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.gs9-rank .gs9-bar {
-  height: 6px;
-}
-
-.gs9-gifts {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35em;
-  color: var(--c-gift);
-  white-space: nowrap;
-}
-
-/* A run that opened nothing turns over the bar alone. */
-.gs9-got.is-bar {
-  grid-template-columns: minmax(0, 1fr);
-  padding: var(--sp-3) var(--sp-4);
-}
-
-.gs9-got.is-bar .gs9-rank {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-/* The one button: the run, its words whole, its reason under them. */
 .gs9-go {
   width: 100%;
-  min-height: clamp(62px, 10vmin, 80px);
-  /* (Room above and below, so a reason in two lines never meets the pill's edge: round 10, the sizes lane.) */
-  padding: 6px var(--sp-4) 6px var(--sp-5);
+  min-height: clamp(68px, 11.6vmin, 96px);
+  padding: 8px var(--sp-5);
   justify-content: flex-start;
-  gap: 0.7em;
-  font-size: var(--fs-xl);
+  gap: 0.44em;
+  font-size: clamp(26px, 4.7vmin, 40px);
 }
 
 .gs9-go.is-long {
-  font-size: clamp(16px, calc(var(--u) * 1.2), 23px);
+  font-size: clamp(20px, 3.3vmin, 28px);
 }
 
 .gs9-go > .gs9-i {
-  width: 0.9em;
-  height: 0.9em;
+  width: 0.78em;
+  height: 0.78em;
 }
 
 .gs9-go-t {
   display: grid;
   flex: 1;
   min-width: 0;
-  gap: 4px;
+  gap: 2px;
   text-align: left;
 }
 
 .gs9-go-v {
-  line-height: 1;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: var(--lh-tight);
 }
 
 .gs9-go-why {
-  text-wrap: balance;
-  font-size: max(12px, 0.52em);
   font-family: var(--font);
   font-style: normal;
   font-weight: var(--fw-label);
-  letter-spacing: 0.01em;
+  font-size: clamp(15px, 2.4vmin, 19px);
+  letter-spacing: 0;
   line-height: 1.2;
   text-transform: none;
   white-space: normal;
-  opacity: 0.86;
+  text-wrap: balance;
 }
 
-/* Two equal columns, so the rows' splits line up and a button whose words change (the offer's "Loading…", "Gifts
-   Doubled", "No Ad Ready") keeps its box and moves nothing (round 10, the sizes lane: as a wrapping row each button was
-   as wide as its words, so the 2 by 2 did not line up and the offer's answer reflowed the row). An odd count gives the
-   first button, the offer or the garage, the row's width; the ad blocker's line takes a row of its own. */
+/* A friend to answer, or an offer: under the button, never beside it. */
 .gs9-foot {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: var(--sp-2);
 }
 
 .gs9-foot > .gs9-b {
   min-width: 0;
+  min-height: var(--hit);
   padding: 0 0.8em;
   gap: 0.45em;
 }
 
-/* (The greenlight review: on a narrow phone a pair's words, "Challenge a Friend", need the width their icon takes.) */
-@media (max-aspect-ratio: 1/1) and (max-width: 379px) {
-  .gs9-foot > .gs9-b-secondary {
-    padding-inline: var(--sp-2);
-  }
-
-  .gs9-foot > .gs9-b-secondary > .gs9-i {
-    display: none;
-  }
-}
-
-.gs9-foot > button:first-of-type:nth-last-of-type(odd),
 .gs9-foot > .gs9-ad-note {
   grid-column: 1 / -1;
 }
 
-.gs9-opt-pre {
-  font-weight: var(--fw-text);
+/* ---- the round buttons (title.css .gs-tm-ico) ---- */
+.gs9-res-icons {
+  position: absolute;
+  top: var(--st);
+  right: var(--sr);
+  display: flex;
+  gap: 10px;
 }
 
-/* ---- the story: each beat waits, then lands; a tap or a key lands them all; reduced motion shows the end ---- */
+.gs-tm-ico.has-n {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  padding: 0 16px 0 13px;
+}
+
+.gs9-gifts {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  color: var(--c-gift);
+  font-size: var(--fs-l);
+  font-weight: var(--fw-label);
+  white-space: nowrap;
+}
+
+.gs-tm-ico .gs9-gifts .gs9-i {
+  width: 1em;
+  height: 1em;
+}
+
+.gs9-res-icons .gs-tm-ico:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+/* ---- each beat waits, then lands; a tap or a key lands them all; reduced motion shows the end ---- */
 .gs9-story.is-playing [data-beat] {
   opacity: 0;
 }
@@ -429,23 +289,119 @@
   }
 }
 
-/* The moment ends where the column and Details begin, whatever the frame's side insets: with an iPhone's 47 px at
-   800x450 the time ran under the card, and at 844x390 the card and Details covered the fact. Details is the wider of
-   the two, a sheet's 47vw (round 10, the sizes lane). */
-@media (min-aspect-ratio: 1/1) {
-  .gs9-mo {
-    max-width: min(48vw, 640px, calc(100vw - var(--sl) - var(--sr) - min(600px, 47vw) - var(--sp-4)));
-  }
+/* ---- your run ---- */
+.gs9-det {
+  bottom: auto;
+  max-height: calc(100% - var(--st) - var(--sb));
+  width: min(480px, 47vw);
 }
 
-/* A mirrored run: the picture is turned over and the rider stands on the far side, so the words change sides. */
+.gs9-results[data-view='details'] :is(.gs9-col, .gs9-res-icons) {
+  visibility: hidden;
+}
+
+.gs9-laps {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gs9-lap {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--sp-3);
+  min-height: 52px;
+}
+
+.gs9-lap > .gs9-medal {
+  width: 22px;
+  height: 22px;
+}
+
+.gs9-lap > .gs9-medal,
+.gs9-lap-n {
+  grid-row: 1 / span 2;
+}
+
+.gs9-lap-n {
+  font-size: var(--fs-l);
+  font-weight: var(--fw-label);
+}
+
+.gs9-lap-t {
+  grid-column: 3;
+  align-self: end;
+  text-align: right;
+  font-size: var(--fs-l);
+  font-weight: var(--fw-display);
+}
+
+.gs9-lap-t:last-child {
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+.gs9-lap-vs {
+  grid-column: 3;
+  align-self: start;
+  text-align: right;
+  color: var(--text-dim);
+  font-size: var(--fs-s);
+  font-weight: var(--fw-text);
+}
+
+.gs9-lap-vs.is-best {
+  color: var(--c-best);
+}
+
+.gs9-lap.is-whole {
+  margin-top: var(--sp-2);
+  padding-top: var(--sp-2);
+  box-shadow: inset 0 1px 0 var(--hair-strong);
+}
+
+.gs9-det-p {
+  margin: 0;
+  color: rgba(245, 243, 255, 0.86);
+  font-weight: var(--fw-text);
+  line-height: var(--lh-text);
+  text-wrap: pretty;
+}
+
+.gs9-det-acts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.gs9-det-acts > .gs9-b {
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 0.8em;
+  gap: 0.5em;
+}
+
+.gs9-det-acts > .gs9-b:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+/* ---- a mirrored run: the picture is turned over and the rider stands on the far side, so the words change sides ---- */
 @media (min-aspect-ratio: 1/1) {
+  .gs9-results.is-flipped {
+    background:
+      radial-gradient(110% 80% at 0% 100%, rgba(18, 25, 51, 0.56) 0%, rgba(18, 25, 51, 0.26) 42%, rgba(18, 25, 51, 0) 70%),
+      radial-gradient(86% 78% at 100% 0%, rgba(18, 25, 51, 0.62) 0%, rgba(18, 25, 51, 0.24) 46%, rgba(18, 25, 51, 0) 68%);
+  }
+
   .gs9-results.is-flipped .gs9-mo {
     left: auto;
     right: var(--sr);
   }
 
-  .gs9-results.is-flipped .gs9-col {
+  .gs9-results.is-flipped :is(.gs9-col, .gs9-res-icons) {
     right: auto;
     left: var(--sl);
   }
@@ -457,266 +413,85 @@
   }
 }
 
-/* With Details up, the column steps out of view: the sheet carries the one button. */
-.gs9-results[data-view='details'] .gs9-col {
-  visibility: hidden;
-}
-
-/* ---- Details ---- */
-.gs9-det .gs9-sheet-body {
-  gap: var(--sp-5);
-}
-
-.gs9-det-h {
-  margin-bottom: var(--sp-2);
-  color: var(--text-dim);
-  font-size: var(--fs-s);
-  font-weight: var(--fw-label);
-  letter-spacing: var(--track-caps);
-  text-transform: uppercase;
-}
-
-.gs9-det-p {
-  margin-top: var(--sp-2);
-  color: var(--text-dim);
-  font-weight: var(--fw-text);
-  line-height: var(--lh-text);
-}
-
-.gs9-det-act {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2) var(--sp-3);
-}
-
-.gs9-det-acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-}
-
-.gs9-order .gs9-row {
-  min-height: 28px;
-}
-
-.gs9-order-n {
-  display: inline-block;
-  min-width: 2ch;
-  text-align: right;
-  color: var(--text-dim);
-}
-
-.gs9-order .is-you {
-  color: var(--c-you);
-  font-weight: var(--fw-display);
-}
-
-.gs9-order .is-you .gs9-row-v {
-  color: var(--c-you);
-}
-
-.gs9-order .is-ghost .gs9-row-t {
-  color: var(--c-ghost);
-}
-
-.gs9-order .is-grudge .gs9-row-t {
-  color: var(--c-grudge);
-}
-
-.gs9-order .is-best .gs9-row-t {
-  color: var(--c-best);
-}
-
-/* A gift figure in Details, as the results draw it: the glyph, the figure and its word, in marigold (ART.md 1). */
-.gs9-gift-n {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3em;
-  color: var(--c-gift);
-  vertical-align: bottom;
-}
-
-.gs9-gift-n .gs9-i {
-  width: 1.05em;
-  height: 1.05em;
-}
-
-/* Round 12 (R2): "Call your rival" on a rider's row in Details: the time, then the pick in a cell of its own, the same
-   width on every row, so the times keep one column (r1, n53). Every row of a list with picks is the button's height,
-   so the list keeps one rhythm. */
-.gs12-picks > .gs9-row {
-  min-height: 44px;
-}
-
-.gs12-call-c {
-  flex: 0 0 auto;
-  width: 7.5em;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.gs9-b.gs12-call {
-  min-height: 44px;
-  padding-inline: var(--sp-3);
-  white-space: nowrap;
-}
-
-/* (A ghost's row: mint, the ghosts' colour. Vermillion is yours and the one primary action's, ART.md 1: r1, n49.) */
-.gs9-b.gs12-call.is-on {
-  color: var(--c-ghost);
-}
-
-/* (r1, the recheck's n10: a rival called here who did not ride this race: the line naming them, and its stop beside it.) */
-.gs12-held {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  margin-top: var(--sp-2);
-}
-
-.gs12-held > .gs9-det-p {
-  margin-top: 0;
-  min-width: 0;
-}
-
-.gs12-held > .gs12-call {
-  flex: none;
-}
-
-/* Round 12 (R1, R4): the verdict and the stage to find, in the points line's place, never leave one word on a line of
-   its own (11 Dec, the blind critic: "The Ice / Cavern", "The Crevasse / Fields"). */
-.gs9-mo > .gs9-mo-vd,
-.gs9-mo > .gs9-mo-try {
-  text-wrap: pretty;
-}
-
-/* Round 12 (R1, R4): a stage's sub-line under its clock in Details: against the last run, its falls, a piece lost. */
-.gs9-row-v .gs12-row-sub {
-  display: block;
-  font-size: var(--fs-s);
-  font-weight: var(--fw-text);
-}
-
-/* Round 12 (r1, the LOOK after q1's merge): Details' run rows carry long values ("81,910, your first run here ·
-   58,080 from trick chains", four graveyards' names), so a row's label keeps at least its longest word and the value
-   wraps beside it. The kit's min-width: 0 let "Points" and "Survived" shrink to nothing at 907 and at 800, their
-   words drawn under the value's. */
-.gs9-det .gs9-row-t {
-  min-width: auto;
-}
-
-.gs9-row.is-total {
-  border-top: 1px solid var(--hair);
-  padding-top: 4px;
-}
-
-.gs9-row.is-total .gs9-row-v {
-  color: var(--c-text);
-}
-
-/* The one button in the sheet's own foot, under the list it ends (round 9, the polish lane: held sticky over the
-   scrolling body, it stood over the last rows, which read under it). The body scrolls and fades above the hairline. */
-.gs9-det-go {
-  flex: none;
-  padding: var(--sp-3) var(--sp-5) var(--sp-5);
-  box-shadow: inset 0 1px 0 var(--hair);
-}
-
-/* ---- a screen held upright: the moment over the sky, the column in the thumbs' band under the rider ---- */
+/* ---- a screen held upright: the place over the sky, the column and the round buttons in the thumbs' band ---- */
 @media (max-aspect-ratio: 1/1) {
   .gs9-results {
-    background: linear-gradient(180deg, rgba(8, 12, 30, 0.34) 0%, rgba(8, 12, 30, 0) 22%, rgba(8, 12, 30, 0) 46%, rgba(8, 12, 30, 0.5) 62%, rgba(8, 12, 30, 0.72) 100%);
+    background: linear-gradient(180deg, rgba(18, 25, 51, 0.6) 0%, rgba(18, 25, 51, 0.2) 20%, rgba(18, 25, 51, 0) 32%, rgba(18, 25, 51, 0) 48%, rgba(18, 25, 51, 0.6) 66%, rgba(18, 25, 51, 0.84) 100%);
   }
 
   .gs9-mo {
-    left: var(--sl);
     right: var(--sr);
+    width: auto;
     max-width: none;
   }
 
-  /* (With its fact, the moment takes the width between the gutters: the figure, then the fact beside it in what is
-     left, up to three short lines that keep inside the figure's height, so the whole of beat one stays over the sky,
-     clear of the rider's head. Round 9, the polish lane: the fact had led the column at the foot.) */
-  .gs9-mo.has-fact {
-    width: auto;
-    column-gap: var(--sp-3);
-  }
-
   .gs9-mo-fig {
-    font-size: clamp(56px, 19vw, 96px);
+    font-size: clamp(64px, 22vw, 150px);
   }
 
-  .gs9-mo.has-fact .gs9-mo-fig {
-    font-size: clamp(52px, 17vw, 88px);
+  .gs9-mo.is-wreck .gs9-mo-fig {
+    font-size: clamp(52px, 16.4vw, 120px);
   }
 
-  .gs9-mo > .gs9-mo-fact {
-    align-self: center;
-    justify-self: start;
-    padding: 5px 10px;
-    font-size: var(--fs-s);
-    line-height: 1.25;
-    text-wrap: balance;
+  .gs9-mo-line {
+    font-size: clamp(17px, 4.7vw, 28px);
   }
 
-  .gs9-mo-fact .gs9-mo-bust {
-    width: 26px;
-    height: 26px;
-    margin: 0 0 0 -3px;
-  }
-
-  .gs9-mo-rule {
-    height: 4px;
-  }
-
-  .gs9-mo-word {
-    font-size: var(--fs-l);
-  }
-
-  /* Contract C6 (RESULTS_BAND): the column starts under the band the rider is framed in. */
   .gs9-col {
     left: var(--sl);
+    bottom: calc(var(--sb) + clamp(48px, 7.2vmin, 56px) + var(--sp-3));
     width: auto;
-    max-height: calc(56% - env(safe-area-inset-top, 0px) - var(--sb));
-    align-content: end;
   }
 
-  .gs9-got {
-    padding: var(--sp-3);
+  .gs9-go {
+    font-size: clamp(28px, 8.2vw, 44px);
   }
 
-  .gs9-got-art {
-    width: 56px;
-    height: 56px;
+  .gs9-go.is-long {
+    font-size: clamp(22px, 6.2vw, 32px);
   }
 
-  .gs9-got-n {
-    font-size: var(--fs-xl);
+  .gs9-go-why {
+    font-size: clamp(15px, 4.1vw, 20px);
   }
 
-  .gs9-det-go {
-    padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  .gs9-res-icons {
+    top: auto;
+    left: var(--sl);
+    bottom: var(--sb);
+  }
+
+  /* (Home by the edge, your run at the other, the garage between.) */
+  .gs9-res-icons > :last-child:not(:first-child) {
+    margin-left: auto;
+  }
+
+  .gs9-det {
+    top: auto;
+    bottom: var(--sb);
+    width: auto;
+    left: var(--sl);
   }
 }
 
-/* A phone on its side: the figure smaller, the column a little narrower. */
+/* ---- a phone on its side ---- */
 @media (min-aspect-ratio: 1/1) and (max-height: 520px) {
   .gs9-mo-fig {
-    font-size: clamp(48px, 15vh, 72px);
+    font-size: clamp(52px, 19vh, 84px);
   }
 
-  .gs9-mo-word {
-    font-size: var(--fs-l);
+  .gs9-mo.is-wreck .gs9-mo-fig {
+    font-size: clamp(44px, 14vh, 64px);
   }
 
-  /* (380 px, not 360: two equal buttons a row, and the offer's glyph, its Ad tag and "Double Gifts" had 3 px to spare in
-     a half of 360. Round 10, the sizes lane.) */
   .gs9-col {
     width: min(380px, 46vw);
     gap: var(--sp-2);
+  }
+
+  .gs9-got {
+    gap: var(--sp-3);
+    padding: var(--sp-2);
   }
 
   .gs9-got-art {
@@ -725,31 +500,10 @@
   }
 
   .gs9-go {
-    min-height: 54px;
+    min-height: 60px;
   }
-}
 
-/* Wide screens: the same layout, the type a step larger through --u. */
-@media (min-width: 1700px) {
-  .gs9-col {
-    width: min(460px, 30vw);
+  .gs9-lap {
+    min-height: 42px;
   }
-}
-
-/* ---- Round 10 (D1): a first finish's card, and what a run paid as a sum ---- */
-
-/* What it paid: the gifts and the XP on one row, then one line of what most of it was for. */
-.gs10-paid {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--sp-2) var(--sp-4);
-  font-size: var(--fs-l);
-  font-family: var(--display);
-  font-style: italic;
-  font-weight: var(--fw-display);
-}
-
-.gs10-paid-xp {
-  color: var(--c-text);
 }

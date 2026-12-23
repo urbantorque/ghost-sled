@@ -71,7 +71,7 @@ describe('the rival', () => {
   });
 });
 
-describe('the rider Run Again names', () => {
+describe('the rider Ride Again names', () => {
   const promised = { name: 'Rook', score: 700, record: rec(FINISH_Z, 196 * 60, 'Rook') };
 
   it('rides, whoever the field would have picked, and is the rival', () => {
@@ -124,10 +124,10 @@ describe('the start-line call', () => {
   });
 });
 
-describe('Run Again', () => {
+describe('Ride Again', () => {
   it('names a rider who rode as a rematch, and one new to you as a race', () => {
-    expect(runAgainLabel(null, null, { name: 'Rook', rode: true })).toEqual({ text: 'Rematch Rook', aria: 'Rematch Rook, run again' });
-    expect(runAgainLabel(null, null, { name: 'Rook', rode: false })).toEqual({ text: 'Race Rook', aria: 'Race Rook, run again' });
+    expect(runAgainLabel(null, null, { name: 'Rook', rode: true })).toEqual({ text: 'Rematch Rook', aria: 'Rematch Rook, ride again' });
+    expect(runAgainLabel(null, null, { name: 'Rook', rode: false })).toEqual({ text: 'Race Rook', aria: 'Race Rook, ride again' });
   });
 
   it('keeps a friend and a grudge first', () => {
@@ -139,12 +139,12 @@ describe('Run Again', () => {
   it('keeps the whole name for readers when the button cuts it', () => {
     const r = runAgainLabel(null, null, { name: 'KestrelHailstone', rode: false });
     expect(r.text).toBe('Race KestrelHail…');
-    expect(r.aria).toBe('Race KestrelHailstone, run again');
+    expect(r.aria).toBe('Race KestrelHailstone, ride again');
   });
 
-  it('says Run Again only with nobody to name', () => {
-    expect(runAgainLabel(null, null, null).text).toBe('Run Again');
-    expect(runAgainLabel(null, null).text).toBe('Run Again');
+  it('says Ride Again only with nobody to name', () => {
+    expect(runAgainLabel(null, null, null).text).toBe('Ride Again');
+    expect(runAgainLabel(null, null).text).toBe('Ride Again');
   });
 });
 
@@ -187,9 +187,9 @@ describe('the one line on the results', () => {
   });
 
   it('asks you to ride the Daily only while it is open, and names a streak at stake', () => {
-    expect(dailyHook(0, false)).toBe('Today’s Daily is still open.');
-    expect(dailyHook(1, false)).toBe('Today’s Daily is still open.');
-    expect(dailyHook(3, false)).toBe('Ride today’s Daily to keep your 3\u00a0days in a row.');
+    expect(dailyHook(0, false)).toBe('Today’s race is still open.');
+    expect(dailyHook(1, false)).toBe('Today’s race is still open.');
+    expect(dailyHook(3, false)).toBe('Ride today’s race to keep your 3\u00a0days in a row.');
     expect(dailyHook(3, true)).toBeNull();
   });
 });

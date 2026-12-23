@@ -728,6 +728,10 @@ export class Hud {
   private readonly lanReady: Flag;
   private readonly lanDash: Flag;
   private readonly lanTaught: Flag;
+  /** The power-up in the lantern: held until a boost fires it, then its share left as last drawn (-1 with none). */
+  private readonly lanHeld: Flag;
+  private readonly lanFiring: Flag;
+  private lanLeft = -1;
   private readonly lanWord: Txt;
   private readonly lanKey: Txt;
   private lanShown = -1;
@@ -1047,6 +1051,8 @@ export class Hud {
     this.lanReady = new Flag(this.lanternEl, 'is-ready');
     this.lanDash = new Flag(this.lanternEl, 'is-dash');
     this.lanTaught = new Flag(this.lanternEl, 'is-taught');
+    this.lanHeld = new Flag(this.lanternEl, 'is-held');
+    this.lanFiring = new Flag(this.lanternEl, 'is-firing');
     this.tr = h('div', 'gs-hud-tr', this.lanternEl, pause);
 
     // Top centre: the race pill (the card docks over it, notices.ts), the combo, and the one callout line under them.
@@ -2037,6 +2043,19 @@ export class Hud {
     this.lanWards = l.wards;
     // Round 8: a held charm's one signal is on the lantern itself (charmsignals.ts), a class each; the HUD grows
     // nothing else for it.
+    // (The big walls' rules: the power-up it holds is its name until a boost fires it, then runs out under it.)
+    const pw = l.power ?? null;
+    const word = pw ? pw.name : tr('hud.lantern');
+    if (this.lanWord.str(word)) {
+      moved = true;
+      if (pw?.held && !reduced()) play(this.lanternEl, [{ filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }], { duration: 420, easing: EASE_OUT });
+    }
+    this.lanHeld.set(pw?.held === true);
+    this.lanFiring.set(!!pw && !pw.held);
+    if (pw && !pw.held && (beat || this.lanLeft < 0)) {
+      this.lanLeft = pw.left;
+      this.lanternEl.style.setProperty('--left', pw.left.toFixed(3));
+    } else if (!pw) this.lanLeft = -1;
     const sig = l.sig ?? 0;
     if (sig !== this.lanSig) {
       const el = this.lanternEl.classList;

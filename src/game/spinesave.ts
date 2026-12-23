@@ -12,8 +12,14 @@ import { PAGES, pageAt } from './almanac';
 
 /** Rider Rank: total experience, and the Almanac's pages opened (each page's reward is opened on the results). */
 export interface RankSave {
+  /** How far up the one track the save stands. Its medals set it (medals.ts trackAt); before December 2026 experience did. */
   xp: number;
   claimed: number;
+  /** The medals the track's start is worth beside those held: a save from before the medals keeps its step (absent: it has
+   *  not settled a run under them yet). */
+  carry?: number;
+  /** What today's races have given in medals, day by day, in all. */
+  day?: number;
   /** Round 9 (M3): rewards told that no page turned in their settle gave (almanac.ts owedRewards): a new mountain's other
    *  hour on a page turned before the page held it, and its mirror once its home riders are all beaten to the line
    *  ('hour:<id>', 'mirror:<id>'). Written only once it holds one. */
@@ -112,7 +118,9 @@ export function readRank(v: unknown): RankSave | null {
   // (Round 9: what was told, in its known shapes, once each.)
   const told: string[] = [];
   if (Array.isArray(v.told)) for (const k of v.told as unknown[]) if (typeof k === 'string' && /^(hour|mirror):[a-z]{1,24}$/.test(k) && !told.includes(k)) told.push(k);
-  return xp > 0 ? { xp, claimed, ...(told.length ? { told: told.slice(0, 32) } : {}) } : null;
+  const carry = num(v.carry, 0, 1000);
+  const day = num(v.day, 0, 1e6);
+  return xp > 0 || carry !== null ? { xp, claimed, ...(carry !== null ? { carry: Math.floor(carry) } : {}), ...(day !== null ? { day: Math.floor(day) } : {}), ...(told.length ? { told: told.slice(0, 32) } : {}) } : null;
 }
 
 export function readChapters(v: unknown): Record<string, ChapterSave> | null {

@@ -4,7 +4,7 @@ import { type Deck, deckOf, fill, slotsOf } from '../src/ui/deck';
 // Round 10 (W1): the copy deck's lookup. Screens' own decks are held by the deck lane's tests.
 
 const D = {
-  'test.again': 'Run Again',
+  'test.again': 'Ride Again',
   'test.ghosts': { one: '1 more ghost opens {mountain}', other: '{n} more ghosts open {mountain}' },
   'test.gifts': { zero: 'No gifts yet', one: '1 gift', other: '{n} gifts' },
   'test.time': 'Stage {stage}: {time}',
@@ -14,7 +14,7 @@ describe('the copy deck', () => {
   const t = deckOf(D);
 
   it('returns a plain entry as written', () => {
-    expect(t('test.again')).toBe('Run Again');
+    expect(t('test.again')).toBe('Ride Again');
   });
 
   it('picks the plural form by n and fills its slots', () => {

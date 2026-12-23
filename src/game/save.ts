@@ -12,7 +12,7 @@ import { type TrialSave, readTrials } from './trial';
 import { dailyKey } from '../sim/mountains';
 import { hashString } from '../sim/prng';
 import { UNLOCK_ORDER, type UnlockSave, openByFinish, unlockMark } from './unlock';
-import { isCoreRecord, isWindowRecord, recordFromString } from '../sim/replay';
+import { isBigRecord, isWindowRecord, recordFromString } from '../sim/replay';
 import { SIM_VERSION } from '../sim/sim';
 
 // Persistent progress. Stored as one JSON blob through the platform storage (the CrazyGames data
@@ -700,7 +700,7 @@ export { isWindowRecord };
 
 /** Round 12 (R1): a best kept from before the new rules, marked as the old rules' until it is beaten. Not an "Old
  *  best" (oldBest: a best archived and cleared, whose slot is empty): this best is held and its ghost rides. */
-export const oldRules = (b: Pick<BestRun, 'record'> | null | undefined): boolean => !!b && !isCoreRecord(b.record);
+export const oldRules = (b: Pick<BestRun, 'record'> | null | undefined): boolean => !!b && !isBigRecord(b.record);
 
 /** Round 9 (U4): the title's "New"s, through a reader: a door the title has, a line of words (no markup reaches the
  *  room), each once, the newest kept; written only when it holds something (an old save keeps its shape). */

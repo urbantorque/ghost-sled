@@ -1,10 +1,10 @@
 /*
-  Round 9, the shop lane: the garage over its place (src/ui/garage.ts). Round 9, G6: in the round's language, one kit9
-  sheet (kit9.css) like every room and the other screens: from the logo's side on a desk (the left, where the place
-  keeps the rider right of it), from the bottom on a phone held upright (the rider above it). The heading in italic 900
-  with a quiet Close; the gifts in marigold as the results draw them; the shelves as pills, the picked one pressed as
-  settings' quality is; tiles and tiers as 18 px cards with the hairline; body words at the system's text weight; the
-  vermillion only on a purchase or a tier being fitted. Order on both forms: the shelves, their pieces, the piece picked.
+  The garage (src/ui/garage.ts), round 9's place with the screen given back to it (DECISIONS 514): the sled is the page.
+  Its words and its one button stand where the title has them, the name bottom left and the button bottom right, over
+  one tray: the shelves in words, and the shelf in pictures. On a screen taller than it is wide the lower half is one
+  column in the thumbs' reach: the words, the tray, and the button across the width.
+
+  One accent, vermillion, on the one button; marigold is the gifts. Pills and circles, and 18 px cards.
 */
 
 .gs-gar-layer {
@@ -20,6 +20,7 @@
 }
 
 .gs-gar {
+  --soft: 0 2px 14px rgba(18, 25, 51, 0.72), 0 1px 3px rgba(18, 25, 51, 0.6);
   position: absolute;
   inset: 0;
   font-family: var(--font);
@@ -28,183 +29,356 @@
   pointer-events: none;
 }
 
-/* The sheet: kit9's, from the logo's side of a desk, as wide as the place leaves it (render/garagescene.ts keeps the
-   rider 17% right of centre). */
-.gs-gar-sheet.gs9-sheet {
-  width: clamp(330px, 32vw, 440px);
-  gap: 0;
+/* The scene's own part of the screen: a drag turns the stand. An ink pool at its foot and its head for the words. */
+.gs-gar-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  /* (An ink pool behind the words, so they read on the yard's cream snow as they do on the boards.) */
+  background:
+    radial-gradient(ellipse 52% 34% at 12% 66%, rgba(18, 25, 51, 0.62), rgba(18, 25, 51, 0)),
+    linear-gradient(to top, rgba(18, 25, 51, 0.82), rgba(18, 25, 51, 0.5) 24%, rgba(18, 25, 51, 0) 50%),
+    linear-gradient(to bottom, rgba(18, 25, 51, 0.5), rgba(18, 25, 51, 0) 20%);
 }
 
+.gs-gar-stage.is-turning {
+  cursor: grabbing;
+}
+
+.gs-gar-ui {
+  position: absolute;
+  inset: var(--st) var(--sr) var(--sb) var(--sl);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'head head'
+    'words go'
+    'tray tray';
+  gap: var(--sp-4) var(--sp-5);
+}
+
+.gs-gar :is(button, .gs-gar-tray) {
+  pointer-events: auto;
+}
+
+/* ---- back, the place's name, the gifts ---- */
 .gs-gar-head {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.gs-gar-back.gs-btn {
+  display: grid;
+  place-items: center;
   flex: none;
+  width: clamp(48px, 7.2vmin, 56px);
+  height: clamp(48px, 7.2vmin, 56px);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: rgba(18, 25, 51, 0.66);
+  box-shadow: none;
+  color: var(--c-text);
+  transition: transform var(--dur-tap) var(--ease-spring);
+}
+
+.gs-gar-back .gs9-i {
+  width: 26px;
+  height: 26px;
 }
 
 .gs-gar-title {
+  flex: 1;
   margin: 0;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: var(--fw-display);
+  font-size: clamp(24px, 4.6vmin, 38px);
+  line-height: var(--lh-tight);
+  letter-spacing: -0.01em;
+  text-shadow: var(--soft);
 }
 
-/* The wallet and the Lantern Row, under the heading. */
-.gs-gar-bar {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  padding: 0 var(--sp-4) var(--sp-3) var(--sp-5);
+/* (Focus lands here as the garage opens, on its words, never on Back: no ring, nothing to press.) */
+.gs-gar-title:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: none;
 }
 
 .gs-gar-wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 48px;
   margin: 0;
+  padding: 0 1.1em 0 0.95em;
+  border-radius: var(--r-pill);
+  background: rgba(18, 25, 51, 0.66);
+  color: var(--c-gift);
+  font-size: clamp(17px, 2.6vmin, 22px);
   font-weight: var(--fw-label);
   font-variant-numeric: tabular-nums;
 }
 
-.gs-gar-wallet-w {
-  color: var(--text-dim);
-  font-weight: var(--fw-text);
+.gs-gar-wallet b {
+  font-weight: inherit;
 }
 
-.gs-gar-gifts {
+.gs-gar :is(.gs-gar-wallet, .gs-gar-price, .gs-gar-state, .gs-gar-tile-state) .gs-i {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* ---- the piece picked: its name, its line, and what it waits on ---- */
+.gs-gar-words {
+  grid-area: words;
+  align-self: end;
+  min-width: 0;
+  text-shadow: var(--soft);
+}
+
+.gs-gar-words.is-new > * {
+  animation: gs9-in var(--dur-enter) var(--ease-out) both;
+  --from-x: -14px;
+  --from-y: 0px;
+}
+
+.gs-gar-name {
+  margin: 0 0 0 -0.03em;
+  padding-bottom: 0.08em;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: var(--fw-display);
+  font-size: clamp(36px, 8.6vmin, 84px);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.gs-gar-line,
+.gs-gar-need,
+.gs-gar-parts {
+  margin: 0;
+  font-weight: var(--fw-text);
+  line-height: var(--lh-text);
+}
+
+.gs-gar-line {
+  font-size: clamp(16px, 2.7vmin, 22px);
+}
+
+.gs-gar-need,
+.gs-gar-parts {
+  color: rgba(245, 243, 255, 0.86);
+  font-size: clamp(14px, 2.1vmin, 17px);
+}
+
+.gs-gar-more-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+  margin-top: var(--sp-3);
+}
+
+.gs-gar-also.gs9-b {
+  text-shadow: none;
+  background: rgba(18, 25, 51, 0.66);
+}
+
+.gs-gar-parts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* (A sled's five parts, a dot each: the marigold ones are fitted, the ringed one is next. The words beside it say it.) */
+.gs-gar-dots {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+}
+
+.gs-gar-dots i {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--r-pill);
+  background: rgba(18, 25, 51, 0.5);
+  box-shadow: inset 0 0 0 2px rgba(245, 243, 255, 0.5);
+}
+
+.gs-gar-dots .is-next {
+  box-shadow: inset 0 0 0 2px var(--c-text);
+}
+
+.gs-gar-dots .is-fitted {
+  background: var(--c-gift);
+  box-shadow: none;
+}
+
+/* ---- the one button, or why there is none ---- */
+.gs-gar-go {
+  grid-area: go;
+  align-self: end;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.gs-gar-act.gs9-b {
+  gap: 0.6em;
+  min-height: clamp(60px, 10.4vmin, 84px);
+  padding: 0 1.1em;
+  border-radius: var(--r-pill);
+  color: var(--c-ink);
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: var(--fw-display);
+  font-size: clamp(26px, 4.7vmin, 40px);
+  line-height: var(--lh-tight);
+  letter-spacing: -0.01em;
+  text-shadow: none;
+  white-space: nowrap;
+}
+
+/* (Armed: the next press spends, so it wears the gifts' own ring.) */
+.gs-gar-act.gs9-b.is-armed {
+  box-shadow: 0 0 0 4px var(--c-gift);
+}
+
+.gs-gar-price {
   display: inline-flex;
   align-items: center;
-  gap: 0.35em;
-  color: var(--c-gift);
+  gap: 0.28em;
+  font-variant-numeric: tabular-nums;
+}
+
+.gs-gar-act .gs-gar-price {
+  font-size: 0.8em;
+}
+
+.gs-gar-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 52px;
+  margin: 0;
+  padding: 0 1.2em;
+  border-radius: var(--r-pill);
+  background: rgba(18, 25, 51, 0.72);
+  font-size: clamp(16px, 2.4vmin, 20px);
   font-weight: var(--fw-label);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.gs-gar-gifts .gs-i {
-  width: 1.1em;
-  height: 1.1em;
+.gs-gar-state.is-check .gs-i,
+.gs-gar-state .gs-gar-price {
+  color: var(--c-gift);
 }
 
-.gs-gar-rafters[aria-pressed='true'],
-.gs-gar-tab.is-on,
-.gs-gar-chip.is-on {
-  background: rgba(245, 243, 255, 0.24);
-  box-shadow: inset 0 0 0 1px rgba(245, 243, 255, 0.5);
-  color: var(--c-text);
+/* ---- the tray ---- */
+.gs-gar-tray {
+  grid-area: tray;
+  min-width: 0;
+  padding: var(--sp-2);
+  border-radius: var(--r-card);
+  background: rgba(18, 25, 51, 0.78);
+  box-shadow: inset 0 0 0 1px var(--hair);
 }
 
-/* The shelves: pills in one track, the picked one pressed (as settings' quality), never a filled off-white tab. */
+.gs-gar-layer.is-in .gs-gar-tray {
+  animation: gs9-in var(--dur-enter) var(--ease-out) both;
+  --from-x: 0px;
+  --from-y: 24px;
+}
+
 .gs-gar-tabs {
-  flex: none;
   display: flex;
   gap: 2px;
-  margin: 0 var(--sp-4) var(--sp-2) var(--sp-5);
-  padding: 3px;
-  border-radius: var(--r-pill);
-  background: rgba(245, 243, 255, 0.05);
-  box-shadow: inset 0 0 0 1px var(--hair);
   overflow-x: auto;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
 }
 
-.gs-gar-tabs::-webkit-scrollbar {
+.gs-gar-tabs::-webkit-scrollbar,
+.gs-gar-strip::-webkit-scrollbar {
   display: none;
 }
 
-.gs-gar-tab.gs9-b {
-  flex: 1 0 auto;
-  min-height: 36px;
+.gs-gar-tab.gs-btn {
+  flex: none;
   min-width: 0;
-  /* (0.75em cut the sixth shelf, Sounds, at 1920 wide.) */
-  padding: 0 0.55em;
+  min-height: var(--hit);
+  padding: 0 1em;
+  border: 0;
+  border-radius: var(--r-pill);
   background: transparent;
   box-shadow: none;
   color: var(--text-dim);
-  font-size: var(--fs-s);
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: var(--fw-display);
+  font-size: clamp(16px, 2.4vmin, 19px);
+  white-space: nowrap;
 }
 
-.gs-gar-tab.gs9-b.is-on {
-  background: rgba(245, 243, 255, 0.24);
-  box-shadow: inset 0 0 0 1px rgba(245, 243, 255, 0.5);
+.gs-gar-tab.gs-btn.is-on {
+  background: rgba(245, 243, 255, 0.18);
   color: var(--c-text);
 }
 
-.gs-gar-sheet.is-rafters .gs-gar-strip {
-  display: none;
-}
-
-.gs-gar-tab,
-.gs-gar-tile,
-.gs-gar-chip {
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* The shelf's pieces: a grid of tiles that scrolls in its own band, so the piece picked stays in sight under it. */
-.gs-gar-strip {
-  flex: 0 1 auto;
-  /* (Two rows of pictures, and the head of the third to say there are more.) */
-  max-height: 48%;
-  min-height: 0;
-  overflow-y: auto;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  /* (A tile's own 44 px floor let a row shrink to it and cut the name under its picture.) */
-  grid-auto-rows: max-content;
-  align-content: start;
-  gap: 6px;
-  padding: var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-5);
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 14px), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 14px), transparent 100%);
-}
-
-.gs-gar-tile {
+.gs-gar-shelf {
   position: relative;
+  margin-top: 6px;
+}
+
+.gs-gar-strip {
   display: flex;
+  gap: var(--sp-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  /* (Room for the picked picture's ring and the focus ring, which the row would cut.) */
+  padding: 4px;
+}
+
+.gs-gar-tile.gs-btn {
+  display: flex;
+  /* (A short shelf, the six sleds or the towns, fills the tray; a long one scrolls.) */
+  flex: 1 0 clamp(104px, 17.4vmin, 148px);
   flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 3px;
-  min-height: var(--hit);
-  padding: var(--sp-2) var(--sp-3);
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+  max-width: clamp(104px, 31vmin, 240px);
+  min-height: 0;
+  padding: 0;
   border: 0;
-  border-radius: var(--r-card);
-  background: rgba(245, 243, 255, 0.04);
-  box-shadow: inset 0 0 0 1px var(--hair);
+  border-radius: 14px;
+  background: rgba(245, 243, 255, 0.06);
+  box-shadow: none;
   color: var(--c-text);
-  font: inherit;
-  text-align: left;
+  overflow: hidden;
   cursor: pointer;
-  transition: transform var(--dur-tap) var(--ease-out), background var(--dur-tap) var(--ease-out);
-}
-
-@media (hover: hover) {
-  .gs-gar-tile:hover {
-    background: rgba(245, 243, 255, 0.1);
-  }
-}
-
-.gs-gar-tile:active {
-  transform: scale(0.98);
+  transition: transform var(--dur-tap) var(--ease-out);
 }
 
 .gs-gar-tile.is-picked {
-  background: rgba(245, 243, 255, 0.24);
-  box-shadow: inset 0 0 0 1px rgba(245, 243, 255, 0.5);
+  box-shadow: 0 0 0 3px var(--c-text);
 }
 
-.gs-gar-tile:focus-visible,
-.gs-gar-tab:focus-visible,
-.gs-gar-chip:focus-visible {
-  outline: none;
-  box-shadow: var(--focus);
-}
-
-/* The piece itself, over its name (DECISIONS 504): on a dusk ground, so a cream hat and a pale sled both stand off it. */
+/* The piece itself (DECISIONS 504): on a dusk ground, so a cream hat and a pale sled both stand off it. */
 .gs-gar-pic {
-  flex: none;
   display: grid;
   place-items: center;
-  width: 100%;
-  height: 76px;
-  border-radius: 12px;
+  height: clamp(56px, 10.6vmin, 92px);
   background: linear-gradient(180deg, #2c3a78 0%, #5a5fa6 58%, #cfd6f4 59%, #aeb9e6 100%);
   overflow: hidden;
 }
@@ -219,6 +393,11 @@
   object-position: 50% 78%;
 }
 
+/* (A trail's picture has its own snow: it fills the tile.) */
+.gs-gar-pic.is-trail svg {
+  width: 100%;
+}
+
 .gs-gar-pic img {
   transition: opacity var(--dur-enter) var(--ease-out);
 }
@@ -227,348 +406,157 @@
   opacity: 0;
 }
 
-.gs-gar-pic:is(.is-scarf, .is-trail, .is-sound) {
+.gs-gar-pic:is(.is-scarf, .is-trail, .is-sound, .is-ornament, .is-lamps) {
   background: linear-gradient(180deg, #26326a 0%, #3f4a8c 100%);
 }
 
-.gs-gar-tile:is(.is-found, .is-later) .gs-gar-pic {
-  opacity: 0.55;
+.gs-gar-tile:is(.is-found, .is-later) .gs-gar-pic > * {
+  opacity: 0.5;
 }
 
-.gs-gar-tile-name {
-  font-weight: var(--fw-label);
-  line-height: var(--lh-tight);
+.gs-gar-pic-word {
+  padding: 0 6px;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: var(--fw-display);
+  font-size: clamp(15px, 2.3vmin, 19px);
+  line-height: 1.12;
+  text-align: center;
+}
+
+/* A town's eight lamps, the lit ones marigold. */
+.gs-gar-pic.is-lamps {
+  grid-template-columns: repeat(4, auto);
+  place-content: center;
+  gap: 5px 14px;
+}
+
+.gs-gar-pic.is-lamps .gs-i {
+  width: clamp(18px, 3.2vmin, 26px);
+  height: clamp(18px, 3.2vmin, 26px);
+  color: rgba(245, 243, 255, 0.34);
+}
+
+.gs-gar-pic.is-lamps .is-lit {
+  color: var(--c-gift);
+}
+
+.gs-gar-pic.is-lamps svg {
+  width: 100%;
 }
 
 .gs-gar-tile-state {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.3em;
-  font-size: var(--fs-s);
-  font-weight: var(--fw-text);
-  color: var(--text-dim);
+  min-height: 28px;
+  padding: 0 6px;
+  font-size: 14px;
+  font-weight: var(--fw-label);
   font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  color: rgba(245, 243, 255, 0.8);
+  white-space: nowrap;
 }
 
-.gs-gar-tile-state .gs-i {
-  width: 1.1em;
-  height: 1.1em;
-}
-
-.gs-gar-tile.is-buy .gs-gar-tile-state,
-.gs-gar-tile.is-short .gs-gar-tile-state {
+.gs-gar-tile:is(.is-buy, .is-short, .is-new) .gs-gar-tile-state,
+.gs-gar-tile.is-on .gs-gar-tile-state .gs-i {
   color: var(--c-gift);
 }
 
-.gs-gar-tile.is-short .gs-gar-tile-state {
-  opacity: 0.72;
-}
-
-.gs-gar-tile.is-found .gs-gar-tile-name,
-.gs-gar-tile.is-later .gs-gar-tile-name {
-  color: var(--text-dim);
-}
-
-.gs-gar-new {
-  position: absolute;
-  top: 6px;
-  right: 8px;
-}
-
-/* The piece picked: its words and its one action, in the sheet's scrolling body (kit9's edge fade). */
-.gs-gar-card {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  padding: var(--sp-3) var(--sp-4) var(--sp-5) var(--sp-5);
-  overscroll-behavior: contain;
-  border-top: 1px solid var(--hair);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 18px), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 18px), transparent 100%);
-}
-
-.gs-gar-name {
-  margin: 0;
-  text-wrap: balance;
-  font-size: var(--fs-l);
-  font-weight: var(--fw-display);
-  font-family: var(--display);
-  font-style: italic;
-  line-height: var(--lh-tight);
-  padding-bottom: 0.08em;
-}
-
-.gs-gar-blurb,
-.gs-gar-from,
-.gs-gar-note,
-.gs-gar-sig-line {
-  margin: 0;
-  line-height: var(--lh-text);
-  font-weight: var(--fw-text);
-}
-
-.gs-gar-from,
-.gs-gar-note,
-.gs-gar-dim {
-  color: var(--text-dim);
-  font-size: var(--fs-s);
-  font-weight: var(--fw-text);
-}
-
-.gs-gar-note {
-  margin-top: var(--sp-1);
-}
-
-.gs-gar-acts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-  margin-top: var(--sp-1);
-}
-
-.gs-gar-act.gs9-b-primary {
-  min-height: 50px;
-  padding: 0 1.3em;
-}
-
-.gs-gar-state {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.4em;
-  margin: 0;
-  min-height: var(--hit);
-  font-weight: var(--fw-label);
-}
-
-.gs-gar-state .gs-i {
-  width: 1.15em;
-  height: 1.15em;
-}
-
-.gs-gar-state > .gs-gar-gifts + .gs-gar-dim {
-  margin-left: -0.4em;
-}
-
-.gs-gar-sig {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  margin-top: var(--sp-1);
-  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3);
-  border-radius: var(--r-card);
-  background: rgba(245, 243, 255, 0.05);
-  box-shadow: inset 0 0 0 1px var(--hair);
-}
-
-.gs-gar-sig-line {
-  flex: 1;
-  font-size: var(--fs-s);
-}
-
-.gs-gar-sig-line strong {
-  font-weight: var(--fw-label);
-}
-
-.gs-gar-sub {
-  margin: var(--sp-3) 0 0;
-}
-
-.gs-gar-pips {
-  display: flex;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.gs-gar-pip {
-  display: grid;
-  flex: 1;
-  place-items: center;
-  height: 26px;
-  border-radius: var(--r-pill);
-  box-shadow: inset 0 0 0 1px var(--hair-strong);
+/* (Affordable now: the price stands out. Not yet: it is there to read.) */
+.gs-gar-tile.is-buy .gs-gar-tile-state {
+  background: var(--c-gift);
   color: var(--c-ink);
 }
 
-.gs-gar-pip .gs-i {
-  width: 16px;
-  height: 16px;
+/* The mouse's way along the row, over its ends while there is more. */
+.gs-gar-more {
+  display: none;
 }
 
-.gs-gar-pip.is-fitted {
-  background: var(--c-gift);
-  box-shadow: none;
-}
+@media (hover: hover) and (pointer: fine) {
+  .gs-gar-more {
+    position: absolute;
+    top: calc(50% - 22px);
+    display: grid;
+    place-items: center;
+    width: var(--hit);
+    height: var(--hit);
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: var(--c-text);
+    color: var(--c-ink);
+    box-shadow: var(--shadow);
+    opacity: 0;
+    visibility: hidden;
+    cursor: pointer;
+    transition: opacity var(--dur-tap) var(--ease-out);
+  }
 
-.gs-gar-pip.is-next {
-  box-shadow: inset 0 0 0 2px var(--c-text);
-}
+  .gs-gar-more .gs-i {
+    width: 22px;
+    height: 22px;
+  }
 
-.gs-gar-tiers {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
+  .gs-gar-more.is-prev {
+    left: 6px;
+  }
 
-.gs-gar-tier {
-  display: grid;
-  grid-template-columns: 6.2em minmax(0, 1fr);
-  gap: 3px var(--sp-2);
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r-card);
-  box-shadow: inset 0 0 0 1px var(--hair);
-}
+  .gs-gar-more.is-next {
+    right: 6px;
+  }
 
-.gs-gar-tier.is-fitted {
-  background: rgba(245, 243, 255, 0.06);
-}
+  .gs-gar-tray.has-prev .is-prev,
+  .gs-gar-tray.has-next .is-next {
+    opacity: 1;
+    visibility: visible;
+  }
 
-.gs-gar-tier.is-next {
-  box-shadow: inset 0 0 0 1px var(--hair-strong);
-}
+  .gs-gar-back.gs-btn:hover {
+    background: rgba(18, 25, 51, 0.92);
+  }
 
-.gs-gar-tier-name {
-  font-weight: var(--fw-label);
-}
-
-.gs-gar-tier-what {
-  font-size: var(--fs-s);
-  font-weight: var(--fw-text);
-  color: var(--text-dim);
-  line-height: var(--lh-text);
-}
-
-.gs-gar-tier-state,
-.gs-gar-fit {
-  grid-column: 2;
-  justify-self: start;
-}
-
-.gs-gar-tier-state {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.35em;
-  font-size: var(--fs-s);
-  font-weight: var(--fw-label);
-}
-
-.gs-gar-tier-state .gs-i {
-  width: 1.1em;
-  height: 1.1em;
-}
-
-.gs-gar-tier-state > .gs-gar-gifts + .gs-gar-dim {
-  margin-left: -0.35em;
-}
-
-.gs-gar-state.is-on .gs-i,
-.gs-gar-tier-state.is-fitted .gs-i {
-  color: var(--c-gift);
-}
-
-.gs-gar-orn-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: var(--sp-2);
-}
-
-.gs-gar-chip {
-  min-height: 36px;
-  padding: 0 0.85em;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: transparent;
-  color: var(--c-text);
-  box-shadow: inset 0 0 0 1px var(--hair-strong);
-  font: inherit;
-  font-size: var(--fs-s);
-  font-weight: var(--fw-label);
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .gs-gar-tab.gs9-b:hover:not(.is-on),
-  .gs-gar-chip:hover:not(:disabled):not(.is-on) {
-    background: rgba(245, 243, 255, 0.1);
+  .gs-gar-tab.gs-btn:hover {
     color: var(--c-text);
   }
-}
 
-.gs-gar-chip:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* Under a finger the shelves and the chips keep a thumb's 44 px (round 10, the sizes lane: 36 px tall at 800x450 and
-   1080x607 with touch; style.css's coarse rule was written for round 8's tabs, which nothing draws; Town Lanterns and
-   Watch are kit9's smaller secondary, which keeps its own). */
-@media (pointer: coarse) {
-  .gs-gar-tab.gs9-b,
-  .gs-gar-chip {
-    min-height: var(--hit);
+  .gs-gar-tile.gs-btn:hover {
+    transform: translateY(-2px);
+    background: rgba(245, 243, 255, 0.12);
   }
 }
 
-.gs-gar-towns {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.gs-gar :is(.gs-gar-back, .gs-gar-tile, .gs-gar-more):active {
+  transform: scale(0.97);
 }
 
-.gs-gar-town {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px var(--sp-2);
-  align-items: center;
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r-card);
-  box-shadow: inset 0 0 0 1px var(--hair);
-}
-
-.gs-gar-town-name {
-  font-weight: var(--fw-label);
-}
-
-.gs-gar-town-lit {
-  font-size: var(--fs-s);
-  font-weight: var(--fw-text);
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
-}
-
-.gs-gar-town > :last-child {
-  grid-column: 1 / -1;
-  justify-self: start;
+.gs-gar :is(.gs-gar-back, .gs-gar-tab, .gs-gar-tile, .gs-gar-act):focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
 }
 
 /* The moment of a purchase: the scene has the floor; one line names the piece, an ink chip as the results' fact. */
 .gs-gar-moment {
   position: absolute;
-  left: calc((100% + var(--sl) + clamp(330px, 32vw, 440px)) / 2);
-  bottom: calc(var(--sb) + var(--sp-6));
+  top: calc(var(--st) + 72px);
+  left: 50%;
   transform: translateX(-50%);
+  max-width: calc(100% - 32px);
   margin: 0;
   padding: var(--sp-2) var(--sp-5);
   border-radius: var(--r-pill);
   background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--hair), var(--shadow);
+  font-size: clamp(17px, 2.6vmin, 22px);
   font-weight: var(--fw-label);
   pointer-events: none;
   white-space: nowrap;
   animation: gs9-in var(--dur-enter) var(--ease-out) both;
   --from-x: 0px;
-  --from-y: 12px;
+  --from-y: -12px;
 }
 
 .gs-gar-moment b {
@@ -577,177 +565,100 @@
   font-weight: var(--fw-display);
 }
 
-/* A phone held upright: the place in the top half, the sheet from the bottom under the rider (kit9's), its pieces a
-   row of tiles under the shelves, the piece picked under them. */
+/* ---- a screen taller than it is wide: the words, the tray, and the button across the width at the thumbs ---- */
 @media (max-aspect-ratio: 1/1) {
-  .gs-gar-sheet.gs9-sheet {
-    width: auto;
-    max-height: 56dvh;
+  .gs-gar-stage {
+    background:
+      linear-gradient(to top, rgba(18, 25, 51, 0.9), rgba(18, 25, 51, 0.76) 33%, rgba(18, 25, 51, 0.4) 44%, rgba(18, 25, 51, 0) 58%),
+      linear-gradient(to bottom, rgba(18, 25, 51, 0.5), rgba(18, 25, 51, 0) 20%);
   }
 
-  .gs-gar-head {
-    padding-bottom: var(--sp-1);
+  .gs-gar-ui {
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'head head'
+      'words words'
+      'tray tray'
+      'go go';
+    gap: var(--sp-3);
   }
 
-  .gs-gar-bar {
-    padding: 0 var(--sp-3) var(--sp-2) var(--sp-4);
+  .gs-gar-name {
+    font-size: clamp(34px, 11.4vw, 96px);
   }
 
-  .gs-gar-tabs {
-    margin: 0 var(--sp-3) var(--sp-1) var(--sp-4);
+  .gs-gar-go {
+    align-items: center;
+    justify-content: center;
+    min-height: 68px;
   }
 
-  .gs-gar-strip {
-    flex: none;
-    max-height: none;
-    display: flex;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4);
-    scroll-padding-inline: var(--sp-4);
-    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 44px), transparent 100%);
-    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 44px), transparent 100%);
+  .gs-gar-act.gs9-b {
+    width: 100%;
+    min-height: 68px;
+    font-size: clamp(28px, 8vw, 42px);
   }
 
-  /* Two whole tiles and the rim of a third, faint under the fade at the strip's end: the row says it goes on and never
-     shows a name cut in two. (Round 9, the feelui lane: each tile as wide as its name, the third was cut wherever the screen
-     ended, "Lodge Tobogga", under a fade too short to read as one.) A long name wraps in its tile. */
-  .gs-gar-tile {
-    flex: 0 0 calc((100% - 6px) / 2.05);
-    min-width: 0;
+  .gs-gar-state {
+    justify-content: center;
+    width: 100%;
+    min-height: 60px;
   }
 
-  .gs-gar-card {
-    padding: var(--sp-3) var(--sp-3) calc(var(--sp-4) + env(safe-area-inset-bottom, 0px)) var(--sp-4);
-  }
-
-  .gs-gar-moment {
-    left: 50%;
-    bottom: calc(56dvh + var(--sp-3));
+  .gs-gar-tab.gs-btn {
+    padding: 0 0.85em;
   }
 }
 
-/* A short frame (800x450 to 907x510): the strip keeps one whole row of pieces in sight, and the piece picked scrolls
-   under it instead (round 10, the sizes lane: under two rows of 44 px shelves the strip fell to 46 px and cut its row). */
+/* (A narrow phone's tile: the town's eight lamps drawn a size down, whole.) */
+@media (max-width: 480px) {
+  .gs-gar-pic.is-lamps {
+    gap: 5px 6px;
+  }
+
+  .gs-gar-pic.is-lamps .gs-i {
+    width: 17px;
+    height: 17px;
+  }
+}
+
+/* ---- a short frame (a phone held sideways, a small window): the tray is one row, its shelves beside its pictures ---- */
 @media (min-aspect-ratio: 1/1) and (max-height: 520px) {
-  .gs-gar-strip {
-    min-height: 4.8em;
+  .gs-gar-ui {
+    gap: var(--sp-2) var(--sp-4);
   }
 
-  /* (And its pictures are lower, so that row is whole: name, picture and price.) */
+  .gs-gar-more-row {
+    margin-top: var(--sp-2);
+  }
+
+  .gs-gar-need {
+    display: none;
+  }
+
+  .gs-gar-tile.gs-btn {
+    flex-basis: 92px;
+  }
+
   .gs-gar-pic {
-    height: 40px;
+    height: 46px;
   }
 
-  /* (And the piece's one action stands under its name, before its lines, so it is in sight without scrolling the card:
-     at 800x450 with an iPhone's insets a sound's Listen, and at 844x390 every shelf's action, stood under the card's
-     fold. Round 10, the sizes lane.) */
-  .gs-gar-card > * {
-    order: 2;
-  }
-
-  .gs-gar-card > .gs-gar-name {
-    order: 0;
-  }
-
-  .gs-gar-card > .gs-gar-acts {
-    order: 1;
-  }
-}
-
-/* Where the six shelves do not fit one row (a desk under 1366 px wide, whose sheet is 330 to 420 px; a phone held
-   upright under 390 px), they are two rows of three, every one in sight, in a card, the 18 px radius (round 10, the
-   sizes lane: in the scrolling row the sixth, Sounds, was cut to "So" at 800x450 and 1080x607 and out of sight at
-   907x510). From 1366 px wide, and on a 390 px phone, the one row fits. */
-@media (min-aspect-ratio: 1/1) and (max-width: 1365px), (max-aspect-ratio: 1/1) and (max-width: 389px) {
-  .gs-gar-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-radius: var(--r-card);
-    overflow: visible;
-  }
-}
-
-/* A phone held sideways (430 px tall or less): height is what is short, so the sheet is wider and the six shelves are
-   one row again, which gives the piece picked and its one action a row of their own in sight (round 10, the sizes
-   lane: at 844x390 two rows of shelves left the card its name and nothing under it). The scene keeps the rider clear
-   of it (17% right of centre). */
-@media (min-aspect-ratio: 1/1) and (max-height: 430px) {
-  .gs-gar-sheet.gs9-sheet {
-    width: min(440px, 56vw);
-  }
-
-  .gs-gar-tabs {
-    display: flex;
-    border-radius: var(--r-pill);
-    overflow-x: auto;
-  }
-
-  .gs-gar-tab.gs9-b {
-    padding: 0 0.6em;
-  }
-
-  /* (And 23 px less above the card, so the piece's name and its action both stand in sight: at 844x390 with an
-     iPhone's insets the card had 73 px, and they need 94.) */
-  .gs-gar-sheet > .gs-gar-head {
-    padding-top: var(--sp-3);
-    padding-bottom: var(--sp-2);
-  }
-
-  .gs-gar-bar {
-    padding-bottom: var(--sp-2);
-  }
-
-  .gs-gar-tabs {
-    margin-bottom: var(--sp-1);
-  }
-
-  .gs-gar-strip {
-    min-height: 4.4em;
-  }
-
-  .gs-gar-card {
-    padding-top: var(--sp-2);
-  }
-}
-
-/* The scroll cue, as the sheets' (kit9.css): the strip's and the card's fades show only at an edge with more past it,
-   at their own depths (the strip is one row of 44 px tiles tall on a short frame: the sheets' 48 px would fade it).
-   (Held upright the strip is a row that scrolls sideways under its own fade, above: left as it is.) */
-@supports (animation-timeline: scroll()) {
-  .gs-gar-card {
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--gs9-fold-t) * 0.6), #000 calc(100% - var(--gs9-fold-b) * 0.45), transparent 100%);
-    mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--gs9-fold-t) * 0.6), #000 calc(100% - var(--gs9-fold-b) * 0.45), transparent 100%);
-    animation: gs9-fold-t linear both, gs9-fold-b linear both;
-    animation-timeline: scroll(self block), scroll(self block);
-    animation-range: 0 16px, calc(100% - 24px) 100%;
-  }
-
-  @media (min-aspect-ratio: 1/1) {
-    .gs-gar-strip {
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--gs9-fold-t) * 0.6), #000 calc(100% - var(--gs9-fold-b) * 0.45), transparent 100%);
-      mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--gs9-fold-t) * 0.6), #000 calc(100% - var(--gs9-fold-b) * 0.45), transparent 100%);
-      animation: gs9-fold-t linear both, gs9-fold-b linear both;
-      animation-timeline: scroll(self block), scroll(self block);
-      animation-range: 0 16px, calc(100% - 24px) 100%;
-    }
-  }
-
-  /* (On a phone held sideways the card is just the piece's name and its action: a 10 px fade, so the action at its foot
-     stays whole.) */
-  @media (min-aspect-ratio: 1/1) and (max-height: 430px) {
-    .gs-gar-card {
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--gs9-fold-t) * 0.6), #000 calc(100% - var(--gs9-fold-b) * 0.2), transparent 100%);
-      mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--gs9-fold-t) * 0.6), #000 calc(100% - var(--gs9-fold-b) * 0.2), transparent 100%);
-    }
+  .gs-gar-tile-state {
+    min-height: 24px;
+    font-size: 13px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gs-gar-tile {
+  .gs-gar-tile.gs-btn,
+  .gs-gar-back.gs-btn,
+  .gs-gar-more {
     transition: none;
   }
 
+  .gs-gar-words.is-new > *,
+  .gs-gar-layer.is-in .gs-gar-tray,
   .gs-gar-moment {
     animation: none;
   }

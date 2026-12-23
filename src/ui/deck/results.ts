@@ -7,120 +7,91 @@ import { deckOf, type Deck } from './index';
 
 export const RESULTS = {
   // The one button and its reason.
-  'results.button.again': 'Run Again',
+  'results.button.again': 'Ride Again',
   'results.button.ride': 'Ride {mountain}',
   'results.button.race': 'Race {rider}',
   'results.button.raceAgain': 'Race Again',
   'results.button.rematch': 'Rematch {rider}',
   'results.button.rematchShort': 'Rematch',
-  'results.button.daily': 'Today’s Daily',
+  'results.button.raceShort': 'Race',
+  'results.button.nameWhy': '{name}, {why}',
+  'results.button.daily': 'Today’s Race',
   'results.reason.finish': 'Finish {from} to open {mountain}',
   // (A save's short first run, over its line: the next run is the whole mountain, game/shortrun.ts.)
-  'results.button.full': 'The Full Run',
-  'results.reason.full': 'The whole mountain, down to the town',
+  'results.button.full': 'Ride It All',
+  'results.reason.full': 'All the way to the town',
   'results.aria.full': 'The full run of {mountain}, down to the town',
   'results.reason.daily': 'A new mountain every day',
   'results.reason.duel': 'On {mountain}',
-  'results.reason.level': '{xp} XP to level {level}',
-  // Round 11 (teach1): before run 11, when XP is not named yet (game/reached.ts XP_RUN).
-  'results.reason.levelNext': 'Ride on for level {level}',
   'results.reason.beat': '{time} to beat',
-  'results.aria.again': 'Run again',
-  'results.aria.againWhy': 'Run again. {why}',
+  'results.aria.again': 'Ride again',
+  'results.aria.againWhy': 'Ride again. {why}',
   'results.aria.ride': 'Ride {mountain}, just opened',
+  'results.aria.home': '{ride}. {why}',
   'results.aria.race': 'Race {rider} on {mountain}',
-  'results.aria.daily': 'Ride today’s Daily',
-  'results.aria.dailyWhy': 'Ride today’s Daily. {why}',
-  // The card: what the run opened, or on a first finish the next mountain.
-  'results.card.next': 'Next mountain',
-  // (Round 12, R1: "New mountain · Frostfang" read to three readers in ten as the mountain just ridden. It opens.)
-  'results.card.new': 'Now open',
-  'results.card.finish': 'Finish {from} to open it',
-  'results.card.finishFull': 'Finish the full run to open it',
-  'results.card.level': 'Level {n}',
-  // (Round 10, wave B, DECISIONS 425: a reward from a level before the one the bar stands at, sequence.ts storyReward.)
-  'results.card.levelReward': 'Level {n} reward',
-  // (A reward new to a level the save had passed, told once on its next results: almanac.ts owedRewards. "Level 17
-  // reward" read as "why now, I was already 17?")
-  // (The sixth reader round: "New for level 17" at level 17 still read as "why now?". It was added to a level passed.)
-  // (Round 12, R1: "Added to level 17" beside "Level 26" told R0's readers nothing. It is a reward new to the game.)
-  'results.card.levelNew': 'A new reward',
-  'results.card.levelWord': 'Level',
-  'results.card.levelLead': 'Level ',
-  /** Round 11 (clear4): after the level's figure, the first results that show it (run 2): what fills it. "Level 3" came
-   *  from nowhere, and every reading asked when levels 1 and 2 had been. */
-  'results.card.levelFrom': ', from your runs',
-  /** Round 11 (clear4): under a new mountain, what else the run opened ("Gablefall" and a charm were said only in
-   *  Details). */
+  'results.aria.daily': 'Ride today’s race',
+  // Beside the place, one sentence: "Silver in 2:51.4, 0.4 s behind Suki Ember".
+  'results.line.medal': '{medal} in {time}',
+  'results.line.join': '{a}, {b}',
+  // The one card: what the run opened or won, and what the next medals open.
+  'results.card.open': '{name} is Open',
+  // (An hour of the day opened: "Gablefall at day's end" alone did not say what had come.)
+  'results.card.hour': 'New Sky for {mountain}',
   'results.card.also': 'Also opened: {list}',
-  'results.card.chapter': 'This month’s chapter',
-  'results.card.ready': 'Ready in the garage',
-  'results.card.gifts': '+{n} gifts',
-  // The foot.
+  'results.card.runMedal': '{medal} on {mountain}',
+  'results.card.stageMedal': '{medal} in Stage {n}',
+  'results.card.dayMedal': '{medal} in Today’s Race',
+  'results.card.duelMedal': 'A Rider of The Twelve',
+  'results.card.newMedals': '{n} New Medals',
+  'results.card.medalsOpen': { one: '1 more medal opens {prize}', other: '{n} more medals open {prize}' },
+  'results.card.medalsPay': { one: '1 more medal pays {prize}', other: '{n} more medals pay {prize}' },
+  'results.card.lantern': 'Your Lantern',
+  'results.card.lanternWhy': 'Gold lights fill it. It takes a crash for you, or gives a boost.',
+  // The round buttons, and "your run".
+  'results.foot.gifts': '+{gifts}',
   'results.foot.home': 'Home',
   'results.foot.garage': 'Garage',
-  'results.foot.details': 'Details',
   'results.foot.send': 'Send It Back',
+  'results.icons.aria': 'Where to next',
+  'results.run.title': 'Your Run',
+  'results.run.back': 'Back',
+  'results.run.whole': 'Whole run',
+  'results.run.wreck': '{what} after {m}',
+  'results.run.best': 'Your best',
+  'results.run.off': '{gap} off your best',
+  'results.run.level': 'Level with your best',
+  'results.run.watch': 'Watch It',
+  'results.run.clip': 'Save a Clip',
+  'results.run.photo': 'Take a Photo',
+  'results.run.challenge': 'Challenge a Friend',
+  'results.run.home': 'Ride Home',
   // The Daily's board of real riders, where a build has one: said before it is sent, what is sent.
   'results.post': 'Post My Run',
   'results.post.aria': 'Post My Run to today’s board, without your name',
   'results.post.placed': '{place} of {of} Today',
   'results.post.failed': 'The board did not answer',
   'results.post.again': 'Your run is safe. Try again.',
-  'results.foot.challenge': 'Challenge a Friend',
-  'results.aria.details': 'Details of the race and what it paid',
   'results.aria.send': 'Send your run back to your friend',
   'results.aria.challenge': 'Challenge a friend with a link that races your ghost',
-  'results.aria.garage': 'Open the garage',
-  // What a reader hears for the card.
-  'results.sr.level': 'Level {n}, {xp} XP this run.',
-  'results.sr.levelBare': 'Level {n}.',
-  'results.sr.gifts': { one: '1 gift.', other: '{n} gifts.' },
-  'results.sr.levelGifts': '{level} {gifts}',
+  // What a reader hears.
+  'results.sr.moment': '{a}. {b}.',
+  'results.sr.gifts': { one: '1 gift this run', other: '{n} gifts this run' },
+  'results.sr.ready': 'A sled is ready to buy',
   'results.sr.label': 'Run results',
-  // Beat one's fact on a first finish here.
-  'results.fact.first': 'Your first finish here',
-  // (A save's very first finish: there is no other place it could be the first at.)
-  'results.fact.firstEver': 'Your first finish',
-  // Round 11 (teach1, T2): where a paid combo's points went, once, under the fact (a figure with its word, a
-  // non-breaking space between). Missions and Trials are named only from their runs (the word list).
-  // (Round 11, first2: "best score", the HUD's own words, so the line never reads against a new best time on the same
-  // screen: "A new best, 7.9 s quicker" beside "23,949 to your best".)
-  'results.points.best': 'Points {n} · your best score here',
-  // (Round 11, clear4: your best's figure, not the gap to it: "2,161 to your best score" beside a win read as the run
-  // falling short.)
-  'results.points.toBest': 'Points {n} · your best score {best}',
-  // (Round 10, wave B, the sixth reader round: "You overtook 3 ghosts" beside a fall from 3rd to 4th read as wrong. A
-  // pass counts when it is made, though the ghost may pass you back.)
-  // (Round 11, clear3: the ghosts behind you at the line, the place's own count.)
-  'results.fact.overtook': { one: 'You beat 1 ghost to the line', other: 'You beat {n} ghosts to the line' },
-  // (Round 10, wave B: beat one, what the results lead with, ui/sequence.ts resultsMoment.)
+  // The sentence's second half, after the time.
+  'results.fact.first': 'your first finish here',
+  'results.fact.firstEver': 'your first finish',
   'results.moment.fromLine': '{m} from the line',
-  'results.moment.wiped': 'Wiped out',
   'results.moment.trial': 'This week’s Trial',
   'results.moment.deepest': 'Your deepest: {deepest}',
-  'results.moment.lastLeg': '{place} of {of} on the last leg',
   'results.moment.deepestNight': 'Your deepest night',
   'results.moment.night': 'Through the Long Night',
   'results.moment.legs': { one: 'leg', other: 'legs' },
-  'results.moment.inRace': '{place} of {of} in the race',
-  'results.moment.medalDaily': '{medal} on today’s Daily',
-  'results.moment.medalCup': '{medal} in this week’s Cup',
   'results.moment.across': 'Across the line',
-  'results.moment.on': 'on {mountain}',
-  'results.moment.first': 'First down the mountain',
-  'results.moment.firstLine': 'First to the line',
-  'results.moment.podium': 'On the podium',
-  'results.moment.of': 'of {n}',
-  /** The fact under it (a name may sit between its two halves). */
-  // (Round 12, R1: "You have beaten 1 of 12" beside "12 of 12 ghosts beaten" read as a contradiction. It names its set.)
-  'results.fact.beaten': ' beaten: {n} of The Twelve so far.',
-  'results.fact.crowned': 'All twelve beaten. The crown is yours.',
-  'results.fact.heldOff': ' held you off',
-  'results.fact.heldOffBy': ' held you off by {gap}',
-  // (Round 11, clear3: "time": "A new best" over "11,020 to your best score" read as the game unsure which.)
-  'results.fact.newBest': 'A new best time, {gap} quicker',
-  'results.fact.newBestBare': 'A new best time',
+  'results.fact.beaten': ' beaten',
+  'results.fact.crowned': 'all twelve beaten',
+  'results.fact.newBest': 'your best by {gap}',
+  'results.fact.newBestBare': 'your best yet',
   // Round 12 (R1, R4, DECISIONS 454): the verdict, in the points line's place (game/verdict.ts): against the last run
   // on this mountain first, then your best as a time when the best is not that run. R0's words, read right by 30 of 30.
   'results.verdict.slower': '{gap} slower than last time',
@@ -138,56 +109,31 @@ export const RESULTS = {
   // (Round 12, r1: "4.6 s to find in Ash Caldera: The Caldera Leap lost" read to two blind critics as a broken string;
   // the stage's piece says where in it.)
   'results.find.piece': '{gap} to find in {stage}, at {piece}',
-  // (Under the gifts on a save's first results: R0's readers took gifts to fill the level. Details said it alone.)
-  'results.card.giftsBuy': 'Gifts buy sleds and hats in the garage',
   'results.fact.behind': '{gap} behind ',
   'results.fact.ahead': '{gap} ahead of ',
   'results.fact.onlyFinisher': 'the only finisher',
-  /** What a reader hears for beat one. */
-  'results.sr.moment': '{figure}. {word}.',
-  'results.sr.momentTime': '{figure}. {word}, {time}.',
-  // Round 12 (q2, r1's n34): the mountain just ridden, after the word and the time.
-  'results.sr.momentOn': '{figure}. {word} on {mountain}.',
-  'results.sr.momentTimeOn': '{figure}. {word}, {time} on {mountain}.',
-  'results.sr.withFact': '{head} {fact}.',
   /** The one button's key, beside it on a desk or a pad. */
   'results.key.go': 'Space',
   'results.pad.go': 'A',
-  'results.goal.markGap': '{mark}, {s} s faster',
-  'results.aria.mark': '{label}. {mark}',
   // (Round 10, wave B: a goal as the one button's reason says it, game/goals.ts goalWords.)
-  'results.goal.shortM': '{n} m short',
-  'results.goal.shortS': '{s} s short',
-  'results.goal.shortDeg': '{n} degrees short',
-  'results.goal.shortSpeed': '{n} m/s short',
-  'results.goal.shortN': '{n} more to go',
-  'results.goal.finish': 'Finish: {text}',
-  'results.goal.mission': 'Mission: {text}.',
-  'results.goal.missionShort': 'Mission: {text}. {short}.',
+  'results.goal.medalStage': '{medal} in stage {n}',
+  'results.goal.medalTime': '{what} is {time}',
+  'results.goal.medalGap': '{what} is {gap} away',
   'results.goal.rung': 'Beat {name} for {place}',
-  'results.goal.gold': 'Gold in stage {n}',
-  'results.goal.to': '{short} to {name}',
   'results.goal.ahead': '{name} is {gap} ahead',
-  // (Round 10, wave B: what to do, first: "Gold in stage 1: a whisker faster" read as a gold won by a whisker.)
-  'results.goal.find': 'Ride {gap} faster for {text}',
   /** A small gap in words: under a tenth of a second, a little (no metaphor); else its seconds. */
   'results.goal.little': 'a little',
   'results.goal.secs': '{s} s',
-  'results.goal.contract': 'Today’s goal: {text}',
-  // (Round 10, wave B: the Daily room's name for it.)
-  'results.goal.form': 'Extra goal: {text}',
   'results.goal.default': '{text}: {short}',
   /** How far the ghost to rematch beat you, under its button. */
   'results.goal.behindS': '{s} s behind',
   'results.goal.behindM': '{m} m behind',
-  'results.goal.page': '{level}: {rewards}',
-  'results.goal.xp': '{n} XP',
-  'results.aria.rematch': '{text}, {short}, run again',
-  'results.aria.rematchRun': 'Rematch {rider}, run again',
-  'results.aria.raceRun': 'Race {rider}, run again',
+  'results.aria.rematch': '{text}, {short}, ride again',
+  'results.aria.rematchRun': 'Rematch {rider}, ride again',
+  'results.aria.raceRun': 'Race {rider}, ride again',
   /** The last hook on the race line: today's Daily, still open. */
-  'results.hook.streak': 'Ride today’s Daily to keep your {n} days in a row.',
-  'results.hook.daily': 'Today’s Daily is still open.',
+  'results.hook.streak': 'Ride today’s race to keep your {n} days in a row.',
+  'results.hook.daily': 'Today’s race is still open.',
   /** Where you stood when you crashed, and who rode past your wreck. */
   'results.crashLine': '{where} {who} rode past.',
   'results.crashLine.led': 'You led when you crashed.',
@@ -237,15 +183,10 @@ export const RESULTS = {
   'results.says.contracts': 'Three goals each day',
   'results.says.album': 'A sticker for each thing you find',
   'results.says.longNight': 'Mountains back to back, in one run',
-  // (Round 12, r1, n39 and n54: as built: per mountain, from Details, a rider who beat you, until you beat them. The
-  // recheck's n13, n19: a ghost faster than your best, as Details offers; and the Details line only on results whose
-  // Details offers one, else where to pick: a Daily, a Cup, a won run.)
-  'results.says.rival': 'In Details, make a ghost faster than your best your rival here',
-  'results.says.rivalLater': 'After a mountain run, make a faster ghost your rival in Details',
   'results.says.trials': 'A new rule each week, with its own medal',
   // (Round 10, wave B: the game layer's lines on the results, app.ts.)
   'results.button.lastRace': 'The Last Race',
-  'results.aria.lastRace': 'The last race against all twelve, run again',
+  'results.aria.lastRace': 'The last race against all twelve, ride again',
   'results.aria.raceAgain': 'Race {rider} again',
   'results.yourBest': 'your best',
   'results.yourBestCap': 'Your best',

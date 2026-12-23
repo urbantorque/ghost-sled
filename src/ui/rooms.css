@@ -1,7 +1,6 @@
 /*
-  Round 9 (U1): the title's rooms (rooms.ts, loaded on demand with this sheet): Daily and Cup, Progress, and the views
-  pushed in them (the league's table, all twelve, the medals). On tokens.css and kit9.css: a sheet from the logo's
-  side, blocks of words with one action each.
+  The title's rooms (rooms.ts, loaded on demand with this sheet): the Daily, Progress, and all twelve riders pushed in it.
+  On tokens.css and kit9.css: a sheet from the logo's side, a poster at its head and blocks of words under it.
 */
 
 .gs9-room .gs9-sheet-body {
@@ -28,207 +27,60 @@
   white-space: nowrap;
 }
 
-/* ---- a poster: the mountain, its heading and one line on it, its one action (DECISIONS 504) ---- */
-.gs9-poster {
-  position: relative;
-  isolation: isolate;
+/* ---- the next thing your medals open: its picture, its name, how many it takes ---- */
+.gs9-next {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-content: end;
-  align-items: end;
-  gap: 0 var(--sp-3);
-  min-height: 150px;
-  padding: var(--sp-4);
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-card);
-  overflow: hidden;
-  background: var(--c-ink);
-  box-shadow: var(--shadow);
+  background: rgba(245, 243, 255, 0.07);
 }
 
-.gs9-poster.is-hero {
-  min-height: clamp(190px, 34vh, 300px);
+.gs9-next-i {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: rgba(255, 211, 77, 0.14);
+  color: var(--c-gift);
 }
 
-.gs9-poster-pic {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
+.gs9-next-i .gs9-i {
+  width: 28px;
+  height: 28px;
 }
 
-/* (The words' ground: the picture sinks into ink where they stand, so they hold on snow.) */
-.gs9-poster-pic::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(18, 25, 51, 0) 24%, rgba(18, 25, 51, 0.62) 62%, rgba(18, 25, 51, 0.92) 100%);
-}
-
-.gs9-poster-pic svg,
-.gs9-poster-pic img {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.gs9-poster-pic img {
-  transition: opacity var(--dur-enter) var(--ease-out);
-}
-
-.gs9-poster-pic img.is-loading {
-  opacity: 0;
-}
-
-/* (The heading has the whole width; its line and the button share the row under it.) */
-.gs9-poster-t {
-  display: contents;
-}
-
-.gs9-poster-h {
-  grid-column: 1 / -1;
+.gs9-next-n {
+  padding-bottom: 0.06em;
   font-family: var(--display);
   font-size: var(--fs-l);
   font-style: italic;
   font-weight: var(--fw-display);
   line-height: var(--lh-tight);
-  padding-bottom: 0.08em;
   text-wrap: balance;
-}
-
-.gs9-poster.is-hero .gs9-poster-h {
-  font-size: var(--fs-2xl);
-}
-
-.gs9-poster-p {
-  grid-column: 1;
-  min-width: 0;
-  margin-top: 2px;
-  font-weight: var(--fw-text);
-  line-height: var(--lh-text);
-}
-
-.gs9-poster-face {
-  position: absolute;
-  top: var(--sp-3);
-  right: var(--sp-4);
-  z-index: -1;
-  width: clamp(84px, 15vh, 128px);
-}
-
-.gs9-poster-face svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-/* The week's two, side by side; one alone takes the row. */
-.gs9-week {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: var(--sp-3);
-}
-
-.gs9-week .gs9-poster {
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 210px;
-}
-
-.gs9-poster > .gs9-b,
-.gs9-poster > .gs9-tag {
-  grid-column: -2;
-}
-
-.gs9-week .gs9-poster > .gs9-b,
-.gs9-week .gs9-poster > .gs9-tag {
-  justify-self: start;
-  margin-top: var(--sp-2);
-}
-
-/* ---- the long counts: a press to each ---- */
-.gs9-tiles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-}
-
-.gs9-tile.gs9-b {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  flex: 1 1 40%;
-  justify-content: start;
-  justify-items: start;
-  gap: 1px var(--sp-3);
-  min-height: 68px;
-  padding: var(--sp-3) var(--sp-4);
-  border-radius: var(--r-card);
-  text-align: left;
-}
-
-.gs9-tile-i.gs9-i {
-  grid-row: 1 / span 2;
-  align-self: center;
-  width: 28px;
-  height: 28px;
-}
-
-.gs9-tile-h {
-  align-self: end;
-  line-height: var(--lh-tight);
-}
-
-.gs9-tile-n {
-  color: var(--text-dim);
-  font-size: var(--fs-s);
-  font-weight: var(--fw-text);
-  line-height: var(--lh-text);
-}
-
-/* ---- the flame's seven days ---- */
-.gs9-days {
-  display: flex;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.gs9-day {
-  display: grid;
-  flex: 1;
-  justify-items: center;
-  gap: 2px;
-  min-width: 0;
-  padding: 6px 0;
-  border-radius: var(--r-card);
-  box-shadow: inset 0 0 0 1px var(--hair);
-  color: var(--text-dim);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-label);
-}
-
-.gs9-day .gs9-i {
-  width: 18px;
-  height: 18px;
-}
-
-.gs9-day.is-done {
-  color: var(--c-gift);
-  box-shadow: inset 0 0 0 1px rgba(255, 211, 77, 0.4);
-}
-
-.gs9-day.is-next {
-  color: var(--c-text);
-  box-shadow: inset 0 0 0 2px var(--c-gift);
 }
 
 /* ---- The Twelve: their busts, and all twelve ---- */
 .gs9-busts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (min-width: 1160px) {
+  .gs9-busts {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+.gs9-busts .gs9-bust {
+  width: 100%;
+  height: auto;
+  max-width: 64px;
+  aspect-ratio: 1;
 }
 
 .gs9-bust {
@@ -300,12 +152,6 @@
   color: var(--text-dim);
 }
 
-/* ---- the league's table: the line where the top four go up ---- */
-.gs9-order .is-line {
-  border-bottom: 1px dashed var(--hair-strong);
-  padding-bottom: 4px;
-}
-
 /* ---- the medal wall ---- */
 .gs9-wall .gs9-row-t {
   display: grid;
@@ -321,76 +167,6 @@
   font-size: var(--fs-s);
 }
 
-/* Round 9 (U4): an open mountain's row is a button onto its mastery board: its words, its medals, a chevron. */
-.gs9-wall-b.gs9-b {
-  justify-content: flex-start;
-  width: 100%;
-  min-height: 52px;
-  padding: 4px var(--sp-3);
-  border-radius: var(--r-card);
-  font-size: var(--fs-m);
-  text-align: left;
-  white-space: normal;
-}
-
-.gs9-wall-b .gs9-row-t {
-  flex: 1;
-  min-width: 0;
-  /* (A button's line height is 1: the name and its line under it touched, and at 800x450 the line's second row ran into
-     its first. Round 10, the sizes lane.) */
-  gap: 2px;
-  line-height: var(--lh-tight);
-}
-
-/* (A week's row, the Cup's or the Trial's, lines up with the mountains' buttons over it.) */
-.gs9-wall > .gs9-row {
-  padding: 0 var(--sp-3);
-}
-
-.gs9-wall-chev {
-  color: var(--text-dim);
-}
-
-/* The discs' legend over their column (round 9, the polish lane): laid out as a row is (its padding, the words' share,
-   the discs, the chevron's room), so "Stages" stands over the three stage discs and "Run" over the larger one. */
-.gs9-wall-key {
-  display: flex;
-  align-items: end;
-  gap: 0.55em;
-  margin-bottom: -2px;
-  padding: 0 var(--sp-3);
-  color: var(--text-dim);
-  font-size: var(--fs-m);
-  font-weight: var(--fw-label);
-  line-height: 1.1;
-}
-
-.gs9-wall-key-t {
-  flex: 1;
-}
-
-.gs9-wall-key-d {
-  display: flex;
-  gap: 3px;
-  font-size: var(--fs-xs);
-}
-
-/* (Three 11 px discs and their two 3 px gaps; then the hairline's 5 px and its gaps before the larger disc.) */
-.gs9-wall-key-d .k-st {
-  width: 39px;
-  margin-right: 8px;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.gs9-wall-key-d .k-run {
-  width: 14px;
-  display: flex;
-  justify-content: center;
-  white-space: nowrap;
-}
-
-.gs9-wall-key-s {
-  flex: none;
-  width: 1.15em;
+.gs9-wall .gs9-row {
+  min-height: 48px;
 }

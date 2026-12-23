@@ -36,7 +36,7 @@ const mod = (m: Mood): string => moodWords(moodInfo(m).key).mod;
 export const MOOD_MOD: Record<Mood, { icon: IconName; text: string; key: string }> = {
   [Mood.None]: { icon: 'snowflake', text: mod(Mood.None), key: '' },
   [Mood.Blizzard]: { icon: 'slip', text: mod(Mood.Blizzard), key: '60%' },
-  [Mood.Lantern]: { icon: 'timer', text: mod(Mood.Lantern), key: '50%' },
+  [Mood.Lantern]: { icon: 'lantern', text: mod(Mood.Lantern), key: '50%' },
   [Mood.GlassIce]: { icon: 'bolt', text: mod(Mood.GlassIce), key: '60%' },
   [Mood.Comet]: { icon: 'feather', text: mod(Mood.Comet), key: 'huge air' },
   [Mood.Haunted]: { icon: 'ghostPlus', text: mod(Mood.Haunted), key: 'double' },

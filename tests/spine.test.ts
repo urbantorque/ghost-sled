@@ -43,11 +43,37 @@ function save(): SaveData {
 
 describe('the Almanac', () => {
   // (DECISIONS 504: pages 3, 7 and 8 gave charms; with six power-ups from the start they give gifts.)
-  it('has fifty pages, a reward on every one, and seven of the first ten change how a run plays', () => {
+  it('has fifty steps, a reward on every one, and nothing on any that no screen shows', () => {
     expect(ALMANAC).toHaveLength(PAGES);
-    for (const p of ALMANAC) expect(p.rewards.length).toBeGreaterThan(0);
-    const plays = new Set(['charm', 'gate', 'feature', 'sled', 'mirror', 'legs']);
-    for (const p of ALMANAC.slice(0, 10)) if (![3, 7, 8].includes(p.n)) expect(p.rewards.some((r) => plays.has(r.kind)), `page ${p.n}`).toBe(true);
+    for (const p of ALMANAC) expect(p.rewards.length, `step ${p.n}`).toBeGreaterThan(0);
+    for (const p of ALMANAC) for (const r of p.rewards) expect(['gate', 'feature', 'legs', 'charm'], `step ${p.n}`).not.toContain(r.kind);
+    // (The first six steps each hold something to ride, to wear or to spend.)
+    expect(ALMANAC.slice(0, 6).flatMap((p) => p.rewards.map((r) => r.kind))).toEqual(['gifts', 'hour', 'title', 'flourish', 'gifts', 'sled', 'flourish', 'mirror']);
+  });
+
+  it('takes nothing back: a save on any step holds everything the old track had given it there (DECISIONS 512)', () => {
+    // (The track to December 2026, its gifts and the systems that left it aside.)
+    const was: Record<number, string> = {
+      3: 'title.rider', 5: 'sled:1 spinningTop', 8: 'hour:pinecrest', 9: 'mirror:pinecrest', 10: 'title.night-rider', 12: 'hour:frostfang', 14: 'spin', 15: 'mirror:frostfang title.glass-walker', 16: 'hour:gablefall',
+      17: 'almanacknot', 18: 'hour:ember', 20: 'mirror:ember title.ash-runner', 21: 'open:lanternfall backflip', 23: 'hour:oldrun', 24: 'hour:sakura', 25: 'mirror:sakura title.petal-chaser', 27: 'railGrab', 28: 'almanacmoth',
+      29: 'hour:gullhaven', 30: 'mirror:lanternfall title.mirror-walker', 31: 'lanternReach', 32: 'hour:lanternfall', 35: 'title.trial-rider', 37: 'paperWheel', 38: 'almanacdusk', 40: 'title.pathfinder', 41: 'craneFold',
+      42: 'almanacveil', 44: 'emberTwist', 45: 'title.old-hand', 46: 'almanacember', 47: 'spiritKnot', 49: 'crosswind', 50: 'title.lantern-keeper almanackeeper',
+    };
+    const tag = (r: (typeof ALMANAC)[number]['rewards'][number]): string =>
+      r.kind === 'hour' || r.kind === 'mirror' || r.kind === 'open' ? `${r.kind}:${r.mountain}` : r.kind === 'sled' ? `sled:${r.sled}` : r.kind === 'flourish' ? r.trick : r.kind === 'garage' ? r.id : r.kind === 'title' ? `title.${r.title.toLowerCase().replace(/^the /, '').replace(/ /g, '-')}` : r.kind;
+    for (const [n, list] of Object.entries(was)) {
+      const held = new Set(ALMANAC.slice(0, Number(n)).flatMap((p) => p.rewards.map(tag)));
+      for (const k of list.split(' ')) expect(held.has(k), `${k} by step ${n}`).toBe(true);
+    }
+    // (And it pays no fewer gifts by any step.)
+    const gifts: Record<number, number> = { 7: 150, 11: 150, 13: 150, 19: 150, 23: 200, 26: 150, 34: 250, 36: 150, 39: 150, 43: 150, 45: 300, 48: 300 };
+    let old = 0;
+    let now = 0;
+    for (const p of ALMANAC) {
+      old += gifts[p.n] ?? 0;
+      for (const r of p.rewards) if (r.kind === 'gifts') now += r.gifts;
+      expect(now, `gifts by step ${p.n}`).toBeGreaterThanOrEqual(old);
+    }
   });
 
   // (DECISIONS 504: the twenty-four charms gave way to six power-ups, every rider's from the first run.)
@@ -138,7 +164,7 @@ describe('Rider Rank', () => {
     expect(o.pageAfter).toBeGreaterThanOrEqual(1);
     expect(o.gains.some((g) => g.kind === 'page')).toBe(true);
     expect(o.gains.some((g) => g.kind === 'streak')).toBe(true);
-    expect(o.opened.some((r) => r.reward.kind === 'gate')).toBe(true);
+    expect(o.opened.some((r) => r.reward.kind === 'gifts')).toBe(true);
     expect(nextPage(d)?.page).toBe(o.pageAfter + 1);
   });
 
@@ -237,17 +263,17 @@ describe('the Spirit Album', () => {
 describe('the next run', () => {
   const g = (kind: NextGoal['kind'], reachable: boolean, gap = 0.1): NextGoal => ({ kind, text: kind, short: '', reachable, gap, names: [kind] });
 
-  it('picks one button: rematch, then a mission, a duel, the Daily, then Run Again with the nearest goal', () => {
-    expect(primaryButton([g('page', true), g('rematch', true), g('mission', true)]).kind).toBe('rematch');
-    expect(primaryButton([g('page', true), g('mission', true)]).kind).toBe('mission');
-    expect(primaryButton([g('mission', true, 0.5), g('duel', true)]).kind).toBe('duel');
-    expect(primaryButton([g('daily', true), g('page', true)]).kind).toBe('daily');
-    const again = primaryButton([g('page', false), g('form', true)]);
+  it('picks one button: rematch, then a race with The Twelve, then Ride Again with the nearest goal here, then today\u2019s race', () => {
+    expect(primaryButton([g('medal', true), g('rematch', true), g('duel', true)]).kind).toBe('rematch');
+    expect(primaryButton([g('medal', true), g('duel', true)]).kind).toBe('duel');
+    expect(primaryButton([g('daily', true), g('medal', true)]).kind).toBe('again');
+    expect(primaryButton([g('daily', true), g('rung', false)]).kind).toBe('daily');
+    const again = primaryButton([g('rung', true, 0.4), g('medal', true, 0.2)]);
     expect(again.kind).toBe('again');
-    expect(again.goal?.kind).toBe('form');
+    expect(again.goal?.kind).toBe('medal');
   });
 
-  it('always has a goal in reach once a run has set the form contract', () => {
+  it('always has a goal in reach', () => {
     const d = save();
     settleSpine(d, spineRun());
     const goals = nextGoals(d, { key: 'pinecrest', mi: 0, day: DAY, board: null, lostTo: null, duelWon: false, dailyReady: false });

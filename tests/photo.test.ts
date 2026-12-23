@@ -228,7 +228,7 @@ describe('the album: a frame from the run it happened in', () => {
     for (let k = 0; k < FINISH_FRAMES; k++) if (s.step(k === 0 ? FINISH_DELAY_S : FINISH_STEP_S, null)) s.took(`f${k}`);
     const got = s.ready();
     expect(got.map((g) => g.frame)).toEqual(ids.map((_, i) => `f${i % FINISH_FRAMES}`));
-    // Run Again a second after the line: the one frame there is.
+    // Ride Again a second after the line: the one frame there is.
     const e = new StickerShots<string>(ctx());
     e.events([ev({ type: 'finish', tick: 9000, bonus: 0 })]);
     e.settle(['m:pinecrest:4', 'w:wren']);

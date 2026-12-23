@@ -142,7 +142,8 @@ describe('stage medals', () => {
     expect(stageMedal(46.2, t)).toBe(2);
     expect(stageMedal(50, t)).toBe(2);
     expect(stageMedal(54.9, t)).toBe(1);
-    expect(stageMedal(55.2, t)).toBe(0);
+    // (DECISIONS 512: a finish is a bronze, however slow.)
+    expect(stageMedal(55.2, t)).toBe(1);
     expect(stageMedal(40, null)).toBe(0);
   });
 
@@ -259,6 +260,15 @@ describe('settling a climb', () => {
     expect(o.beaten).toEqual([]);
     expect(o.credit).toBe(0);
     expect(climbMoment(o, 'Pinecrest', medalsHeld(null))).toBeNull();
+  });
+
+  it('claims no bronze for a mountain an old save had already finished, and pays a silver it had not won', () => {
+    const d = save();
+    const slow = settle(d, { v: SIM_VERSION, rung: 3 }, finished(170), [], finished(168), finished(168));
+    expect(slow.fresh).toEqual([]);
+    expect(slow.credit).toBe(0);
+    expect(settle(save(), { v: SIM_VERSION, rung: 3 }, finished(170), [], finished(170), null).fresh).toEqual([3]);
+    expect(settle(save(), { v: SIM_VERSION, rung: 3 }, finished(125), [], finished(125), finished(168)).fresh).toEqual([3]);
   });
 
   it('claims no top an old save already held', () => {

@@ -34,9 +34,9 @@ function said(q: Voice, a: Ask): boolean {
 }
 
 describe('what a first run says', () => {
-  it('three lessons, the way back, and nothing else of the lessons', () => {
+  it('three lessons, the way back, the boost (asked for with a caught power only), and nothing else of the lessons', () => {
     const all: HintKind[] = ['steer', 'crouch', 'pop', 'back', 'dash', 'stomp', 'drift', 'spin', 'flip', 'draft', 'charm', 'line', 'lineMissed', 'gift', 'combo', 'lights'];
-    expect(lessons(1, all)).toEqual(['steer', 'crouch', 'pop', 'back']);
+    expect(lessons(1, all)).toEqual(['steer', 'crouch', 'pop', 'back', 'dash']);
     expect(lessons(2, all)).toEqual(all);
   });
 

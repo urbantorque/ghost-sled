@@ -62,7 +62,7 @@ export const BOOKS = {
   'books.card.piece': 'The {name} {shelf}',
   'books.card.pieceBare': 'The {name}',
   // (Where an owed reward comes from, on its card.)
-  'books.reward.fromBook': 'A level reward',
+  'books.reward.fromBook': 'A medal reward',
   'books.reward.fromRiders': 'For beating the riders of {mountain}',
 
   // ---- level rewards (the Almanac): this month first, then every level in sections of ten
@@ -152,10 +152,10 @@ export const BOOKS = {
   'books.hint.rival': 'Beat {name}’s record on {mountain} to the line',
   'books.sticker.mirror': '{mountain}, mirrored',
   'books.hint.mirrorRiders': { one: 'Finish {mountain} mirrored. Beat its rider to the line to open it', other: 'Finish {mountain} mirrored. Beat its {n} riders to the line to open it' },
-  'books.hint.mirrorLevel': 'Finish {mountain} mirrored. A level reward opens it',
+  'books.hint.mirrorLevel': 'Finish {mountain} mirrored. Medals open it',
   'books.hint.trick': 'Land it',
   'books.hint.duel': 'Beat {name} on their own mountain',
-  'books.hint.charm': 'Steer through its arch',
+  'books.hint.charm': 'Take it from the ghost that carries it',
   'books.hint.synergy': 'Pick the two charms that make it',
   'books.sticker.night': { one: '1 leg of the Long Night', other: '{n} legs of the Long Night' },
   'books.hint.night': 'Ride the Long Night this far',
@@ -205,14 +205,14 @@ function prizeLowerWords(p: Prize, r: Reach): string | null {
     case 'hour':
       return r.hours ? tb('books.prize.hour', { name: n.replace(/ (at|in|by) (.+)$/, (_, a: string, b: string) => ` ${a} ${b.toLowerCase()}`) }) : null;
     case 'flourish':
-      return r.almanac ? tb('books.prize.flourish', { trick: n.replace(/^A flourish for /, '') }) : null;
+      return r.mirror ? tb('books.prize.flourish', { trick: n.replace(/^A flourish for /, '') }) : null;
     case 'garage': {
       // (A piece's card carries its shelf, spineview.ts card.)
       const shelf = p.shelf;
       return shelf && `books.shelf.${shelf}` in BOOKS ? tb('books.prize.piece', { name: n, shelf: tb(`books.shelf.${shelf}` as keyof typeof BOOKS) }) : n;
     }
     case 'title':
-      return r.almanac ? tb('books.prize.title', { name: n.replace(/^Title: /, '') }) : null;
+      return r.mirror ? tb('books.prize.title', { name: n.replace(/^Title: /, '') }) : null;
     case 'gifts':
       return tb('books.prize.gifts', { n: Number(/\d+/.exec(n)?.[0] ?? 0) });
     case 'legs': {

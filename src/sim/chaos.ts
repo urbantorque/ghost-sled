@@ -174,6 +174,9 @@ export function rollChaos(seed: number, runIndex: number, lastMood: Mood = Mood.
     for (let m = 1; m < MOODS.length; m++) if (m !== lastMood) options.push(m as Mood);
     mood = rng.pick(options);
   }
+  // (22 December 2026, DECISIONS 509: Haunted Hollow is dealt no more: all one green, it hid the ghosts a run is ridden
+  // against. Drawn as ever and ridden plain, so every other roll is what it was; a record that has it keeps it.)
+  if (mood === Mood.Haunted) mood = Mood.None;
   let event = ChaosEvent.None;
   if (wantEvent) event = (1 + rng.int(0, EVENTS.length - 2)) as ChaosEvent;
   // (Round 9: an event the mountain cannot meet is none, drawn as ever, so every other roll is what it was.)

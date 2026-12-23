@@ -44,11 +44,11 @@ const v3 = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
 /** The rider on the stand at the origin, facing -z (the door and the yard are behind it, +z). */
 const SHOTS: Record<PlaceShot, Shot> = {
   home: { pos: v3(-3.2, 2.2, -4.7), look: v3(0.1, 1.25, 0.2), fov: 48 },
-  sled: { pos: v3(-2.4, 1.7, -3.4), look: v3(0.2, 0.75, 0.3), fov: 42 },
-  hatBack: { pos: v3(0.9, 2.6, 3.9), look: v3(0.3, 1.8, 0), fov: 38 },
-  hatFront: { pos: v3(-0.8, 2.5, -3.9), look: v3(-0.3, 1.8, 0), fov: 38 },
-  scarf: { pos: v3(1.4, 2.1, 3.9), look: v3(0.2, 1.2, 0), fov: 44 },
-  finish: { pos: v3(2.9, 1.25, 2.6), look: v3(0, 0.5, 0.25), fov: 42 },
+  sled: { pos: v3(-3.0, 1.62, -4.1), look: v3(0, 0.98, 0.1), fov: 39 },
+  hatBack: { pos: v3(0.9, 2.6, 3.9), look: v3(0, 1.72, 0), fov: 36 },
+  hatFront: { pos: v3(-0.8, 2.5, -3.9), look: v3(0, 1.72, 0), fov: 36 },
+  scarf: { pos: v3(1.4, 2.1, 3.9), look: v3(0, 1.22, 0.1), fov: 44 },
+  finish: { pos: v3(2.9, 1.5, 2.9), look: v3(0, 0.74, 0.1), fov: 43 },
   trail: { pos: v3(0.6, 2.2, 3.6), look: v3(0, 0.6, 12), fov: 52 },
   sound: { pos: v3(-2.6, 1.4, -2.4), look: v3(0.3, 0.7, 0.3), fov: 40 },
   lanterns: { pos: v3(0.2, 1.3, -4.0), look: v3(0, 3.3, 0.6), fov: 56 },
@@ -64,10 +64,10 @@ const TALL: Record<PlaceShot, Shot> = {
   hatBack: { pos: v3(0.5, 2.9, 4.3), look: v3(0, 1.75, 0), fov: 52 },
   hatFront: { pos: v3(-0.5, 2.8, -4.3), look: v3(0, 1.75, 0), fov: 52 },
   scarf: { pos: v3(0.6, 2.8, 4.4), look: v3(0, 1.2, 0), fov: 60 },
-  finish: { pos: v3(2.4, 1.7, 2.6), look: v3(0, 0.15, 0.1), fov: 50 },
+  finish: { pos: v3(2.7, 2.0, 2.9), look: v3(0, 0.55, 0.1), fov: 66 },
   trail: { pos: v3(0.8, 2.4, 3.6), look: v3(0, 1.0, 12), fov: 70 },
   sound: { pos: v3(-1.0, 2.0, -3.6), look: v3(0, 0.1, 0.3), fov: 62 },
-  lanterns: { pos: v3(0.2, 1.0, -4.2), look: v3(0, 3.6, 0.6), fov: 70 },
+  lanterns: { pos: v3(0.2, 1.7, -4.2), look: v3(0, 4.1, 0.6), fov: 72 },
   trick: { pos: v3(-1.0, 2.2, -4.2), look: v3(0, 0.6, 0.3), fov: 64 },
   post: { pos: v3(1.6, 2.4, 3.2), look: v3(0, 0.3, 0.6), fov: 54 },
 };
@@ -161,6 +161,7 @@ export class GarageScene {
   readonly trail = new TrailForms();
   private sun = new DirectionalLight(0xffffff, 1);
   private shot: PlaceShot = 'home';
+  private readonly out = new Vector3();
   private from: Shot = { pos: SHOTS.home.pos.clone(), look: SHOTS.home.look.clone(), fov: SHOTS.home.fov };
   private camT = 1;
   private lookAt = SHOTS.home.look.clone();
@@ -168,6 +169,13 @@ export class GarageScene {
   private loopU = 0;
   private time = 0;
   private propMat: ShaderMaterial;
+  /** How far a drag has turned the stand, how fast it still turns, and the cradles that turn with the sled. */
+  private yaw = 0;
+  private spin = 0;
+  private turned = 0;
+  private squaring = false;
+  private held = false;
+  private cradle: Mesh | null = null;
   private lanterns: Mesh[] = [];
   private lanternRow: Mesh | null = null;
   private bulbs: Mesh[] = [];
@@ -258,12 +266,15 @@ export class GarageScene {
     for (const sx of [-1, 1]) for (const z of [-4.9, -1.6, 1.7, 4.9]) room.push(box(0.16, 0.16, 0.16, BEAM, sx * 2.4, 4.45, z));
     room.push(box(0.22, 0.22, 10, BEAM, 0, 5.4, 0));
     for (const sx of [-1, 1]) room.push(box(5.6, 0.1, 10.2, PLANK_DARK, sx * 2.55, 4.7, 0, [0, 0, sx * -0.45]));
-    const stand: BufferGeometry[] = [];
+    // The cradles the sled stands on, a piece of their own: a drag turns them with it (turn, frame).
+    const cradle: BufferGeometry[] = [];
     for (const z of [-0.42, 0.48]) {
-      stand.push(box(1.0, 0.1, 0.16, WOOD_DARK, 0, 0.42, z));
-      stand.push(box(0.84, 0.06, 0.2, CREAM, 0, 0.5, z));
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) stand.push(box(0.07, 0.48, 0.07, WOOD_DARK, sx * 0.42, 0.2, z + sz * 0.09, [sz * 0.18, 0, sx * -0.12]));
+      cradle.push(box(1.0, 0.1, 0.16, WOOD_DARK, 0, 0.42, z));
+      cradle.push(box(0.84, 0.06, 0.2, CREAM, 0, 0.5, z));
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) cradle.push(box(0.07, 0.48, 0.07, WOOD_DARK, sx * 0.42, 0.2, z + sz * 0.09, [sz * 0.18, 0, sx * -0.12]));
     }
+    this.cradle = this.add(merged(cradle), 'cradle');
+    const stand: BufferGeometry[] = [];
     stand.push(colour(new CylinderGeometry(1.5, 1.5, 0.02, 32), new Color('#3B4A86'), 0, 0.01, 0));
     stand.push(colour(new TorusGeometry(1.42, 0.03, 4, 40), CREAM, 0, 0.025, 0, [Math.PI / 2, 0, 0]));
     stand.push(box(0.8, 0.08, 3.2, WOOD, -4.5, 0.92, -1.6));
@@ -431,8 +442,23 @@ export class GarageScene {
     return this.look;
   }
 
-  /** Moves the camera to what is browsed; the trail's shot sends the rider out round the yard's loop. */
+  /** A drag turns the stand with the sled and its rider on it (radians, the near side going with the finger), and let
+   *  go it runs on a little. `held`: the finger is still down. */
+  turn(by: number, held: boolean): void {
+    if (this.riding) return;
+    this.held = held;
+    if (held) this.squaring = false;
+    this.yaw -= by;
+    this.turned -= by;
+  }
+
+  /** Moves the camera to what is browsed; the trail's shot sends the rider out round the yard's loop. A stand turned by
+   *  hand comes back round: each shot is set for the sled as it stood. */
   show(p: PlaceShot, instant = false): void {
+    this.spin = 0;
+    this.turned = 0;
+    this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
+    this.squaring = true;
     const set = this.tall ? TALL : SHOTS;
     const at = set[p];
     const now = this.reduced() || instant;
@@ -576,11 +602,11 @@ export class GarageScene {
 
   resize(w: number, h: number): void {
     this.camera.aspect = w / Math.max(1, h);
-    // (Round 9, G6: the sheet comes from the logo's side, the left, so the rider stands right of centre; and it comes
-    // from the bottom at kit9's square, where the place frames for a phone.)
+    // (DECISIONS 514: the tray is at the foot, on a desk as on a phone, so the sled stands above the middle; and a
+    // little right of it on a desk, clear of the big name at the left.)
     this.tall = this.camera.aspect <= 1;
     if (this.tall) this.camera.setViewOffset(w, h, 0, h * 0.16, w, h);
-    else this.camera.setViewOffset(w, h, -w * 0.17, 0, w, h);
+    else this.camera.setViewOffset(w, h, -w * 0.05, h * 0.11, w, h);
     this.camera.updateProjectionMatrix();
     this.show(this.shot, true);
   }
@@ -607,14 +633,43 @@ export class GarageScene {
     this.lookAt.lerpVectors(this.from.look, to.look, e);
     this.camera.fov = this.from.fov + (to.fov - this.from.fov) * e;
     this.camera.updateProjectionMatrix();
+    // (Out on the loop the camera turns with the rider: a phone held upright sees a third of the loop at once.)
+    if (this.riding) {
+      loopAt(this.loopU, this.out);
+      const k = (this.tall ? 0.95 : 0.4) * e;
+      this.lookAt.x += (this.out.x - this.lookAt.x) * k;
+      this.lookAt.z += (this.out.z - this.lookAt.z) * k;
+    }
     this.camera.lookAt(this.lookAt);
+    // The stand: a drag's own turn first (its pace kept for when it is let go), then what is left of it dying away, or,
+    // once something else is picked, the way back round.
+    if (this.turned !== 0) {
+      this.squaring = false;
+      this.spin = this.reduced() ? 0 : Math.max(-6, Math.min(6, this.spin * 0.6 + (this.turned / Math.max(dt, 1 / 120)) * 0.4));
+      this.turned = 0;
+    } else if (this.squaring) {
+      this.yaw = this.reduced() ? 0 : this.yaw * Math.exp(-dt * 7);
+      if (Math.abs(this.yaw) < 0.001) {
+        this.yaw = 0;
+        this.squaring = false;
+      }
+    } else if (this.held) {
+      // (Held still: what pace it had goes, so it stays where the finger left it.)
+      this.spin *= Math.exp(-dt * 20);
+    } else if (this.spin !== 0) {
+      this.yaw += this.spin * dt;
+      this.spin *= Math.exp(-dt * 3.2);
+      if (Math.abs(this.spin) < 0.01) this.spin = 0;
+    }
+    if (this.cradle) this.cradle.rotation.y = -this.yaw;
     const p = this.pose;
     p.pos.set(0, STAND_Y, 0);
-    p.heading = 0;
+    p.heading = this.yaw;
     p.lean = 0;
     p.speed = 1.5;
     p.airborne = false;
-    p.vel.set(0.3, 0, -1.5);
+    // (A light wind from ahead of it, whichever way it is turned: the scarf streams behind.)
+    p.vel.set(0.3 * Math.cos(this.yaw) + 1.5 * Math.sin(this.yaw), 0, 0.3 * Math.sin(this.yaw) - 1.5 * Math.cos(this.yaw));
     p.trick = undefined;
     if (this.riding) {
       this.loopU = (this.loopU + dt * 0.12) % 1;

@@ -1359,7 +1359,9 @@ export function makeSnowMaterial(track = false, street = false, low = false, lit
           lakeK *= shoreIn;
         }
         // Glass Ice glazes the whole course; elsewhere ice patches (and the glacier's base sheen) glaze.
-        float ice = max(max(max(vIce, vPaint.y), lakeK), uIceMood >= 1.0 ? 0.85 : uIceMood * 0.55) * (1.0 - bare);
+        // (A big wall's face, sim/pipes.ts, is carried past the ice's own 0 to 1: over 1 a face of ice, under 0 one of snow.)
+        float bigW = vIce > 1.0 ? vIce - 1.0 : clamp(-vIce, 0.0, 1.0);
+        float ice = max(max(max(clamp(vIce, 0.0, 1.0), vPaint.y), lakeK), uIceMood >= 1.0 ? 0.85 : uIceMood * 0.55) * (1.0 - bare);
         // How much of the ice's mirror, sun path and body this pixel takes (all of it, but on the Old Run's track).
         float iceM = ice;
         #ifdef TRACK
@@ -1696,7 +1698,33 @@ export function makeSnowMaterial(track = false, street = false, low = false, lit
           col = mix(col, col * coolP, packed * 0.25);
           float w = 0.08 + fwx * 1.5;
           float tr = oldTracks(vSnow.x, vWorldPos.z, w) * packed * min(1.0, 0.1 / w) * (1.0 - smoothstep(28.0, 60.0, dist));
-          col = mix(col, col * coolP * coolP * 0.88, tr * 0.75);
+          col = mix(col, col * coolP * coolP * 0.8, tr * 0.95);
+          // (22 December 2026: each groove with the lip of snow it threw up, on the side the light is on: a line carved
+          // into the snow, where the groove alone read as a stripe.)
+          float lipT = oldTracks(vSnow.x + (uSunDir.x < 0.0 ? 0.13 : -0.13), vWorldPos.z, w * 0.8) * packed * min(1.0, 0.1 / w) * (1.0 - smoothstep(16.0, 34.0, dist)) * (1.0 - tr);
+          col += mix(uSnowShade * 0.35, lit * sunSnow * 0.2, t) * lipT;
+        }
+        // 22 December 2026 (DECISIONS 509): the wind's steps, the near snow's one bold form. Low scalloped ridges across the
+        // run, some nine metres apart and broken along their length, each a crisp crest that takes the light over a face in
+        // the shade's blue. The softer layers above are gone by 30 m/s; an edge this size is read at any speed.
+        float stepK = (1.0 - smoothstep(40.0, 95.0, dist)) * (1.0 - smoothstep(1.2, 3.4, fwz)) * (1.0 - ice) * (1.0 - bare) * (1.0 - bigW) * (1.0 - 0.4 * groomK) * (1.0 - smoothstep(0.02, 0.2, vKick.x)) * (1.0 - smoothstep(0.1, 0.5, vPaint.z)) * (1.0 - pond);
+        if (stepK > 0.01) {
+          vec2 wp = vWorldPos.xz;
+          float bow = 1.5 * sin(wp.x * 0.37 + 2.2 * vnoise(wp * vec2(0.05, 0.02))) + 5.0 * vnoise(wp * vec2(0.075, 0.03) + 2.7);
+          float u = (bow - wp.y) / 9.0;
+          float id = floor(u);
+          float s = u - id;
+          // (Seen from uphill with the light ahead, the face toward the lens is the one in the shade; with it behind, the other.)
+          float far = step(0.0, uSunDir.z);
+          s = mix(s, 1.0 - s, far);
+          float aa = clamp(fwz / 9.0, 0.004, 0.2);
+          float on = smoothstep(0.34, 0.46, vnoise(vec2(wp.x * 0.13 + id * 5.3, id * 2.9))) * stepK;
+          float face = smoothstep(0.62, 0.95, s) * (1.0 - smoothstep(1.0 - aa, 1.0, s)) * on;
+          float top = (1.0 - smoothstep(0.02, 0.3, s)) * on;
+          vec3 cool = uSnowShade / max(uSnowLit, vec3(0.05));
+          // (In a cast shadow too, where the sky is the light: a deeper face, and a top the sky lifts.)
+          col = mix(col, mix(col * 0.66, col * mix(vec3(0.8), cool, 0.7), t), face * 0.9);
+          col += mix(uSnowShade * 0.3, lit * mix(sunSnow, warmC, 0.5) * 0.16, t) * top;
         }
         if (vKick.x > 0.002) {
           // A built kicker (terrain.ts aKick): its face is packed, groomed snow a step cooler than the
@@ -2267,6 +2295,22 @@ export function makeSnowMaterial(track = false, street = false, low = false, lit
           float m = distBand(uFriendZ, uFriendX, uFriendHW, 0.175, fwz);
           col += uFriendC * bandSpill(uFriendZ, uFriendX, uFriendHW, 0.7) * 0.15;
           col = mix(col, uFriendC * 1.25 * mix(0.86, 1.0, shadow), m);
+        }
+        if (bigW > 0.0) {
+          // A big wall never goes black in its own shade: the light in its ice, or off the snow across from it, fills it,
+          // more the higher it stands. Lines run along it, broken as a racing kerb is, so its speed can be seen; and one of
+          // lantern light at the height a launch is worth most.
+          float up = clamp(vEdge / 21.0, 0.0, 1.0);
+          vec3 fill = mix(uSnowShade, uSnowLit, 0.2 + 0.34 * up) * mix(vec3(1.0), vec3(0.5, 0.95, 1.12), ice);
+          col = mix(col, max(col, fill), bigW * 0.62);
+          float fe = fwidth(vEdge) + 0.001;
+          float row = vEdge / 3.4;
+          float at = abs(fract(row) - 0.5) * 3.4;
+          float ln = 1.0 - smoothstep(0.05 + fe * 0.4, 0.05 + fe * 1.4, at);
+          float dash = smoothstep(0.42, 0.46, fract(vWorldPos.z / 13.0 + floor(row) * 0.37)) * smoothstep(1.0, 0.96, fract(vWorldPos.z / 13.0 + floor(row) * 0.37));
+          col = mix(col, uSnowLit * mix(vec3(1.0), vec3(0.8, 1.02, 1.1), ice), ln * dash * bigW * (0.22 + 0.3 * up) * (1.0 - smoothstep(60.0, 190.0, dist)));
+          float rim = (1.0 - smoothstep(0.09 + fe * 0.4, 0.09 + fe * 1.4, abs(vEdge - 19.4))) * smoothstep(0.3, 0.34, fract(vWorldPos.z / 6.0));
+          col = mix(col, vec3(1.0, 0.77, 0.28), rim * bigW * 0.75 * (1.0 - smoothstep(120.0, 300.0, dist)));
         }
         col = fogged(col, vWorldPos);
         gl_FragColor = vec4(col, 1.0);

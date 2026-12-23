@@ -302,10 +302,6 @@
   padding-bottom: 0.06em; /* italic descenders */
 }
 
-.gs9-scene-text {
-  text-shadow: var(--halo);
-}
-
 .gs9-num {
   font-variant-numeric: tabular-nums;
 }

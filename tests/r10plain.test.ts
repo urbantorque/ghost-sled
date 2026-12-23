@@ -49,11 +49,11 @@ describe('the detectors', () => {
     expect(rules("the run's reel's best shot")).toContain('possessives');
     expect(rules('A red diamond and scrolls inlaid on the crest, and red down the runners, that burn with your scarf in the flow')).toEqual(expect.arrayContaining(['commaChain', 'metaphor']));
     expect(rules('A whisker to find')).toContain('metaphor');
-    expect(rules('Run again — now')).toContain('emDash');
+    expect(rules('Ride again — now')).toContain('emDash');
     expect(rules('Keep up!')).toContain('exclaim');
     expect(rules('Watch Your Run Now')).toContain('titleCase');
     expect(rules('Ride through 4 spirit gates (II)')).toContain('numeral');
-    for (const plain of ['Pass 2 more ghosts to open Frostfang.', '2 to finish. Each pays gifts.', "It's yours.", 'Run Again']) expect(rules(plain)).toEqual([]);
+    for (const plain of ['Pass 2 more ghosts to open Frostfang.', '2 to finish. Each pays gifts.', "It's yours.", 'Ride Again']) expect(rules(plain)).toEqual([]);
   });
 
   it('name a term once, by its system, and never inside a name', () => {
@@ -69,13 +69,13 @@ describe('the detectors', () => {
   // Round 11 (teach1, DECISIONS 435): the word list's bar is thirteen. "Combo" counts (it has been on the HUD from run 1
   // since round 10) and so does the lamplit line (the round's new mechanic, from run 6); XP waits until run 11, as the
   // later systems do (game/reached.ts XP_RUN). One term more than round 10's twelve is the honest cost of the line.
-  it('hold the word list at thirteen terms: combo and the lamplit line counted, XP waiting for run 11', () => {
+  it('hold the word list at thirteen terms: combo and the lamplit line counted, and XP never said', () => {
     expect(TERM_BAR).toBe(13);
     const names = namesOf(strings());
     expect([...termsIn('Combo +4,296', names)]).toContain('combo');
     expect([...termsIn('The lamplit line', names)]).toContain('lamplitLine');
-    for (let run = 1; run <= 10; run++) expect(xpNamed(run), `run ${run}`).toBe(false);
-    expect(xpNamed(11)).toBe(true);
+    // (DECISIONS 512: medals are the one ladder, so no screen says XP or a level.)
+    for (const run of [1, 10, 11, 60, 500]) expect(xpNamed(run), `run ${run}`).toBe(false);
   });
 
   it('list every kind of string a player reads, and nothing that is code', () => {

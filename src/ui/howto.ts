@@ -40,7 +40,6 @@ function cells(): HTMLElement {
 function glyphsOf(row: HowToRow, w: Way): HTMLElement[] {
   if (row === 'lantern') return [cells()];
   if (row === 'saved') return [icon('lantern', 'gs-ht-lamp')];
-  if (row === 'combo') return [h('span', 'gs-ht-chip', th2('howto.combo.chip'))];
   const l = LESSON[row];
   if (!l) return [];
   // (A touch lesson's glyph is its thumb's ring on the screen: here, the ring's own glyph.)

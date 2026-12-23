@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { type VerdictInput, verdictOf } from '../src/game/verdict';
-import type { ResultsModel } from '../src/ui/contract';
-import { tryLine, verdictLine } from '../src/ui/sequence';
 
 // Round 12 (R1, R4, DECISIONS 454): the results' verdict. Against the last run here first, then the best when the best
 // is not that run (R0's words, read right by 30 of 30), and where the time went.
@@ -70,19 +68,6 @@ describe('the verdict', () => {
     expect(verdictOf(run({ newBest: true })).line).toBeNull();
   });
 
-  it('a Twelve fact on a new best puts the best in the line, and the stage to find on its own line', () => {
-    // (Captured 10 Dec, run 22 from novice-20: "Juno Vale held you off by 1.3 s" and a best by 2.7 s, and "1.8 s still to
-    // find in the last stretch" was said nowhere.)
-    const verdict = verdictOf(run({ time: 130, newBest: true, last: { time: 140, laps: [40, 60, 40] }, best: { time: 135, splits: at([38, 55, 42]) } }));
-    const m = { verdict, finish: { seconds: 130, newBest: true, bestTime: 135 }, twelve: { tone: 'held' } } as unknown as ResultsModel;
-    expect(verdictLine(m)).toBe(`A new best time, 5.0${N}s quicker`);
-    expect(tryLine(m)).toBe(`2.0${N}s still to find in Timberline Glades`);
-    // (Without the fact, the line says it, and once is enough.)
-    const plain = { verdict, finish: { seconds: 130, newBest: true, bestTime: 135 } } as unknown as ResultsModel;
-    expect(verdictLine(plain)).toBe(verdict.line);
-    expect(tryLine(plain)).toBeNull();
-  });
-
   it('after a wreck, sets the best against the run when there is no last finish', () => {
     const v = verdictOf(run({ time: 130, last: { time: null, laps: [] }, best: { time: 125, splits: at([40, 45, 40]) } }));
     expect(v.vs).toBe('slower');
@@ -110,30 +95,14 @@ describe('the verdict', () => {
   });
 });
 
-describe("Details' points line (R5)", () => {
-  it('says what the trick chains paid, and a best only where a run here came before', async () => {
-    const { pointsWords } = await import('../src/ui/results');
-    const verdict = verdictOf(run({ last: { time: 125, laps: [40, 45, 40] } }));
-    expect(pointsWords({ score: 15942, newBest: false, verdict, ridden: null })).toBe('15,942');
-    expect(pointsWords({ score: 15942, newBest: true, verdict, ridden: { survived: [], pieces: [], races: [], chains: 4960, falls: 0, saves: 0, charms: [] } })).toBe('15,942, your best here · 4,960 from trick chains');
-    // (A first ride here names no best: it says it is the first, with or without the chains. r1, q1's notes item 14.)
-    const first = verdictOf(run({}));
-    expect(first.first).toBe(true);
-    expect(pointsWords({ score: 15942, newBest: true, verdict: first, ridden: null })).toBe('15,942, your first run here');
-    expect(pointsWords({ score: 15942, newBest: true, verdict: first, ridden: { survived: [], pieces: [], races: [], chains: 4960, falls: 0, saves: 0, charms: [] } })).toBe('15,942, your first run here · 4,960 from trick chains');
-    // (A first ride that did not finish is still the first.)
-    expect(pointsWords({ score: 2100, newBest: true, verdict: verdictOf(run({ time: null })), ridden: null })).toBe('2,100, your first run here');
-    // (A run after earlier runs here that never finished: no last time, no best time, yet not the first, so a new
-    // points best is named.)
+describe('a first run here', () => {
+  it('is known as one, finished or not, and never after earlier runs or a best', () => {
+    expect(verdictOf(run({})).first).toBe(true);
+    expect(verdictOf(run({ time: null })).first).toBe(true);
     const afterWrecks = verdictOf(run({ last: { time: null, laps: [] }, best: {} }));
     expect(afterWrecks.vs).toBe('none');
     expect(afterWrecks.first).toBe(false);
-    expect(pointsWords({ score: 15942, newBest: true, verdict: afterWrecks, ridden: null })).toBe('15,942, your best here');
-    expect(pointsWords({ score: 15942, newBest: false, verdict: afterWrecks, ridden: null })).toBe('15,942');
-    // (Not the first: a best kept from before the last-run log, with no last run.)
     expect(verdictOf(run({ best: { time: 128 } })).first).toBe(false);
-    // (No verdict, a Trial or a night's leg: the points alone.)
-    expect(pointsWords({ score: 15942, newBest: true, verdict: null, ridden: null })).toBe('15,942');
   });
 });
 

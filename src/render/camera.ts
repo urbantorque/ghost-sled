@@ -77,6 +77,8 @@ export interface CamTarget {
   /** Crash only: where you fell (the sim's crash spot, three.js), the line the pack's passes are told
    *  at; absent or null outside a crash. */
   fell?: Vector3 | null;
+  /** Run only: off the great ramp and still in the air (sim.ts greatAir): the flight the black bars are kept for. */
+  great?: boolean;
   /** Run only: seconds in the air so far (0 on the snow), for the big-air vista. */
   airTime?: number;
   /** Run only: the landing aid's predicted seconds to touchdown (Infinity on the snow or unknown). */
@@ -93,6 +95,8 @@ export interface CamTarget {
   tumble?: number;
   /** Run only: a wall ride, + on the +x bank, - on the -x bank, 0 none: the horizon leans with it. */
   wall?: number;
+  /** Run only: how far up a big wall the sled is (sim/pipes.ts), 0 to 1, signed as `wall`: the lens banks with it. */
+  bigWall?: number;
   /** Finish only: the results card is up, so the held shot makes room for it. */
   results?: boolean;
   /** Run only: the legend in reach (MarqueeWorld.legendShot, LanternWorld.legendShot): where to look, in
@@ -360,6 +364,9 @@ const TUMBLE_UP = 0.8;
 const TUMBLE_NDC = -0.08;
 /** A wall ride's lean of the horizon (radians). */
 const WALL_ROLL = 0.03;
+/** And up a big wall (DECISIONS 507): how far the horizon banks at its top (rad), and how much wider the lens opens (deg). */
+const BIG_ROLL = 0.62;
+const BIG_FOV = 7;
 /**
  * Round 10 (the hud lane): the chase lens holds the horizontal distance it keeps on a straight through a carve or a
  * wall ride, never nearer than this share of it. The eased follow cuts the chord of a carve's arc, and stepped in by
@@ -475,7 +482,6 @@ const WIDE_OUT = 0.9;
 const WIDE_UP = 1.5;
 const WIDE_SIDE = 2.0;
 const WIDE_FOV = 1;
-const WIDE_BOX = 0.8;
 /** The slow hero frame: from wherever the wide stood, the lens pushes in to HERO_BACK metres behind its
  *  set point and HERO_UP over the sled (half as far again on a phone, whose rider is already big),
  *  HERO_SIDE round to the vista's side, on a HERO_FOV degree lens: the rider three times the size it was
@@ -491,7 +497,6 @@ const TRACK_DOWN = 0.75;
 const TRACK_SIDE = 1.5;
 const TRACK_CLOSE = -1.1;
 const TRACK_FOV = 8;
-const TRACK_BOX = 0.45;
 const TRACK_DOF = 0.3;
 /** Round 8's review (Frostfang's last leap): the hero frame's depth of field. At a beat's full blur the valley the
  *  flight is over (the town, the Fang) went to mush; at half it is soft and still read. */
@@ -506,13 +511,10 @@ const WHIP_S = 0.22;
 const WHIP_SETTLE = 0.6;
 const WHIP_LEAD_S = 1.0;
 const SHOT_YAW_MAX = 0.32;
-/** The place shot (round 8): how fast it comes in and goes back (1/s), how far short of its end it hands back, and
- *  its letterbox (none). */
+/** The place shot (round 8): how fast it comes in and goes back (1/s), how far short of its end it hands back. */
 const PLACE_IN_RATE = 2.4;
 const PLACE_OUT_RATE = 1.8;
 const PLACE_HANDBACK = 40;
-// (No bar: a letterboxed opening read as a smaller rider to every critic that saw one.)
-const PLACE_BOX = 0;
 
 /** Scratch for crashPack (Map.forEach with a module-level callback: no per-frame allocation). */
 const packScan = { x: 0, z: 0, best: Infinity, p: null as GhostPose | null };
@@ -648,6 +650,7 @@ export class ChaseCamera {
   private leadYaw = 0;
   private tumbleK = 0;
   private wallK = 0;
+  private bigK = 0;
   /** The chase lens's horizontal distance on the last straight (HOLD_SHARE), 0 until it has one. */
   private holdD = 0;
   /** The finish shot: render seconds into it, the swing's start (azimuth, radius, height), which way it
@@ -1143,7 +1146,7 @@ export class ChaseCamera {
     this.revealArmed = true;
     this.riseFrom = NaN;
     this.riseLeft = 0;
-    this.tumbleK = this.wallK = this.leadYaw = 0;
+    this.tumbleK = this.wallK = this.bigK = this.leadYaw = 0;
     this.finSeeded = false;
     this.finRes = 0;
     this.flightK = this.wideK = this.heroK = this.heroLeft = this.trackK = this.trackSide = 0;
@@ -1373,7 +1376,9 @@ export class ChaseCamera {
     let slow = 1;
     if (this.mode === 'chase') {
       dof = Math.max(this.heroK * HERO_DOF, this.trackK * TRACK_DOF);
-      box = Math.max(this.heroK, this.wideK * this.flightK * WIDE_BOX, this.trackK * TRACK_BOX, this.placeShotK * PLACE_BOX);
+      // (22 December 2026, DECISIONS 509: the bars are the great jump's alone. They came down on ordinary jumps too, and
+      // meant nothing by the third.)
+      box = t.great === true ? 1 : 0;
       // Speed's blur, held back in the hero frame (a slow frame is a sharp one) and halved under reduced
       // motion, as the streaks are; the whip smears the whole frame for its fifth of a second.
       const speedBlur = blurK(t.speed) * (reduced ? 0.5 : 1) * (1 - 0.7 * this.heroK) * this.blurCalm;
@@ -1996,6 +2001,7 @@ export class ChaseCamera {
     // A tumble and a wall ride, eased in and out (none under reduced motion).
     this.tumbleK += ((reduced ? 0 : (t.tumble ?? 0)) - this.tumbleK) * (1 - Math.exp(-dt * ((t.tumble ?? 0) > this.tumbleK ? 7 : 3)));
     this.wallK += ((reduced ? 0 : (t.wall ?? 0)) - this.wallK) * (1 - Math.exp(-dt * 5));
+    this.bigK += ((reduced || this.mode !== 'chase' ? 0 : (t.bigWall ?? 0)) - this.bigK) * (1 - Math.exp(-dt * 5));
 
     if (this.mode === 'chase' && portrait) {
       // Portrait (contract C3): close behind and high, so the rider is big enough to read its pose
@@ -2320,6 +2326,7 @@ export class ChaseCamera {
     }
     // The crash orbit's long lens on the ghost that passes your wreck.
     if (this.mode === 'crash') baseFov = this.packZoomFov(t, baseFov, held, dt);
+    baseFov += BIG_FOV * Math.abs(this.bigK);
     if (this.packCut) this.fov = baseFov;
     else this.fov += (baseFov - this.fov) * (1 - Math.exp(-fdt * (heroM > 0.01 ? 9 : 5)));
     this.camera.fov = this.fov;
@@ -2347,7 +2354,8 @@ export class ChaseCamera {
     }
     if (reduced) this.roll = 0;
     else if (!held) this.roll += (rollT - this.roll) * (1 - Math.exp(-dt * 4));
-    this.rollOut = reduced ? 0 : MathUtils.clamp(this.roll + this.jr, -ROLL_MAX, ROLL_MAX);
+    const bank = -this.bigK * BIG_ROLL;
+    this.rollOut = reduced ? 0 : MathUtils.clamp(this.roll + this.jr, -ROLL_MAX, ROLL_MAX) + bank;
 
     // The shake runs on its own clock: real time scaled by the hit-stop (Feel.shakeScale), so a
     // stomp's shake thickens with it, a held frame or a pause freezes it, and nothing jitters while
@@ -2373,7 +2381,7 @@ export class ChaseCamera {
       ox += (Math.sin(r * 73 + 2.1) * 0.4 + Math.sin(r * 31) * 0.25) * k;
       // On the edge of control the horizon trembles too: a fine, uneven shiver past 36 m/s.
       const edge = edgeK(t.speed) * this.rumbleK;
-      if (edge > 1e-3) this.rollOut = MathUtils.clamp(this.rollOut + (Math.sin(r * 53 + 0.7) * 0.6 + Math.sin(r * 83) * 0.4) * EDGE_ROLL * edge, -ROLL_MAX, ROLL_MAX);
+      if (edge > 1e-3) this.rollOut = MathUtils.clamp(this.rollOut + (Math.sin(r * 53 + 0.7) * 0.6 + Math.sin(r * 83) * 0.4) * EDGE_ROLL * edge, -ROLL_MAX - Math.abs(bank), ROLL_MAX + Math.abs(bank));
     }
     // Round 8 (speed): the chatter of hard snow, under the rumble: a fine judder of the lens and its look whose beat
     // rises with the speed (a washboard's, chatterPitch cycles a metre), strongest on ice, a little on groomed snow and

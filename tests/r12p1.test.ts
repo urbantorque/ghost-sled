@@ -113,17 +113,17 @@ describe('a stage medal a player has already earned stays earned on the pools ma
         const gold = was[2];
         const earns = stageMedal(gold, now);
         const d = defaultSave('Rider');
-        const held = [0, 0, 0];
+        const held = [1, 1, 1];
         held[i] = 3;
         d.climb = { [m.id]: { v: SIM_VERSION, rung: 40, stages: [...held], medal: 1 } };
         const atStart = { ...d.climb[m.id], stages: [...held] };
-        // This run: slow on every stage (a whole minute a stage over the old bronze), so it earns no stage medal.
+        // This run: slow on every stage (a whole minute a stage over the old bronze), so it earns a finish's bronze and no more (DECISIONS 512).
         const slow = before.stages.map((t) => Math.round(((t ? t[0] : 100) + 60) * 60));
         const ticks = slow.map((_, k) => slow.slice(0, k + 1).reduce((a, b) => a + b, 0));
         const standing = { time: ticks[STAGES - 1] / 60, distance: z };
         const gifts = d.gifts;
         const o = settleClimb(d, m.id, after, SIM_VERSION, atStart, { standing, best: standing, bestBefore: standing, ticks, rides: 5 });
-        expect(o.stageMedals, `${m.id} stage ${i + 1}`).toEqual([0, 0, 0]);
+        expect(o.stageMedals, `${m.id} stage ${i + 1}`).toEqual([1, 1, 1]);
         expect(medalsHeld(d.climb[m.id]).stages[i], `${m.id} stage ${i + 1}: gold held (the new times give that line ${earns})`).toBe(3);
         expect(medalsHeld(d.climb[m.id]).run, m.id).toBe(1);
         expect(o.fresh, m.id).toEqual([]);

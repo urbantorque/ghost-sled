@@ -1,6 +1,8 @@
 // Shared layout for ghost trajectories produced by the worker.
 // One sample every SAMPLE_EVERY ticks, FRAME_STRIDE floats per sample.
 
+import type { CourseRules } from '../sim/course';
+
 export const SAMPLE_EVERY = 2;
 export const FRAME_STRIDE = 10;
 export const F_X = 0;
@@ -72,9 +74,9 @@ export interface PoolGhostData {
  *  worker passes it on whole. */
 export type WorkerIn =
   | { type: 'replay'; jobs: Array<{ id: number; record: string }> }
-  | { type: 'pool'; reqId: number; seed: number; count: number; salt: number; budgetRuns?: number; maxTicks?: number; window?: boolean; core?: boolean }
+  | { type: 'pool'; reqId: number; seed: number; count: number; salt: number; budgetRuns?: number; maxTicks?: number; window?: boolean; core?: CourseRules }
   /** Round 8, the trials lane: the week's Trial field (trialfield.ts), by its ISO week. */
-  | { type: 'trial'; reqId: number; week: string; maxTicks?: number; window?: boolean; core?: boolean };
+  | { type: 'trial'; reqId: number; week: string; maxTicks?: number; window?: boolean; core?: CourseRules };
 
 /** A Trial field rider's tally as the worker sends it (trial.ts TrialTally). */
 export interface TrialTallyData {

@@ -65,12 +65,17 @@ export function pieceAsked(verb: MomentVerb, run: number): boolean {
  * "Ride on for level 3"), and Details pays gifts alone. Nothing a save holds changes: the XP is earned and counted as
  * before, and only its word waits.
  */
-export const XP_RUN = 11;
+export const XP_RUN = Number.POSITIVE_INFINITY;
 
-/** Whether a screen of this run may say "XP" (the title's run, or the results' runs once settled). */
+/** Whether a screen of this run may say "XP": none does since the medals became the one ladder (DECISIONS 512). */
 export function xpNamed(run: number): boolean {
-  return run >= XP_RUN;
+  return run > XP_RUN;
 }
+
+/** Not named to a player any more (DECISIONS 512, after the independent review: "medals open everything"; the Cup, the
+ *  Trials and the Long Night cut, the daily contracts, the stars, the album and the level rewards merged into medals).
+ *  What a save holds of them stays in it. */
+const NEVER = Number.POSITIVE_INFINITY;
 
 /** The run each system is first named on. The first ten runs name none of the later ones; from run 11 one comes a run
  *  (two that are one thing come together: the Cup and its league, the streak and its spare day). A system that opens
@@ -78,19 +83,19 @@ export function xpNamed(run: number): boolean {
 export const NAMED_FROM: Readonly<Record<System, number>> = {
   daily: 3,
   twelve: 3,
-  contracts: 3,
-  ladder: 11,
-  streak: 11,
-  spareDay: 11,
-  album: 12,
-  stars: 13,
-  almanac: 14,
-  cup: 15,
-  league: 15,
-  trial: 15,
-  hours: 16,
-  mirror: 17,
-  longNight: 18,
+  hours: 3,
+  mirror: 3,
+  contracts: NEVER,
+  ladder: NEVER,
+  streak: NEVER,
+  spareDay: NEVER,
+  album: NEVER,
+  stars: NEVER,
+  almanac: NEVER,
+  cup: NEVER,
+  league: NEVER,
+  trial: NEVER,
+  longNight: NEVER,
 };
 
 /** Systems that come with no line on the title (21 December 2026, the greenlight review's "Cut, don't add"): a count of what

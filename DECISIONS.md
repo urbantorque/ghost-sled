@@ -8645,3 +8645,85 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        started from the phone's results: console clean.
      - *Seen:* held upright, an arch's name runs off the screen's edge as the sled comes close to it.
      - *Still the owner's:* people watched (`PLAYTEST.md`), a real phone, Safari and Firefox, the sound.
+507. **Big walls, and everything else the independent review asked for, on the owner's word** ("Implement all", 22 December;
+     "Carry on", 23 December). 507 to 514 are one piece of work on the branch `big-walls`, not merged or published.
+     - *The review* (`shots/review-independent/REVIEW.md`): the scenery thrills and the choices do not. The five mountains
+       drift 7 to 13 m sideways in 4,500, so nothing ever throws a sled at a wall, and a wall was a detour under 5 m up.
+     - *The walls:* nine stretches of 160 to 330 m where the course bends hard between banks of 25 m radius, about 13 m high
+       and 57 degrees at the top (`src/sim/pipes.ts`). Hold to climb. Higher is faster while the grip lasts, 1.7 s at the
+       top and 4 at the foot; let go near the top and the sled is thrown across to the wall opposite; hold too long and it
+       slides off slow. A ring round the sled is the grip.
+     - *Fewer than asked:* the review wanted three to five a mountain. Ember has three, Pinecrest and Frostfang two, Sakura
+       and Lanternfall one: the set pieces, gates and great ramps keep the rest of the ground.
+     - *Old records are safe:* the rules are a flag beside the core ride's (`SimConfig.big`) and a record of format 5, so
+       every older record rides to the hash it had (409 of the last pools', `tests/fixtures/pools-core`). `SIM_VERSION`
+       stays 10.
+     - *The bundled ghosts are made again*, all eight mountains, 409 riders (`npm run generate-ghosts -- --five --big`).
+     - *The race stays close* (the review's third): with nobody within 1.5 s at a stage line, a rider from the field takes
+       up the next stage a second ahead, once each, and the screen says so. Never your best, a friend, a grudge or the
+       run's rival; one of The Twelve only when nobody else can, and judged on its real run (`ghosts.ts` relay).
+     - *Measured* (`gl-career.ts`, 34 simulated races, three skills): a rider within 1.5 s for 67% of the ride, and 18 of
+       34 races ending within 3 s of somebody. A mountain's first visit is the loosest; the harness learns nothing from one
+       mountain to the next and a person does.
+     - *Left out on the owner's word* ("Leave it out", 23 December): a speed cost for jumping off flat snow.
+     - *Checked:* tsc clean; all 200 test files, 3,419 tests, the 2 expected fails among them; the production build 96 MB,
+       122 files. The walls, title, results, garage, Progress and pause card seen in headless Chrome as each was built.
+     - *Ridden on the finished build* (23 December, headless Chrome, the console clean in every ride): a first visit to its
+       results on a desktop's and a phone's screen; Pinecrest, Gablefall and today's race to theirs; parts of Frostfang and
+       Ember; reduced motion; Low. Nobody steers in these rides, so they show the screens and the words, not how a race
+       feels. Title and results also at 390, 320, 844 by 390, 800 and 907 wide.
+     - *Frame rate* (Frostfang, 8 to 40 s, this laptop): Low 60. Medium 59.8 and 59.9 with the live game at 59.5, after
+       two noisier passes of 56.9 and 53.9 with live at 57.8. High 54.5 and 56.8, live 54.3. No cost seen.
+     - *Not seen:* a real phone, Safari, Firefox, and the sounds by ear.
+     - *The first race again:* a beginner's Pinecrest is 9 s longer with its walls. Its field keeps its pace, 138 s, which
+       puts a beginner in the first three and a sled left alone last; Gablefall's goes from 124 to 108.
+508. **Powers come from ghosts, not arches** (22 December).
+     - *What:* three ghosts a race carry one each, in a gold disc: Avalanche, Glide Wings, Wall Runners. Eight tenths of a
+       second in a carrier's trail and it waits in your lantern; Boost fires it and spends the light that is your save.
+     - *Gone from new runs:* the arches, Snowball, Ghost Grapple and Spring Runners. Records from before replay with them.
+     - *Why:* the arch asked nothing of a rider and its name came two seconds late. A chase is the game's own verb, and a
+       leader has nobody to rob.
+     - *After the rides* (23 December): nothing is caught in the first 160 m (`CATCH.from`), where the whole pack sits in
+       front of you: a rider who had chosen nothing had a power a second in. A disc is never more than 11.6% of the
+       frame's height across; right behind its carrier one covered a third of the road ahead. The wings sign is drawn
+       again. The lesson says "Follow a gold disc": a medal is now what a run wins.
+     - *A first run that catches one is told how to fire it* ("Tap here to boost"), once two lights are lit. It had held a
+       power to the line with nothing said.
+509. **The snow, the posts, the lens and the moods** (22 December).
+     - *Snow:* low scalloped steps the wind cut, some nine metres apart, and a lit lip on every old track. *Posts* on a
+       third of the course. *Ember's canyon:* the wall no longer blacks out half the picture.
+     - *The lens* drops and widens with speed and stands further back. It had climbed 70 cm. After a slow it now has twice
+       as far to pull back, so it trails by up to 0.2 m where it trailed by 0.1 (`tests/r12body.test.ts`).
+     - *Black bars* for the great jump only. *Haunted Hollow* is dealt no more: all one green, it hid the ghosts.
+510. **The mountain is the menu** (22 December).
+     - *What:* the title is the scene, the mountain's name, one line, Ride, and three round buttons (today's race, the
+       garage, settings). The mountains lie side by side: a swipe, an arrow key or the arrow at each edge; today's race is
+       the first. It was nine buttons and 26 words.
+     - *One name* (23 December): "Today's Race" everywhere. Its room had said "Daily", "Today's Daily" and "Pick the Daily".
+511. **One message at a time** (22 December).
+     - *What:* a run says one thing at once and at least three seconds apart, of the race and of you: a lesson, a rider, a
+       power, a fall, the avalanche, the finish. Points, combo, praise, jump names, set piece titles and stage cards are
+       never said (`voice.ts` brief, `tests/brief.test.ts`). It was about 25 new lines in the first 36 s.
+     - *After the rides* (23 December): "YetiYara joins you" is said at a stage line; it had been dropped as minor news.
+       "Ride up the wall" waits for a big wall where a mountain has them; on Pinecrest it came up at a low bank 1,100 m
+       early. A fall with no light left says "no save left", not "no cell full".
+     - *Kept:* the place, the clock and the lantern. The combo still works and still fills the lantern; nothing names it.
+     - *Lantern Night* had a longer combo, which no run now shows; its lights fill the lantern half as much again instead.
+512. **Medals are the one ladder** (22 December).
+     - *What:* finish for bronze; silver and gold are times. Bronze counts 1, silver 2, gold 3; four medals a mountain, a
+       rider of The Twelve is a gold, today's race gives its own each day. Every medal counts toward the next thing you
+       open (`src/game/medals.ts`). Lanternfall opens at 40, or by The Twelve. A garage set opens at 4, 8 and 12 of its
+       mountain's medals; it was a share of its stars.
+     - *Nobody loses anything:* an old save starts on the step it stood on, and its next medal moves it.
+     - *Hidden, not removed:* levels, missions, contracts, stars, the album, the Cup, the Trials and the Long Night. They
+       settle and pay as they did, and a save that uses them keeps them; no screen leads a new player there.
+     - *The button never tells you to give up:* 23 December. It said "Gold is 40.2 s away". A medal says how far off it was
+       only within 6 s; further off, the rider just above you comes first. After today's race with nothing left near, it
+       takes you to the mountain where a goal is nearest ("Ride Frostfang", "Jin Drift is 0.4 s ahead"). Over the career
+       harness's first 30 runs it names something in reach after 28; it was 16 (`tests/homegoal.test.ts`).
+513. **Results: one sentence, one gap, one button** (22 December). The finish scene is the picture; the place, a sentence and
+     the button stand on it. One small card, only for something won or a first run's lantern. The 30-row Details is gone; a
+     short sheet keeps the stages, the photo, the film and the clip. (23 December: a new sky says whose it is, "New Sky for
+     Gablefall"; "Gablefall at day's end" did not say what had come.)
+514. **The garage is the sled** (22 December). It fills the screen over a tray of pictures, with one button whatever is
+     picked. Buying is still two taps. The old panel and its styles are gone.

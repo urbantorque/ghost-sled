@@ -117,9 +117,10 @@ export const ANCHOR_DEFAULT = 150;
 /** A save's very first run on a bundled mountain (round 8, the race's floor): the pace its field is laid round
  *  (firstRoles): three riders quicker than it, so the podium is earned, and two slower, whom a beginner beats and a sled
  *  left alone does not (tests/r8bars.test.ts holds both). (Round 8 took it from a run that only steers; since the core
- *  ride, DECISIONS 504, that run is far slower and the pace is about a beginner's.) The riders still read you (pacer.ts)
+ *  ride, DECISIONS 504, that run is far slower and the pace is about a beginner's; Gablefall's was set again on the
+ *  big walls' pools, DECISIONS 507.) The riders still read you (pacer.ts)
  *  until the last stage, which they ride on their own pace. A Daily or a Cup is shared and keeps ANCHOR_DEFAULT. */
-export const FIRST_RUN_PACE: Readonly<Record<string, number>> = { pinecrest: 138, frostfang: 138, ember: 128, sakura: 132, lanternfall: 136, oldrun: 92, gullhaven: 157, gablefall: 124 };
+export const FIRST_RUN_PACE: Readonly<Record<string, number>> = { pinecrest: 138, frostfang: 138, ember: 128, sakura: 132, lanternfall: 136, oldrun: 92, gullhaven: 157, gablefall: 108 };
 /** Predicted times the anchor reads per key (the most recent). */
 export const ANCHOR_RUNS = 5;
 /** One quick run pulls the next anchor to this multiple of it at most (anchorFor). */

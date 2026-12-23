@@ -1,4 +1,4 @@
-import { type HatId, hatById, scarfById, trailById, type ScarfDef, type TrailDef } from '../game/garage';
+import { type HatId, hatById, scarfById, type ScarfDef } from '../game/garage';
 
 // The garage's previews (round 6): small procedural drawings of each scarf, hat, trail, sled sound and
 // paint, drawn from the same numbers the game builds them from, so a preview never promises a look the
@@ -12,8 +12,6 @@ const INK = '#1A2140';
 const HAIR = '#8E5534';
 const COAT = '#22307A';
 const YOKE = '#2C4199';
-const SNOW = '#DCE3F7';
-const SNOW_SHADE = '#AEBBEA';
 
 const svg = (vb: string, body: string, fit = 'xMidYMid meet') => `<svg viewBox="${vb}" preserveAspectRatio="${fit}" aria-hidden="true" focusable="false">${body}</svg>`;
 const f = (n: number) => n.toFixed(1);
@@ -149,29 +147,6 @@ function ribLines(y: number, h: number): string {
   let s = '';
   for (let x = 31; x < 70; x += 4) s += `<path d="M${x} ${y + 1.5} V${y + h - 1.5}" stroke="${mix(V_DEEP, '#000000', 0.18)}" stroke-width="1"/>`;
   return s;
-}
-
-/** What the sled leaves: the snow's groove, the spray (tinted as the trail tints it) and the motes. */
-export function trailArt(id: string): string {
-  const d: TrailDef = trailById(id);
-  const spray = d.tint ? mix('#FFFFFF', d.tint, d.tintK) : '#FFFFFF';
-  let body = `<path d="M0 39 C40 31 110 30 150 34 V60 H0 Z" fill="${SNOW}"/><path d="M0 46 C50 41 104 40 150 42" stroke="${SNOW_SHADE}" stroke-width="3" fill="none"/><path d="M0 51 C50 46 104 45 150 47" stroke="${SNOW_SHADE}" stroke-width="2" fill="none"/>`;
-  // The sled, small, at the head of its groove.
-  body += `<path d="M114 38 h24 c3 0 4 -3 3 -5" stroke="${V}" stroke-width="2.2" fill="none" stroke-linecap="round"/><rect x="115" y="31" width="20" height="5" rx="2" fill="#B07840"/>`;
-  // The plume off the runner.
-  const puffs: [number, number, number][] = [[108, 30, 5.5], [99, 25, 6.5], [89, 22, 6], [80, 21, 5], [72, 22, 4]];
-  for (const [x, y, r] of puffs) body += `<circle cx="${x}" cy="${y}" r="${r}" fill="${spray}" opacity="0.92"/>`;
-  if (d.mote) {
-    const m = d.mote;
-    const dots: [number, number, number][] =
-      d.moteStyle === 'flick'
-        ? [[104, 20, 1.8], [96, 14, 1.6], [86, 12, 1.9], [77, 14, 1.5], [92, 9, 1.3], [70, 17, 1.4]]
-        : d.moteStyle === 'twinkle'
-          ? [[100, 40, 1.6], [88, 43, 1.9], [74, 41, 1.4], [62, 44, 1.8], [50, 42, 1.3], [38, 45, 1.6], [26, 43, 1.2]]
-          : [[110, 34, 2.1], [98, 34.5, 1.9], [86, 35, 1.8], [74, 35.6, 1.6], [62, 36.2, 1.4], [50, 36.8, 1.2], [38, 37.4, 1]];
-    for (const [x, y, r] of dots) body += `<circle cx="${x}" cy="${y}" r="${f(r * 3.2)}" fill="${m}" opacity="0.3"/><circle cx="${x}" cy="${y}" r="${f(r * 1.45)}" fill="${m}"/>`;
-  }
-  return svg('0 0 150 60', body, 'xMidYMax slice');
 }
 
 /** A sled sound as a drawn wave: steel hiss, bells, creaking timber, a glass tone, the lantern's hum. */

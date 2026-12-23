@@ -1,32 +1,30 @@
 import { MOUNTAINS } from '../sim/mountains';
-import { ALMANAC, PAGES, pageAt, rewardName } from './almanac';
-import { contractText, metricOf, type ContractRun } from './contracts';
-import { type Board, NEAR_GOLD_S, NEAR_RUNG_S, bestStanding, medalsHeld, spotOn } from './ladder';
-import { type RunSummary, missionCard, missionDef, missionTier } from './missions';
-import { NAMED_FROM, reachAt, xpNamed } from './reached';
+import { type Board, type NextMedal, NEAR_MEDAL_S, NEAR_RUNG_S, STAGES, bestStanding, nextMedal, spotOn } from './ladder';
+import { heldOn } from './medals';
+import { NAMED_FROM } from './reached';
 import { type SaveData, oldRules } from './save';
-import type { Contract, RecentRun } from './spinesave';
-import { homeTime, mountainOpen, nextDuel } from './twelve';
+import type { RecentRun } from './spinesave';
+import { homeTime, mountainOpen, nextDuel, withheldRiders } from './twelve';
 import { tr } from '../ui/deck/results';
 import { tt } from '../ui/deck/title';
 import { nb } from '../ui/words';
 import { clock } from './standing';
 import { nextMountain, openerOf } from './unlock';
-import { mountainName, mountainShort, nm } from '../ui/deck/names';
+import { medalWord, mountainName, mountainShort } from '../ui/deck/names';
 import { raceName } from '../ui/deck/twelve';
 
 // The next run (round 8, G5): every goal the results could name, whether your last runs put it in reach, and the
 // rule that picks the card's ONE primary button. The bars harness (scripts/playtest/r8career.ts) judges reach the
 // same way from the pilots' own runs: a goal is in reach when one of your last runs (save.recent) came that close.
 //
-// The rule, first that applies:
+// The rule, first that applies (DECISIONS 512: medals are the one ladder, so missions, contracts, levels and the day's
+// goals are no longer reasons to ride; they pay their gifts unsaid):
 //   1. Rematch <rider>: this run lost to a named rival within reach (a duel by 3 s or less, the grudge or the run's
 //      rival by 2 s or 50 m).
-//   2. Finish the mission ("12 m short"): an active mission within 15% of its target, or one short of a small count.
-//   3. Next Duel <rider>: the next duel's rider is within reach of your times there (0.4 s).
-//   4. Today's Daily: the day's Daily is open and not ridden today (a day of the flame, and its contract).
-//   5. Run Again, with the nearest goal in reach as its line: a page, a rung, a stage gold, a contract, the form
-//      contract (which a recent run already met, so there is always one), the next mountain by ghosts passed.
+//   2. Race <rider>: the next of The Twelve is within reach of your times there (0.4 s).
+//   3. Ride again, for the mountain this finish opens, else for the medal nearest to hand here ("Silver is 3.4 s away"),
+//      else, with every medal here gold, for the rider above you.
+//   4. Today's race, where nothing here is left to win.
 //
 // Round 10 (D1): a new player's first finishes never lead away. The first (the save's runs at 1 once it settles) is
 // Run Again, its reason the next mountain's ghosts ("Pass 2 more ghosts to open Frostfang"), never a rematch, a
@@ -35,7 +33,7 @@ import { raceName } from '../ui/deck/twelve';
 //
 // Pure: no DOM, render or audio imports.
 
-export type GoalKind = 'rematch' | 'mission' | 'duel' | 'daily' | 'page' | 'rung' | 'gold' | 'contract' | 'form' | 'unlock';
+export type GoalKind = 'rematch' | 'duel' | 'daily' | 'medal' | 'rung' | 'unlock' | 'home';
 
 /** The Daily may be the results' button from this many runs (the word list's run 3). */
 export const DAILY_FROM_RUNS = NAMED_FROM.daily;
@@ -59,29 +57,20 @@ export interface NextGoal {
   reachable: boolean;
   /** How near, as a share of the way still to go (0 is there): the rule's tie-break. */
   gap: number;
-  /** Names the card says it with (a rider, a mission's text, a page). */
+  /** Names the card says it with (a rider, a medal, a mountain). */
   names: string[];
-  /** Round 9: a contract another mountain serves (false): Run Again rides this one, so the button names one served here
-   *  first. Absent: served wherever you ride. */
-  here?: boolean;
-  /** Round 10: a level's number (a page's goal), for the reason's words. */
-  n?: number;
-  /** Round 11 (teach1): XP is not named yet (game/reached.ts XP_RUN): the reason says the level alone. */
-  bare?: boolean;
-  /** Round 9: a contract on the Daily, with the Daily's field in: its button is the Daily's. */
-  toDaily?: boolean;
-  /** Round 12: a mission's id; an unlock's mountain id. */
+  /** An unlock's mountain id. */
   id?: string;
 }
 
 export interface PrimaryButton {
-  kind: 'rematch' | 'mission' | 'duel' | 'daily' | 'again';
+  kind: 'rematch' | 'duel' | 'daily' | 'home' | 'again';
   text: string;
   /** The line under it: the goal it is for ("12 m short", "Page 8 is 60 away"), or null. */
   sub: string | null;
   aria: string;
   /** The goal it names. */
-  goal: { kind: GoalKind; names: string[] } | null;
+  goal: { kind: GoalKind; names: string[]; /** The mountain a ride home goes to. */ id?: string } | null;
 }
 
 /** How this run ended against a named rival, when it lost to one. */
@@ -100,15 +89,46 @@ export interface GoalContext {
   day: string;
   /** The mountain's ladder (a named mountain). */
   board: Board | null;
+  /** This run's finish and its stages' own seconds, for how far off the next medal was (absent on the title). */
+  run?: { time: number | null; laps: readonly number[] };
   /** This run lost to a named rival. */
   lostTo: LostTo | null;
   duelWon: boolean;
   /** The day's Daily is ready to ride (its pool generated). */
   dailyReady: boolean;
+  /** After today's race with nothing left near there: the mountain to go back to (homeGoal). */
+  home?: HomeGoal | null;
 }
 
-export const REACH_MISSION = 0.85;
-export const NEAR_MISSION = 0.15;
+/** The mountain whose next goal is nearest your best there, and that goal in words. */
+export interface HomeGoal {
+  id: string;
+  why: string;
+  gap: number;
+  names: string[];
+}
+
+/** Where to go after today's race, once its gold is won or its next medal is more than one good run away: of the mountains
+ *  open to you and ridden to the line, the one whose next medal, or whose rider just above you, is nearest your best.
+ *  Null when none is within one good run. */
+export function homeGoal(d: SaveData, open: readonly string[], boardOn: (id: string) => Board | null): HomeGoal | null {
+  let at: HomeGoal | null = null;
+  const take = (g: HomeGoal): void => {
+    if (!at || g.gap < at.gap) at = g;
+  };
+  for (const id of open) {
+    const time = d.best[id]?.time ?? null;
+    const board = time === null ? null : boardOn(id);
+    if (time === null || !board) continue;
+    const n = nextMedal(board, heldOn(d, id), { time, laps: [] });
+    if (n && nearBest(n, time)) take({ id, why: medalGoalWords(n), gap: Math.max(0, time - n.time), names: [medalWord(n.medal)] });
+    const up = spotOn(board, bestStanding(d.best[id])).next;
+    const gap = up && up.standing.time !== null ? time - up.standing.time : Infinity;
+    if (up && gap <= NEAR_RUNG_S && !withheldRiders(d.twelve).includes(up.name)) take({ id, why: tr('results.goal.ahead', { name: up.name, gap: secs(gap) }), gap: Math.max(0, gap), names: [up.name] });
+  }
+  return at;
+}
+
 export const REMATCH_DUEL_S = 3;
 export const REMATCH_S = 2;
 export const REMATCH_M = 50;
@@ -118,25 +138,17 @@ export const REACH_DUEL_S = 0.4;
 /** A small gap in words: "0.4 s", or "a whisker" under a tenth ("0.0 s ahead" read as level). */
 const secs = (gap: number): string => (gap < 0.05 ? tr('results.goal.little') : tr('results.goal.secs', { s: gap.toFixed(1) }));
 
-const median = (xs: number[]): number => {
-  const s = xs.slice().sort((a, b) => a - b);
-  return s.length ? s[(s.length - 1) >> 1] : 0;
-};
-
-/** A recent run as a contract reads it. */
-export function contractRunOf(r: RecentRun): ContractRun {
-  const n = (k: string): number => (typeof r.s[k] === 'number' ? (r.s[k] as number) : 0);
-  return { key: r.k, finished: r.s.finished === true, time: r.t, passes: n('ghostsPassed'), perfects: n('perfects'), setPieces: r.won, tricks: r.tricks, lights: n('lights'), nearMisses: n('nearMisses'), dashes: n('dashes'), stageGolds: 0 };
+/** A medal as a goal says it, with how far off it was: "Silver is 3.4 s away", "Gold in stage 2 is 0.4 s away". Out of
+ *  reach of one good run, or with no run to set against it, the time that takes it: "Silver is 1:48.0". */
+export function medalGoalWords(n: Pick<NextMedal, 'at' | 'medal' | 'time' | 'gap' | 'near'>): string {
+  const medal = medalWord(n.medal);
+  const what = n.at >= STAGES ? medal : tr('results.goal.medalStage', { medal, n: n.at + 1 });
+  return nb(n.gap === null || !n.near ? tr('results.goal.medalTime', { what, time: clock(n.time) }) : tr('results.goal.medalGap', { what, gap: secs(n.gap) }));
 }
 
-/** A contract is in reach when a recent run (anywhere, for a count; there, for a time) met its measure. */
-function contractInReach(c: Contract, recent: readonly RecentRun[]): boolean {
-  return recent.some((r) => {
-    if (c.metric === 'time' && r.k !== c.on) return false;
-    const v = metricOf(contractRunOf(r), c.metric);
-    return c.metric === 'time' ? v <= c.target : v >= c.target;
-  });
-}
+/** Whether your best here is one good run from a medal of the whole run's: the goal the title and the results both keep to,
+ *  whatever the last run was. */
+const nearBest = (n: Pick<NextMedal, 'at' | 'time'>, best: number | null): boolean => best !== null && n.at >= STAGES && best - n.time <= NEAR_MEDAL_S;
 
 /** How near the next mountain reads beside the other goals (a gap of 0 is there, 1 far off): one finish away. */
 const UNLOCK_GAP = 0.1;
@@ -145,7 +157,6 @@ const UNLOCK_GAP = 0.1;
 export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
   const out: NextGoal[] = [];
   const recent = d.recent ?? [];
-  const sums = recent.map((r) => r.s as unknown as RunSummary);
   const open = (i: number): boolean => mountainOpen(d, MOUNTAINS[i]);
   const quickest = (key: string): number | null => {
     const ts = recent.filter((r) => r.k === key && r.t !== null).map((r) => r.t as number);
@@ -165,24 +176,7 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
     const near = l.seconds !== null ? l.seconds <= (l.kind === 'duel' ? REMATCH_DUEL_S : REMATCH_S) : l.metres !== null && l.metres <= REMATCH_M;
     out.push({ kind: 'rematch', text: tr('results.button.rematch', { rider: l.name }), short: l.seconds !== null ? tr('results.goal.behindS', { s: l.seconds.toFixed(1) }) : tr('results.goal.behindM', { m: Math.round(l.metres ?? 0) }), reachable: near, gap: l.seconds !== null ? l.seconds / 10 : (l.metres ?? 999) / 500, names: [l.name] });
   }
-  // 2. Missions.
-  for (const a of d.missions.active) {
-    const def = missionDef(a.id);
-    if (!def) continue;
-    const t = missionTier(def, a.tier);
-    const vals = sums.filter((s) => !def.biome || s.biome === def.biome).map((s) => def.metric(s));
-    // Reach is read from your last runs only; how short it says is from your best since the mission came up.
-    const top = Math.max(...vals, 0);
-    const reachable = top >= t.target * REACH_MISSION || (def.unit === 'n' && t.target >= 2 && top >= t.target - 1);
-    const left = Math.max(0, t.target - Math.max(top, a.best));
-    // (Round 9: a target one of your last runs met before the mission was drawn is not offered. A mission completes
-    // on the run that meets it, so `left` at nothing means the run that met it came first, and the card used to say
-    // "done before, so again", on about half of all results.)
-    if (left <= 0) continue;
-    const short = def.unit === 'm' ? tr('results.goal.shortM', { n: Math.ceil(left) }) : def.unit === 's' ? tr('results.goal.shortS', { s: left.toFixed(1) }) : def.unit === 'deg' ? tr('results.goal.shortDeg', { n: left * 180 }) : def.unit === 'm/s' ? tr('results.goal.shortSpeed', { n: Math.ceil(left) }) : tr('results.goal.shortN', { n: Math.ceil(left) });
-    out.push({ kind: 'mission', text: tr('results.goal.finish', { text: t.text }), short, reachable, gap: t.target > 0 ? left / t.target : 0, names: [t.text], id: a.id });
-  }
-  // 3. The next duel.
+  // 2. The next duel.
   const nd = nextDuel(d.twelve, open);
   if (nd?.kind === 'duel') {
     const rt = homeTime(nd.rider);
@@ -194,92 +188,38 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
     const again = ctx.lostTo?.kind === 'duel' && ctx.lostTo.name === nd.rider.name;
     out.push({ kind: 'duel', text: tr(again ? 'results.button.rematch' : 'results.button.race', { rider: raceName(nd.rider.name) }), short: mountainShort(MOUNTAINS[nd.rider.home].id), reachable: gap <= REACH_DUEL_S, gap: Number.isFinite(gap) ? Math.max(0, gap) / 10 : 1, names: [nd.rider.name] });
   }
-  // 4. Today's Daily.
+  // 3. Today's race.
   // (Round 10: not on a new player's first finishes: the Daily is offered from DAILY_FROM_RUNS.)
   const dailyNow = d.runs === 0 || d.runs >= DAILY_FROM_RUNS;
   if (dailyNow && ctx.dailyReady && !ctx.key.startsWith('daily:') && !recentDaily(recent, ctx.day)) out.push({ kind: 'daily', text: tr('results.button.daily'), short: '', reachable: true, gap: 0.05, names: [tr('results.event.daily')] });
-  // 5. The next page.
-  const at = pageAt(d.rank?.xp ?? 0);
-  if (at.page < PAGES) {
-    const per = median(recent.map((r) => r.xp));
-    const next = ALMANAC[at.page];
-    // (Round 9: a page is Rider Rank's, said with its unit: "Page 8: 300 to go" was a figure a new player could not read.)
-    // (Round 10: said as the level, from 1: the next page is level page + 2.)
-    const level = tr('results.card.level', { n: levelOf(at.page + 1) });
-    out.push({ kind: 'page', text: tr('results.goal.page', { level, rewards: next.rewards.map(rewardName).join(', ') }), short: tr('results.goal.xp', { n: NF.format(at.need) }), reachable: per > 0 && at.need <= per, gap: per > 0 ? at.need / per / 2 : 1, names: [level], n: levelOf(at.page + 1), ...(xpNamed(d.runs) ? {} : { bare: true }) });
-  }
-  // 6. The ladder and the golds, on a named mountain.
+  if (ctx.home) out.push({ kind: 'home', id: ctx.home.id, text: tr('results.button.ride', { mountain: mountainShort(ctx.home.id) }), short: ctx.home.why, reachable: true, gap: ctx.home.gap, names: ctx.home.names });
+  // 4. The medal nearest to hand here, or the rider just above you where that is nearer: a medal one good run away first,
+  // then the rider, then the time a further medal takes.
   if (ctx.mi >= 0 && ctx.board) {
+    const n = nextMedal(ctx.board, heldOn(d, ctx.key), ctx.run ?? null);
+    const q = d.best[ctx.key]?.time ?? null;
+    if (n) out.push({ kind: 'medal', text: medalGoalWords(n), short: '', reachable: true, gap: n.near ? 0.2 : nearBest(n, q) ? 0.25 : 0.6, names: [medalWord(n.medal)] });
     const spot = spotOn(ctx.board, bestStanding(d.best[ctx.key]));
-    const q = quickest(ctx.key);
-    if (spot.next && spot.next.standing.time !== null && q !== null && spot.rank !== null) {
+    // (Never a rider the field withholds, whom the next run cannot hold.)
+    if (spot.next && spot.next.standing.time !== null && q !== null && spot.rank !== null && !withheldRiders(d.twelve).includes(spot.next.name)) {
       const gap = q - spot.next.standing.time;
-      out.push({ kind: 'rung', text: tr('results.goal.rung', { name: spot.next.name, place: ordinalOf(spot.rank - 1) }), short: secs(gap), reachable: gap <= NEAR_RUNG_S, gap: Math.max(0, gap) / 20, names: [spot.next.name] });
-    }
-    const held = medalsHeld(d.climb?.[ctx.key]);
-    // (Round 11, clear3: a stage's gold waits for the ladder, whose medals row is where it is first shown (reached.ts),
-    // and is never asked of a stage already ridden under it. A mountain's first ride takes no stage medal, so "Ride a
-    // little faster for gold in stage 1" came after a win by 20 s, beside Details' "0.1 s from gold in stage 3".)
-    for (let i = 0; i < 3 && reachAt(d.runs).ladder; i++) {
-      const gold = ctx.board.stages[i]?.[2];
-      if (gold === undefined || held.stages[i] >= 3) continue;
-      const ss = recent.filter((r) => r.k === ctx.key).map((r) => r.ss[i]).filter((s): s is number => typeof s === 'number');
-      if (!ss.length) continue;
-      const gap = Math.min(...ss) - gold;
-      if (gap <= 0) continue;
-      out.push({ kind: 'gold', text: tr('results.goal.gold', { n: i + 1 }), short: secs(gap), reachable: gap <= NEAR_GOLD_S, gap: Math.max(0, gap) / 10, names: [nm('stage.n', { n: i + 1 })] });
+      out.push({ kind: 'rung', text: tr('results.goal.rung', { name: spot.next.name, place: ordinalOf(spot.rank - 1) }), short: secs(gap), reachable: gap <= NEAR_RUNG_S, gap: 0.3 + Math.max(0, gap) / 20, names: [spot.next.name] });
     }
   }
-  // 7. Contracts: today's not yet met, and the form contract.
-  // (Round 11, clear3: once contracts are reached and named, reached.ts NAMED_FROM; a save holds them from its first run.)
-  const c = reachAt(d.runs).contracts ? d.contracts : undefined;
-  if (c && c.day === ctx.day) c.list.forEach((k, i) => {
-    if (c.done & (1 << i)) return;
-    out.push({ kind: 'contract', text: contractText(k), short: '', reachable: contractInReach(k, recent), gap: 0.2, names: [contractText(k)], here: servedHere(k.on, ctx.key), toDaily: k.on === 'daily' && ctx.dailyReady && dailyNow });
-  });
-  if (c?.form) out.push({ kind: 'form', text: contractText(c.form), short: '', reachable: contractInReach(c.form, recent), gap: 0.3, names: [contractText(c.form)], here: servedHere(c.form.on, ctx.key) });
   return out;
-}
-
-/** A contract's place (a mountain's id, 'daily' or 'any') against the run's key ('pinecrest', 'daily:2026-11-23'). */
-function servedHere(on: string, key: string): boolean {
-  return on === 'any' || on === key || (on === 'daily' && key.startsWith('daily:'));
 }
 
 function recentDaily(recent: readonly RecentRun[], day: string): boolean {
   return recent.some((r) => r.k === `daily:${day}`);
 }
 
-const NF = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
-const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 /** 1st, 2nd, 3rd: a place as a line says it. */
 const ordinalOf = (n: number): string => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 
-/**
- * A goal as the button's line says it (round 9's copy pass): a player's words, every figure with its unit, never
- * "Page 8: 300 to go". "Mission: ride 800 m in one run. 12 m short", "300 XP to level 9", "SparkleCedar is 1.2 s
- * ahead", "Gold in stage 2: 0.4 s to find", "Contract: pass 3 ghosts on Ember Peak".
- */
+/** A goal as the button's line says it: a player's words, every figure with its unit. */
 export function goalWords(g: NextGoal): string {
-  switch (g.kind) {
-    case 'mission':
-      return g.short ? tr('results.goal.missionShort', { text: lower(g.names[0]), short: g.short.charAt(0).toUpperCase() + g.short.slice(1) }) : tr('results.goal.mission', { text: lower(g.names[0]) });
-    case 'page':
-      // (Round 10: the level, from 1, in the deck's words: "300 XP to level 9". Round 11, teach1: before XP is named,
-      // "Ride on for level 3".)
-      if (g.n !== undefined && g.bare) return tr('results.reason.levelNext', { level: g.n });
-      return g.n !== undefined ? tr('results.reason.level', { xp: g.short.replace(/\s+XP$/, ''), level: g.n }) : tr('results.goal.to', { short: g.short, name: g.names[0] });
-    case 'rung':
-      return tr('results.goal.ahead', { name: g.names[0], gap: g.short });
-    case 'gold':
-      return tr('results.goal.find', { text: lower(g.text), gap: g.short });
-    case 'contract':
-      return tr('results.goal.contract', { text: lower(g.text) });
-    case 'form':
-      return tr('results.goal.form', { text: lower(g.text) });
-    default:
-      return g.short ? tr('results.goal.default', { text: g.text, short: g.short }) : g.text;
-  }
+  if (g.kind === 'rung') return tr('results.goal.ahead', { name: g.names[0], gap: g.short });
+  return g.short ? tr('results.goal.default', { text: g.text, short: g.short }) : g.text;
 }
 
 /**
@@ -296,26 +236,17 @@ export function primaryButton(goals: readonly NextGoal[]): PrimaryButton {
   const againAria = tr('results.aria.again');
   const rematch = pick('rematch');
   if (rematch) return { kind: 'rematch', text: rematch.text, sub: rematch.short, aria: tr('results.aria.rematch', { text: rematch.text, short: rematch.short }), goal: said(rematch) };
-  const mission = goals.filter((g) => g.kind === 'mission' && g.reachable && g.gap <= NEAR_MISSION).sort((a, b) => a.gap - b.gap)[0];
-  if (mission) return { kind: 'mission', text: again, sub: goalWords(mission), aria: tr('results.aria.againWhy', { why: goalWords(mission) }), goal: said(mission) };
   const duel = pick('duel');
   if (duel) {
     const where = duel.short ? tr('results.reason.duel', { mountain: duel.short }) : null;
     return { kind: 'duel', text: duel.text, sub: where, aria: duel.short ? tr('results.aria.race', { rider: duel.names[0], mountain: duel.short }) : tr('results.button.race', { rider: duel.names[0] }), goal: said(duel) };
   }
+  const near = goals.filter((g) => g.reachable && (g.kind === 'unlock' || g.kind === 'medal' || g.kind === 'rung')).sort((a, b) => a.gap - b.gap)[0];
+  if (near) return { kind: 'again', text: again, sub: goalWords(near), aria: tr('results.aria.againWhy', { why: goalWords(near) }), goal: said(near) };
+  const home = pick('home');
+  if (home) return { kind: 'home', text: home.text, sub: home.short, aria: tr('results.aria.home', { ride: home.text, why: home.short }), goal: { kind: 'home', names: home.names, id: home.id } };
   const daily = pick('daily');
   if (daily) return { kind: 'daily', text: tr('results.button.daily'), sub: tr('results.reason.daily'), aria: tr('results.aria.daily'), goal: said(daily) };
-  // (A goal this mountain serves before one only another can: Run Again rides this one.)
-  const near = goals.filter((g) => g.reachable && (g.kind === 'page' || g.kind === 'rung' || g.kind === 'gold' || g.kind === 'contract' || g.kind === 'form' || g.kind === 'mission' || g.kind === 'unlock')).sort((a, b) => Number(a.here === false) - Number(b.here === false) || a.gap - b.gap)[0];
-  // (Round 9: never a goal only another place serves as Run Again's reason, which read as this run serving it, as
-  // "Run Again / Contract: pass 5 ghosts on the Daily" after a Cup did. A contract on the Daily is the Daily's button,
-  // said without the place its words already name; any other waits in the title's rooms.)
-  if (near?.here === false) {
-    if (!near.toDaily) return { kind: 'again', text: again, sub: null, aria: againAria, goal: null };
-    const words = goalWords(near).replace(/ on the Daily\.$/, '.');
-    return { kind: 'daily', text: tr('results.button.daily'), sub: words, aria: tr('results.aria.dailyWhy', { why: words }), goal: said(near) };
-  }
-  if (near) return { kind: 'again', text: again, sub: goalWords(near), aria: tr('results.aria.againWhy', { why: goalWords(near) }), goal: said(near) };
   return { kind: 'again', text: again, sub: null, aria: againAria, goal: null };
 }
 
@@ -330,19 +261,17 @@ export function primaryButton(goals: readonly NextGoal[]): PrimaryButton {
 //      (the call then ends: app.ts showResults) or the player stops or changes it in Details.
 //   4. The rider the last results promised a rematch with (the results' one button said "Rematch").
 //   5. The grudge who rides here.
-//   6. The rider above you on this mountain's ladder, within reach (ladder.ts NEAR_RUNG_S). The press promises them
-//      to the field, so the rider Ride names always rides (R0: "Beat TobogganPine's time here" named a ghost who never
-//      rode).
-//   7. A mission within reach (NEAR_MISSION), from the save's fourth run, that this mountain can serve: its biome's, and
-//      never a distance past the course's finish line (Gablefall's 2,800 m never serves a 3,200 m mission).
-//   8. The next mountain's ghosts, while one is still shut.
+//   6. The next mountain, while one is still shut and this one's finish opens it.
+//   7. The next medal here, by its time (medals.ts: the one ladder), once your best is one good run from it (NEAR_MEDAL_S).
+//   8. The rider above you on this mountain's ladder, within reach (ladder.ts NEAR_RUNG_S). The press promises them to the
+//      field, so the rider Ride names always rides. With nobody that near, the next medal, however far.
 //   9. Your best time here.
-//  10. A first time here.
+//  10. A first time here: the line is a bronze.
 // A save's first finish names only what the run showed (D1): its next run's goal is the next mountain's ghosts.
 // Readers knew the goal 10 of 10 wherever Ride named a rider or a count to beat, and 0 of 10 where it named only a
 // mountain (notes/r12-r0.md): every goal here is a thing to beat.
 
-export type RunGoalKind = 'friend' | 'duel' | 'final' | 'rider' | 'grudge' | 'mission' | 'unlock' | 'best' | 'first' | 'short';
+export type RunGoalKind = 'friend' | 'duel' | 'final' | 'rider' | 'grudge' | 'unlock' | 'medal' | 'best' | 'first' | 'short';
 
 export interface RunGoal {
   kind: RunGoalKind;
@@ -351,17 +280,17 @@ export interface RunGoal {
   /** An unlock's mountain to finish; a rider goal's rider; why they ride (the player called them, a rematch, the ladder's rung above). */
   name?: string;
   why?: 'called' | 'rematch' | 'rung';
-  /** The time to beat, seconds: the rider's here, or your best. */
+  /** A medal goal's medal: 2 silver, 3 gold. */
+  medal?: number;
+  /** The time to beat, seconds: the rider's here, the medal's, or your best. */
   time?: number;
-  /** A mission's id; the mountain an unlock opens. */
+  /** The mountain an unlock opens: its id, and its name. */
   id?: string;
-  /** An unlock's mountain that opens; a mission's words ("Ride 2,000 m in one run"); how far from it ("12 m short"). */
   text?: string;
+  /** How far the rung above is from your best ("0.4 s"). */
   short?: string;
   /** A best set under the rules before round 12's window (save.ts oldRules), marked until beaten. */
   old?: boolean;
-  /** Round 12 (q2, the critics' recheck s5): a mission on the goal card, four words or fewer (missions.ts missionCard). */
-  card?: string;
 }
 
 export interface RunGoalInput {
@@ -369,8 +298,6 @@ export interface RunGoalInput {
   /** The named mountain's index; -1 for a Daily, a Cup, a Trial or a night's leg, which have their own reasons. */
   mi: number;
   day: string;
-  /** The run's biome (a mission held to a biome is served only there). */
-  biome: string;
   board: Board | null;
   /** A friend's challenge on this mountain (its rider rides). */
   friend: string | null;
@@ -382,8 +309,6 @@ export interface RunGoalInput {
   rematch: { name: string; time: number | null } | null;
   /** The grudge who rides here. */
   grudge: { name: string; time: number | null } | null;
-  /** (Round 12, r1) The course's finish line (m): a distance mission longer than it is never this run's goal. */
-  courseM?: number;
   /** The run is a save's short first run (shortrun.ts): its goal is the race to the first line, and opens nothing. */
   short?: boolean;
   /** (Round 12, r1) Riders the field withholds (twelve.ts withheldRiders: The Hollow King before Lanternfall opens). */
@@ -398,7 +323,11 @@ export function runGoal(d: SaveData, i: RunGoalInput): RunGoal | null {
   if (i.friend) return { kind: 'friend', key: k, name: i.friend };
   if (i.mi < 0) return null;
   if (i.short) return { kind: 'short', key: k };
-  if (i.duel) return rider('duel', k, i.duel);
+  // (Round 12, r1, n12: a rider's time is said only while your best has not beaten it: "Beat Mila Frost's 1:57.9 here"
+  // beside a best of 1:52.2 read as done. The rider is still the goal, by name.)
+  const held = d.best[k]?.time ?? 0;
+  const unbeaten = (r: { name: string; time: number | null }): { name: string; time: number | null } => (held > 0 && r.time !== null && r.time >= held ? { name: r.name, time: null } : r);
+  if (i.duel) return rider('duel', k, unbeaten(i.duel));
   if (i.final) return { kind: 'final', key: k };
   const goals = nextGoals(d, { key: k, mi: i.mi, day: i.day, board: i.board, lostTo: null, duelWon: false, dailyReady: false });
   const unlock = goals.find((g) => g.kind === 'unlock');
@@ -409,33 +338,21 @@ export function runGoal(d: SaveData, i: RunGoalInput): RunGoal | null {
   };
   // (D1: a save's first finish names only what the run showed: the next mountain's ghosts.)
   if (firstFinish(d.runs) && unlock) return unlockGoal(unlock);
-  // (Round 12, r1, n12: a rider's time is said only while your best has not beaten it: "Beat Mila Frost's 1:57.9 here"
-  // beside a best of 1:52.2 read as done. The rider is still the goal, by name.)
-  const held = d.best[k]?.time ?? 0;
-  const unbeaten = (r: { name: string; time: number | null }): { name: string; time: number | null } => (held > 0 && r.time !== null && r.time >= held ? { name: r.name, time: null } : r);
   if (i.called) return rider('rider', k, unbeaten(i.called), 'called');
   if (i.rematch) return rider('rider', k, unbeaten(i.rematch), 'rematch');
   if (i.grudge) return rider('grudge', k, i.grudge);
+  if (unlock) return unlockGoal(unlock);
+  // The next medal here, by its time (a first ride's medal is the line's: a bronze); but while it is more than one good run
+  // away, the rider just above your best, if they are near.
+  const next = i.board && held > 0 ? nextMedal(i.board, heldOn(d, k), null) : null;
+  const medal: RunGoal | null = next ? { kind: 'medal', key: k, medal: next.medal, time: next.time } : null;
+  if (medal && next && nearBest(next, held)) return medal;
   const rung = goals.find((g) => g.kind === 'rung' && g.reachable);
   if (rung && i.board) {
     const spot = spotOn(i.board, bestStanding(d.best[k]));
     if (spot.next && spot.next.name === rung.names[0] && !i.withheld?.includes(spot.next.name)) return { ...rider('rider', k, { name: spot.next.name, time: spot.next.standing.time }, 'rung'), short: rung.short };
   }
-  if (d.runs >= MISSION_GOAL_FROM - 1) {
-    const mission = goals
-      .filter((g) => g.kind === 'mission' && g.reachable && g.gap <= NEAR_MISSION && g.id)
-      .filter((g) => {
-        const def = missionDef(g.id as string);
-        if (!def || (def.biome && def.biome !== i.biome)) return false;
-        // (Round 12, r1, n14: a distance the course cannot give before its line is not this run's.)
-        const a = d.missions.active.find((x) => x.id === def.id);
-        return !(def.unit === 'm' && i.courseM !== undefined && a && missionTier(def, a.tier).target > i.courseM);
-      })
-      .sort((a, b) => a.gap - b.gap)[0];
-    // (Round 12, q2, the critics' recheck s5: and its card's short form, four words or fewer.)
-    if (mission) return { kind: 'mission', key: k, id: mission.id, text: mission.names[0], short: mission.short, card: missionCard(mission.id as string, d.missions.active.find((x) => x.id === mission.id)?.tier) };
-  }
-  if (unlock) return unlockGoal(unlock);
+  if (medal) return medal;
   const best = d.best[k]?.time ?? 0;
   // (Round 12: a best set before the window's rules says so, until it is beaten: save.ts oldRules.)
   if (best > 0) return { kind: 'best', key: k, time: best, ...(oldRules(d.best[k]) ? { old: true } : {}) };
@@ -481,9 +398,6 @@ export function goalPromiseOf(g: RunGoal | null, key: string, o: { rematch: Prom
   return g.why === 'rematch' ? (r as PromisedRider) : { key, name: r.name, score: r.score, record: r.record };
 }
 
-/** A mission is the run's goal from the save's fourth run (R0: "from run 4 only"), when the first lessons are done. */
-export const MISSION_GOAL_FROM = 4;
-
 /** The rider a goal names, who must ride in its run (a rider goal of any kind), or null. */
 export const goalRider = (g: RunGoal | null): string | null => (g && (g.kind === 'rider' || g.kind === 'grudge' || g.kind === 'duel' || g.kind === 'friend') ? (g.name ?? null) : null);
 
@@ -498,8 +412,8 @@ export function runGoalWords(g: RunGoal): string | null {
       return g.time ? tt('title.ride.goalRider', { name: g.name ?? '', time: clock(g.time) }) : tt('title.ride.goalRiderBare', { name: g.name ?? '' });
     case 'grudge':
       return tt('title.ride.grudgeWhy', { name: g.name ?? '' });
-    case 'mission':
-      return g.text ? tt('title.ride.goalMission', { text: g.text.charAt(0).toLowerCase() + g.text.slice(1) }) : null;
+    case 'medal':
+      return g.time ? tt('title.ride.goalMedal', { medal: medalWord(g.medal ?? 2), time: clock(g.time) }) : null;
     case 'unlock':
       return tt('title.ride.goalFinish', { from: g.name ?? '', mountain: g.text ?? '' });
     case 'best':

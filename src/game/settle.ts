@@ -65,7 +65,12 @@ export interface DailyOutcome {
   /** Days in a row with a Daily run, today included. */
   streak: number;
   line: string | null;
+  /** How far this run was off the next medal (s), while a better one than today's best is still to win; null otherwise. */
+  off: number | null;
 }
+
+/** A day's run against the medal after today's best: how far off it was, or null with gold in hand or no finish. */
+const offNext = (time: number | null, best: number, t: MedalThresholds | null | undefined): number | null => (t && time !== null && time > 0 && best < 3 ? Math.max(0, time - t[best]) : null);
 
 /** The value a share p of a sorted list sits at, between its neighbours. */
 export function pctAt(xs: readonly number[], p: number): number {
@@ -100,7 +105,8 @@ export function medalsFor(pool: readonly Pick<PoolGhostData, 'distance' | 'ticks
 /** The medal a finish time earns; only a finish earns one (time null: 0). */
 export function medalFor(time: number | null, t: MedalThresholds): number {
   if (time === null) return 0;
-  let medal = 0;
+  // (The one ladder, medals.ts: the line is a bronze, whatever the clock. Silver and gold are times to beat.)
+  let medal = 1;
   for (let i = 0; i < 3; i++) if (time <= t[i]) medal = i + 1;
   return medal;
 }
@@ -152,7 +158,7 @@ function settleDaily(d: SaveData, day: string, time: number | null, t: MedalThre
     if (time !== null && time > 0) dr.time = time;
     else delete dr.time;
   }
-  return { medal, best: dr.medal ?? 0, streak: dr.streak, line: t ? dailyLine(medal, t) : null };
+  return { medal, best: dr.medal ?? 0, streak: dr.streak, line: t ? dailyLine(medal, t) : null, off: offNext(time, dr.medal ?? 0, t) };
 }
 
 /** This week's best medal (0 when the record is another week's). */
@@ -168,7 +174,7 @@ function settleCup(d: SaveData, week: string, time: number | null, t: MedalThres
   c.medal = Math.max(c.medal ?? 0, medal);
   if (time !== null && (c.best <= 0 || time < c.best)) c.best = time;
   d.cup = c;
-  return { medal, best: c.medal ?? 0, streak: 0, line: t ? dailyLine(medal, t, 'cup') : null };
+  return { medal, best: c.medal ?? 0, streak: 0, line: t ? dailyLine(medal, t, 'cup') : null, off: offNext(time, c.medal ?? 0, t) };
 }
 
 function clone<T>(v: T): T {

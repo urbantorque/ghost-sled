@@ -88,7 +88,6 @@
   color: var(--c-ghost, #8ff3e4);
 }
 
-.gs-ht-g .gs10-g.is-arch,
 .gs-ht-lamp,
 .gs-ht-g .gs10-g.is-lamp {
   color: var(--c-gift, #ffd34d);
@@ -125,17 +124,6 @@
   position: absolute;
   inset: 50% 0 0;
   background: linear-gradient(180deg, #fff0b8 0%, #ffd34d 40%, #ffb83a 100%);
-}
-
-/* The combo's chip: the multiplier as the HUD's chip shows it. */
-.gs-ht-chip {
-  padding: 0.1em 0.5em;
-  border-radius: var(--r-pill, 999px);
-  background: var(--c-text, #f5f3ff);
-  color: var(--c-ink, #121933);
-  font-family: var(--display);
-  font-style: italic;
-  font-weight: 900;
 }
 
 /* The pause card's four buttons (round 11: How to Ride beside Settings) in two even columns: on the 800 x 450 card three

@@ -240,7 +240,7 @@ describe('Double Gifts: the coin asked for as the rewarded ad closes', () => {
     eng.setMuted('ad', true);
     run(ctx, 1100);
     eng.setMuted('ad', false);
-    // Run Again's ad closes into a reveal: its reel ticks and slam are asked for at once.
+    // Ride Again's ad closes into a reveal: its reel ticks and slam are asked for at once.
     eng.cueReveal({ T_REEL: 80, REEL_MS: 660, T_STAMP: 740 }, false);
     wait(600);
     const before = built.length;

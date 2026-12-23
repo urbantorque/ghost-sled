@@ -1776,7 +1776,9 @@ export class SetPieces {
             if (site.span && Math.abs(dz) < 5.5) continue;
             if (hashf(seed, Math.round(dz * 10) + row * 1000 + side * 5000, 9) < (own ? 0.28 : 0.5)) continue;
             const z = site.z + dz + (row ? 0.95 : 0) + (hashf(seed, k, 10) - 0.5) * 0.8;
-            const x = c.centerX(z) + side * (c.halfWidth(z) + e + hashf(seed, k, 11) * 0.5);
+            // (On a big wall's stretch they watch from its rim: its face is ridden.)
+            const rim = c.pipeK(z) > 0 ? Math.max(0, c.edgeLimit(z) + 0.9 - BANK_KEEP) : 0;
+            const x = c.centerX(z) + side * (c.halfWidth(z) + e + rim + hashf(seed, k, 11) * 0.5);
             // Facing the run and up the slope, where the rider comes from.
             const yaw = Math.atan2(-side, 0.55) + (hashf(seed, k, 12) - 0.5) * 0.5;
             add(x, c.ground(x, z) - 0.03, -z, yaw);

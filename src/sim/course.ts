@@ -3,6 +3,7 @@ import { BiomeId, CourseBiome, MountainParams, courseBiomeForSeed, isNamedSeed, 
 import { fbm1, noise1, noise2 } from './noise';
 import { Rng, hash32 } from './prng';
 import { WALL_LINE_TOP } from './core';
+import { PIPE, PIPE_SITES, type Pipe, type PipeWall, pipeRise, pipeWalls, swingAt, swingFor } from './pipes';
 import { momentPlays, setPieceKinds } from './moments';
 import { GATE_PAST_LINE, START_GATE_Z } from './charms';
 import { ALL_EVENTS } from './chaos';
@@ -1097,9 +1098,13 @@ export class Course {
   /** The core ride's course (core.ts): a great ramp on each of the five, and more light up its walls. */
   readonly core: boolean;
 
-  constructor(seed: number, starter = false, core = false) {
+  /** The big walls' course (pipes.ts, DECISIONS 507): the core ride's, its bends and their walls laid over it. */
+  readonly big: boolean;
+
+  constructor(seed: number, starter = false, core: CourseRules = false) {
     this.seed = seed >>> 0;
-    this.core = core;
+    this.core = core !== false;
+    this.big = core === 2;
     this.starter = starter;
     this.params = paramsForSeed(this.seed);
     this.layout = LAYOUTS[this.params.biome];
@@ -1547,6 +1552,7 @@ export class Course {
     this.layKicks();
     this.layFields();
     this.layRails();
+    if (this.big) this.layPipes();
   }
 
   /** Sections are made in order, each from its own hash. */
@@ -1937,6 +1943,89 @@ export class Course {
   shapeAt(z: number): ShapeAt {
     if (z === this.shapeZA) return this.shapeA;
     if (z === this.shapeZB) return this.shapeB;
+    const p = this.big ? this.pipeK(z) : 0;
+    if (p === 0) return this.plainShape(z);
+    const out = this.plainShape(z);
+    // (A big wall: nothing stands or launches in it, and its banks run out to the wall's top. This slot no longer holds a
+    // section's body as it stands.)
+    if (out === this.shapeA) this.shapeBodyA = null;
+    else this.shapeBodyB = null;
+    const q = 1 - p;
+    out.obstacles = out.kickers = out.moguls = out.drops = 0;
+    out.relief *= 1 - 0.75 * p;
+    out.roller *= q;
+    out.fall *= q;
+    out.shift *= q;
+    out.reach *= 1 - 0.7 * p;
+    out.limit = lerp(out.limit, PIPE.limit, p);
+    return out;
+  }
+
+  /** The big walls, in order down the course (none but on the big walls' course). */
+  get pipes(): readonly Pipe[] {
+    if (this.pipeList === null) this.section(0);
+    return this.pipeList ?? NO_PIPES;
+  }
+
+  private layPipes(): void {
+    const out: Pipe[] = [];
+    {
+      const acts = this.actOrder();
+      const sites = PIPE_SITES[this.params.biome] ?? [];
+      let z = 0;
+      let side = hash32(this.seed, 0x91be) & 1 ? 1 : -1;
+      this.layout.stages.forEach((len, i) => {
+        for (const sec of this.sections) {
+          if (sec.gate || sec.z0 < z || sec.z0 >= z + len || sec.ledges.length) continue;
+          if (!sites.some(([act, kind]) => act === acts[i] && kind === sec.kind)) continue;
+          const z0 = Math.ceil(sec.z0 + 14);
+          const z1 = Math.floor(Math.min(sec.z1 - 4, z0 + 330));
+          if (z1 - z0 < PIPE.least) continue;
+          out.push({ z0, z1, swing: side * swingFor(z1 - z0), into: clamp((this.halfWidth(z0) - PIPE.floor) * PIPE.narrow, PIPE.ease, 100) });
+          side = -side;
+        }
+        z += len;
+      });
+      // (What the plain course had put there makes way.)
+      const kept = (z0: number, z1: number): boolean => !out.some((p) => z1 > p.z0 - 90 && z0 < p.z1 + 20);
+      this.plan.kicks = this.plan.kicks.filter((k, i) => i === 0 || kept(k.z, k.z + 16));
+      this.plan.rails = this.plan.rails.filter((r) => kept(r.z0, r.z1));
+      this.plan.fields = this.plan.fields.filter((f) => kept(f.z0, f.z1));
+      // (Read before the walls were laid: the line, the width and the shape are asked again.)
+      this.shapeZA = this.shapeZB = NaN;
+      this.shapeBodyA = this.shapeBodyB = null;
+      for (const m of [this.mcenterX, this.mhalfWidth, this.msafeX, this.mbaseY]) m.a = m.b = NaN;
+    }
+    this.pipeList = out;
+  }
+
+  private pipeList: Pipe[] | null = null;
+  private wallList: PipeWall[] | null = null;
+
+  /** The walls outside their bends, in order. */
+  get bigWalls(): readonly PipeWall[] {
+    return (this.wallList ??= this.pipes.flatMap(pipeWalls));
+  }
+
+  /** How fully the big walls stand at z, 0 to 1. */
+  pipeK(z: number): number {
+    if (!this.big || this.pipeList === null) return 0;
+    for (const p of this.pipeList) {
+      if (z <= p.z0 || z >= p.z1) continue;
+      return smoothstep(p.z0, p.z0 + p.into, z) * (1 - smoothstep(p.z1 - PIPE.ease, p.z1, z));
+    }
+    return 0;
+  }
+
+  /** Whether (x, z) is on a big wall's face, or at its foot: nothing is dressed there. */
+  pipeFace(x: number, z: number): boolean {
+    if (this.pipeK(z) === 0) return false;
+    const e = this.edgeExcess(x, z);
+    return e > -1.5 && e < PIPE.limit + 0.4;
+  }
+
+  /** The section's own shape at z, before any big wall. */
+  private plainShape(z: number): ShapeAt {
     const a = this.shapeNextA;
     this.shapeNextA = !a;
     const out = a ? this.shapeA : this.shapeB;
@@ -2001,7 +2090,9 @@ export class Course {
     // so a change of wavelength speeds the bends up or slows them down without a kink.
     const sec = this.section(z);
     const phase = z <= 0 ? z / 300 : sec.phase0 + this.sectionInt(sec, z - sec.z0, freqOf);
-    return amp * this.shapeAt(z).wander * fbm1(this.sC, phase);
+    let x = amp * this.shapeAt(z).wander * fbm1(this.sC, phase);
+    if (this.big && this.pipeList !== null) for (const p of this.pipeList) x += swingAt(p, z);
+    return x;
   }
 
   halfWidth(z: number): number {
@@ -2026,7 +2117,9 @@ export class Course {
     // are rounded, so the width (and the safe line, which follows it) never turns a corner.
     const free = 1 - sh.pin;
     const w = smax(base * free + sh.width, Math.min(base, 8.5) * free, 3);
-    return smin(w, p.halfWidthStart + 3 + 40 * sh.pin, 4);
+    const hw = smin(w, p.halfWidthStart + 3 + 40 * sh.pin, 4);
+    const k = this.big ? this.pipeK(z) : 0;
+    return k > 0 ? lerp(hw, PIPE.floor, k) : hw;
   }
 
   /** The guaranteed passable line: no collider comes within SAFE_LANE of it. */
@@ -2104,7 +2197,10 @@ export class Course {
     // (Round 9: a new mountain's cross-section is its own, past the edge too.)
     if (this.ownGround) return this.kit!.ground!(this, x, z, h);
     const e = this.edgeExcess(x, z);
-    if (e > 0) h += edgeRise(e, sh);
+    if (e > 0) {
+      const k = this.big ? this.pipeK(z) : 0;
+      h += k === 0 ? edgeRise(e, sh) : k === 1 ? pipeRise(e) : lerp(edgeRise(e, sh), pipeRise(e), k);
+    }
     if (sh.ridge > 0) {
       const dx = Math.abs(x - this.centerX(z));
       if (dx < RIDGE_RUN) h += RIDGE_H * smoothstep(0.35 * RIDGE_H, RIDGE_H, sh.ridge) * (1 - smoothstep(RIDGE_CREST, RIDGE_RUN, dx));
@@ -2265,6 +2361,7 @@ export class Course {
     const mogulMul = sh.moguls;
     const dropMul = sh.drops;
     const zn: Zones = { ramps: [], drops: [], moguls: [], ice: [], vents: [], rails: [], keepOut: [] };
+    for (const w of this.pipes) if (w.z1 + 20 > z0 && w.z0 - 10 < z1) zn.keepOut.push({ z0: Math.max(z0, w.z0 - 10), z1: Math.min(z1, w.z1 + 20), x0: -1e9, x1: 1e9 });
     const great = this.greatKick?.z ?? NaN;
     const plan = this.plan;
 
@@ -2817,6 +2914,7 @@ export class Course {
         if (this.hits(this.plan.narrow, z - 10, end + 20) || this.hits(this.plan.fields, z - 10, end + 20)) continue;
         if (this.plan.ledges.some((l) => l.z > z - 60 && l.z < end + 40)) continue;
         if (z < great + GREAT_RAMP.clear && end > great - GREAT_RAMP.before) continue;
+        if (this.pipes.some((p) => z < p.z1 + 30 && end > p.z0 - 30)) continue;
         if (this.edgeLimit(z) < 5.5 || this.edgeLimit((z + end) / 2) < 5.5 || this.edgeLimit(end) < 5.5) continue;
         // (Up the outside of a bend where there is one: the wall is already coming to meet the rider.)
         const bend = this.centerX(z + 60) + this.centerX(z) - 2 * this.centerX(z + 30);
@@ -2956,6 +3054,18 @@ export class Course {
       }
     }
 
+    // (Along each big wall, up to where a launch is worth most and no further: the great light is the place to let go.)
+    for (const w of this.bigWalls) {
+      const n = Math.max(6, Math.round((w.z1 - w.z0) / 8));
+      for (let k = 0; k < n; k++) {
+        const u = (k + 0.5) / n;
+        const z = w.z0 + u * (w.z1 - w.z0);
+        if (!inChunk(z)) continue;
+        const e = 3 + 12 * dsin((TAU / 4) * Math.min(1, u * 1.35));
+        lights.push({ id: id++, x: this.centerX(z) + w.side * (this.halfWidth(z) + e), z, hover: 1, value: k === n - 1 ? 3 : 1 });
+      }
+    }
+
     // (The core ride: up a wall and back down off it, the great light where it drops in.)
     for (const w of this.wallRuns) {
       for (let k = 0; k < WALL_LINE_N; k++) {
@@ -3044,11 +3154,16 @@ export class Course {
   }
 }
 
+const NO_PIPES: readonly Pipe[] = [];
+
+/** The rules a course is laid by: the plain one, the core ride's (true), or the big walls' over it (2). */
+export type CourseRules = boolean | 2;
+
 /** Shared course cache so worker replays and the live run reuse generated chunks. */
 const courses = new Map<number, Course>();
-export function courseFor(seed: number, starter = false, core = false): Course {
+export function courseFor(seed: number, starter = false, core: CourseRules = false): Course {
   // (A short first run's course is another one: its key stands past every seed's 32 bits.)
-  const key = (seed >>> 0) + (starter ? 4294967296 : 0) + (core ? 8589934592 : 0);
+  const key = (seed >>> 0) + (starter ? 4294967296 : 0) + (core === 2 ? 17179869184 : core ? 8589934592 : 0);
   let c = courses.get(key);
   if (!c) {
     c = new Course(seed, starter, core);

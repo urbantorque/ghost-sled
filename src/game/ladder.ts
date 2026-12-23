@@ -226,9 +226,12 @@ export function settleClimb(d: SaveData, key: string, board: Board, version: num
   // the coast) still has its rungs paid at the next settle, as before F3.)
   const mark = boardMark(board);
   const lift = (c: Climb): Climb => (c.b !== mark && c.rung !== undefined && held.rank !== null && held.rank < c.rung ? { ...c, rung: held.rank, ...(held.top ? { top: true } : {}) } : c);
-  const start: Climb = atStart ? lift(atStart) : { v: version, b: mark, ...(placed.rank !== null ? { rung: placed.rank } : {}), ...(placed.top ? { top: true } : {}) };
+  // (DECISIONS 512: a finish is a bronze, so a save that had already finished here holds one, whatever its Climb says, as
+  // medals.ts heldOn counts it: this run neither wins it nor is paid for it.)
+  const bronze = (c: Climb): Climb => (run.bestBefore && run.bestBefore.time !== null && !c.medal ? { ...c, medal: 1 } : c);
+  const start: Climb = bronze(atStart ? lift(atStart) : { v: version, b: mark, ...(placed.rank !== null ? { rung: placed.rank } : {}), ...(placed.top ? { top: true } : {}) });
   const kept = d.climb?.[key];
-  const was: Climb = lift(kept ?? start);
+  const was: Climb = bronze(lift(kept ?? start));
   const stageMedals = stageSeconds(run.ticks).map((s, i) => (run.rides !== undefined && run.rides < 2 ? 0 : stageMedal(s, board.stages[i] ?? null)));
   const runMedal = board.run ? medalFor(run.standing.time, board.run) : 0;
   const c: Climb = { ...was, v: version, b: mark };
@@ -279,6 +282,50 @@ export function climbMoment(o: ClimbOutcome, mountain: string, held: { stages: n
     return medals > 0 ? td('details.climb.both', { who, one }) : who;
   }
   return medals > 0 ? td('details.climb.one', { one }) : null;
+}
+
+/** The medal nearest to hand on a mountain: the whole run's next one, or a stage's where a stage's is nearer. */
+export interface NextMedal {
+  /** 0 to 2, or STAGES for the whole run. */
+  at: number;
+  /** 2 silver, 3 gold (a bronze is the line's: medals.ts). */
+  medal: number;
+  /** The time that takes it, seconds. */
+  time: number;
+  /** How far off `run` was, seconds (null with no time to set against it, or one that beat it already). */
+  gap: number | null;
+  /** One good run away (NEAR_MEDAL_S). */
+  near: boolean;
+}
+
+/** A medal this far off the run just ridden (s; a stage's gap counted STAGE_WEIGHT times) is one good run away, and the card
+ *  says how far. Past it the card says the time to beat: "Gold is 40.2 s away" told a rider to give up. */
+export const NEAR_MEDAL_S = 6;
+
+/** A stage's gap reads as big as the whole run's this many times over: a stage is about a third of a run. */
+const STAGE_WEIGHT = 3;
+
+/** The next medal to go for, from the medals held and a run's times (its finish and its stages' own seconds): the nearest
+ *  one by its share of the ride. With no times, the whole run's. Null once every medal here is gold. */
+export function nextMedal(board: Pick<Board, 'stages' | 'run'>, held: { stages: readonly number[]; run: number }, run: { time: number | null; laps: readonly number[] } | null): NextMedal | null {
+  const out: Array<NextMedal & { reach: number }> = [];
+  const add = (at: number, t: MedalThresholds | null, has: number, mine: number | null, weight: number): void => {
+    if (!t || has >= 3) return;
+    const medal = Math.max(2, has + 1);
+    const time = t[medal - 1];
+    // (A stage's time that already beats it, on a first ride here, whose stages win none: the next ride wins it unasked, and
+    // "0.1 s away" was not so. Never the goal while another medal is to be had.)
+    const beaten = mine !== null && mine <= time;
+    const gap = mine === null || beaten ? null : mine - time;
+    const reach = gap === null ? Infinity : gap * weight;
+    out.push({ at, medal, time, gap, near: reach <= NEAR_MEDAL_S, reach: beaten ? Infinity : reach });
+  };
+  add(STAGES, board.run, held.run, run?.time ?? null, 1);
+  for (let i = 0; i < STAGES; i++) if (run && typeof run.laps[i] === 'number') add(i, board.stages[i] ?? null, held.stages[i] ?? 0, run.laps[i], STAGE_WEIGHT);
+  out.sort((a, b) => a.reach - b.reach);
+  // (Out of reach, the whole run's is the one to name: one clock, the one the title and the line read.)
+  const n = out[0]?.near ? out[0] : (out.find((o) => o.at >= STAGES) ?? out[0]);
+  return n ? { at: n.at, medal: n.medal, time: n.time, gap: n.gap, near: n.near } : null;
 }
 
 /** The results' hook for a rung this run just missed: under NEAR_RUNG_S off the rider above your best,

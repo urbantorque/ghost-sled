@@ -1,5 +1,5 @@
 // The garage (round 9, the shop lane; round 6's shelves grown into a place). Every piece is bought with gifts,
-// found on an Almanac page, earned from a mountain's mastery board or a month's chapter, and every one is a look
+// found on an Almanac page, earned by a mountain's medals or a month's chapter, and every one is a look
 // or a sound, never an edge: nothing here reaches the sim, a sled's handling or the lantern, and nothing a ghost
 // wears or makes. The rider's vermillion stays the player's signal (ART.md sections 1 and 5), so pieces differ by
 // silhouette, material, pattern, motion and light, never by a new hue: a hat by its outline from behind, a scarf
@@ -16,7 +16,6 @@
 
 import { SLED_SOUNDS, type SledSoundId } from '../audio/sledsounds';
 import { type From, fromWords, itemLine, itemName } from '../ui/deck/garage';
-import type { Reach } from './reached';
 import { mountainName } from '../ui/deck/names';
 import { tb } from '../ui/deck/books';
 
@@ -426,12 +425,11 @@ export function onShelf(src: Source, held: boolean, months: ReadonlySet<number>)
 }
 
 /** A piece's chapter, set or Almanac source in a few words, for its card ("Almanac page 42", "Frostfang's set"). */
-/** Round 10 (W2, W3): in the deck's words (deck/garage.ts fromWords), a mountain's set said with its stars only once
- *  they are named (`reach`, game/reached.ts; absent names everything). */
-export function sourceLine(src: Source, reach?: Reach): string {
+/** Round 10 (W2, W3): in the deck's words (deck/garage.ts fromWords). A set's piece says the medals that open it. */
+export function sourceLine(src: Source): string {
   const from: From | null =
-    src.kind === 'almanac' ? { kind: 'almanac', page: src.page } : src.kind === 'set' ? { kind: 'set', mountain: mountainName(src.mountain), piece: src.piece } : src.kind === 'chapter' ? { kind: 'chapter', name: monthName(src.month) } : src.kind === 'kept' ? { kind: 'kept' } : null;
-  return from ? fromWords(from, reach) : '';
+    src.kind === 'almanac' ? { kind: 'almanac', page: src.page } : src.kind === 'set' ? { kind: 'set', mountain: mountainName(src.mountain), medals: SET_MEDALS[src.piece] } : src.kind === 'chapter' ? { kind: 'chapter', name: monthName(src.month) } : src.kind === 'kept' ? { kind: 'kept' } : null;
+  return from ? fromWords(from) : '';
 }
 
 // ---------------------------------------------------------------- the mountains' sets
@@ -449,15 +447,15 @@ export const SETS: Readonly<Record<string, readonly [string, string, string]>> =
   gullhaven: ['pennants', 'gulls', 'lighthouse'],
   gablefall: ['awning', 'pinwheels', 'gablehouse'],
 };
-export const SET_SHARES = [1 / 3, 2 / 3, 1] as const;
+/** The medals on a mountain that open each piece of its set (medals.ts worthOn: 12 is gold on every stage and the run). */
+export const SET_MEDALS = [4, 8, 12] as const;
 /** A month's chapter by its number (1 to 12), in the books' words. */
 const monthName = (month: number): string => (month >= 1 && month <= 12 ? tb(`books.ch.${month}.name` as 'books.ch.1.name') : String(month));
 
-/** Set pieces held for a share of a mastery board (0 to 3). */
-export function setPiecesFor(done: number, total: number): number {
-  if (total <= 0) return 0;
-  const k = done / total;
-  return SET_SHARES.filter((s) => k >= s - 1e-9).length;
+/** Set pieces held for a mountain's medals (DECISIONS 512: they were a share of its stars): the first at 4 of its 12,
+ *  then 8, then all. */
+export function setPiecesFor(medals: number): number {
+  return SET_MEDALS.filter((n) => medals >= n).length;
 }
 
 /** A chapter's piece, by month: its ornament. (Round 9, G6: its scarf and its trail are kept, no longer a chapter's.) */

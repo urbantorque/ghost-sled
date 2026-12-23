@@ -2,6 +2,7 @@ import { type BotRules, type Field, type Track, runBot } from '../bot/bot';
 import { RIDE_STEPS } from '../bot/pool';
 import { uniqueGhostName } from '../bot/names';
 import { ROSTER, riderSkill } from '../bot/roster';
+import type { CourseRules } from '../sim/course';
 import { clamp } from '../sim/dmath';
 import { MOUNTAINS } from '../sim/mountains';
 import { Rng, hash32 } from '../sim/prng';
@@ -42,9 +43,9 @@ function fieldFor(made: readonly { skill: number; track: Track; signature: boole
  *  `window`, every rider on the window beside round 11's rules with their lines, DECISIONS 454: a player has those
  *  lines only from run 6, bot.ts BotRules.) (Round 12, the j1 lane: `progress`, told after each step of the work, its
  *  steps done and its steps in all, as the pool's opts.progress is; it changes nothing the field holds.) */
-export function trialField(t: Trial, maxTicks = 60 * 60 * 3.5, window = false, progress?: (done: number, of: number) => void, core = false): TrialRun[] {
+export function trialField(t: Trial, maxTicks = 60 * 60 * 3.5, window = false, progress?: (done: number, of: number) => void, core: CourseRules = false): TrialRun[] {
   const cfg = trialConfig(t, 0, window, core);
-  const rules: BotRules = cfg.window ? { window: true, ...(cfg.core ? { core: true } : {}) } : {};
+  const rules: BotRules = cfg.window ? { window: true, ...(cfg.core ? { core: cfg.big ? 2 : true } : {}) } : {};
   const mi = MOUNTAINS.findIndex((m) => m.seed === cfg.seed);
   const seed = t.seed;
   const made: { skill: number; track: Track; signature: boolean }[] = [];

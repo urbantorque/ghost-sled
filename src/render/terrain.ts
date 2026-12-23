@@ -221,7 +221,9 @@ class ChunkJob {
       const fall = sh.fall;
       const limit = sh.limit;
       const wk = wallK(wall);
-      const crestH = wk > 0 ? wk * (wall + 16) : 0;
+      // (A big wall, sim/pipes.ts: its face is bare of drifts and rock, and casts nothing on its own floor.)
+      const pk = c.pipeK(z);
+      const crestH = wk > 0 ? wk * (wall + 16) * (1 - pk) : 0;
       // (Round 9, Gablefall: its river's ice at the quay is drawn as a frozen lake is. gablefallplan.ts riverAt.)
       const lakeK = this.town ? riverAt(c, z) : smoothK(0.3, 0.7, sh.ice);
       // Sakura's terraces hold still water in their flats (ART.md 15): on the banks beside the run, never
@@ -320,7 +322,7 @@ class ChunkJob {
           let lz = snowDrift(x, z + e, c.edgeExcess(x, z + e), this.drift)[0];
           const w = this.offs[col] < 0 ? wl : wr;
           // (On a composed bank the drifts lie only on what is left of the plain one.)
-          const cw = 1 - (this.offs[col] < 0 ? cl : cr);
+          const cw = (1 - (this.offs[col] < 0 ? cl : cr)) * (pk > 0 ? 1 - pk * (1 - smoothK(limit, limit + 4, ed)) : 1);
           if (cw < 1) {
             lift *= cw;
             lx *= cw;
@@ -372,6 +374,9 @@ class ChunkJob {
         this.edge[p] = ed;
         // (The lake is painted from its own weight, its shoreline softened in the shader.)
         this.ice[p] = iceRow && lakeK === 0 && c.surface(x, z).ice ? 1 : 0;
+        // (A big wall in the glacier is polished ice, from its foot to its top.)
+        const face = pk > 0 && ed > 0 ? pk * smoothK(0.4, 5, ed) * (1 - smoothK(limit, limit + 1.5, ed)) : 0;
+        if (face > 0) this.ice[p] = c.biome === 'glacier' ? 2 * face : -face;
         const kq = p * 4;
         this.kick[kq] = 0;
         this.kick[kq + 1] = -1;
@@ -391,7 +396,7 @@ class ChunkJob {
         // (Round 9: the Old Run's crest is snow all along. Where a bend sweeps it across a row, its face falls steeply
         // down the run, and the ledge-face test painted it as Pinecrest's strata: a blind critic read a dark slab of
         // rock on the bank.)
-        this.rock[rq] = tr || this.town ? 0 : Math.max(rockWeight(ridge, wall, fall, limit, ed, off, sx, sz, z, this.kick[kq] > 0), cRock, sea ? smoothK(0.7, 1.5, Math.sqrt(gx * gx + gz * gz)) : 0);
+        this.rock[rq] = tr || this.town ? 0 : Math.max(rockWeight(ridge, wall, fall, limit, ed, off, sx, sz, z, this.kick[kq] > 0), cRock, sea ? smoothK(0.7, 1.5, Math.sqrt(gx * gx + gz * gz)) : 0) * (pk > 0 ? 1 - pk * (1 - smoothK(limit - 0.6, limit + 1.4, ed)) : 1);
         this.rock[rq + 1] = led ? y - lipY : y - by;
         this.rock[rq + 2] = led ? x : z;
         // (A wall on one bank only ramps its own ice by its height: its crest casts on the floor only in a canyon.)

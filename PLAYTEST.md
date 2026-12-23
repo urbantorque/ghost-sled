@@ -20,15 +20,17 @@ Do not explain, point, or answer. If they ask, say "what would you try?" Write d
 | Watch for | Yes, no or when |
 |---|---|
 | Steered on purpose within 10 seconds | |
-| Rode up a wall without being asked twice | |
-| Rode up a second wall because they wanted to | |
-| Picked a power-up, and could say what it did | |
+| Rode up a big wall without being asked twice | |
+| Let go near the top on purpose, to fly across | |
+| Caught a power from a ghost, and could say what it did | |
 | Noticed they passed a ghost | |
 | Made a sound, laughed or leaned in (when?) | |
 | Fell, and looked annoyed or looked amused | |
-| Pressed Run Again within 5 seconds of the finish | |
+| Pressed Ride Again within 5 seconds of the finish | |
 | Read a line of text out loud, or skipped it | |
-| Opened the Garage, Daily or Progress by themselves | |
+| Swiped to another mountain, or opened the garage, by themselves | |
+| Could say what the lantern is for after one run | |
+| Could say what they were trying to win next | |
 | Stopped (after how many runs, and doing what?) | |
 
 ## After (three questions, then stop talking)
@@ -47,7 +49,8 @@ Do not ask whether they liked it. People say yes.
 ## What would be good news
 
 - Four of five ride a second wall by choice.
-- Four of five press Run Again after the first run.
+- Four of five press Ride Again after the first run.
+- Three of five can say what the lantern does.
 - Three of five name the ghosts, a wall or a jump as the best moment.
 
-If people do not go up the walls, make the first one bigger and earlier. If they stop after one run, look at the results screen first. If they cannot say what the game is, look at the title.
+If people do not go up the walls, put the first one earlier. If nobody catches a power, widen the trail before adding any words. If they stop after one run, look at the results screen first. If they cannot say what the game is, look at the title.

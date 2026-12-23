@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { ResultsGhost, ResultsModel, RewardCard } from '../src/ui/contract';
 import { rankBar } from '../src/game/spineview';
-import { STORY_TIMING, SettleOnce, barSegments, fillPlan, nearLine, rivalOffers, storyButton, storyReward } from '../src/ui/sequence';
+import { xpToPage } from '../src/game/almanac';
+import { trackAt } from '../src/game/medals';
+import { STORY_TIMING, SettleOnce, nearLine, nextLine, storyButton, storyReward } from '../src/ui/sequence';
 
-// The results in three beats (round 9, U2): how you did, the one reward that matters most turned over with Rider
-// Rank's bar at its foot, and the one button with its reason, in about 2.5 s. These pin the story's arithmetic: what
-// each beat says and when it lands.
+// The results' story (DECISIONS 513): one sentence, one gap, one button, and a card only when the run opened something,
+// won a medal, or was a save's first. These pin what each says and when it lands.
 
 const FINISH_Z = 4500;
 const plain = (t: string | null): string | null => (t === null ? null : t.replace(/ /g, ' '));
@@ -72,55 +73,16 @@ describe('the nearest rider', () => {
   });
 });
 
-describe('the rank bar', () => {
-  it('fills within a page and stops short of the next', () => {
-    const segs = barSegments(rankBar(2100), rankBar(2610));
-    expect(segs).toHaveLength(1);
-    expect(segs[0].page).toBe(rankBar(2100).page);
-    expect(segs[0].to).toBeLessThan(1);
-    expect(segs[0].to).toBeGreaterThan(segs[0].from);
-  });
-
-  it('a page turned fills to the top, then on from empty on the next page', () => {
-    const before = rankBar(1900);
-    const after = rankBar(2400);
-    expect(after.page).toBe(before.page + 1);
-    const segs = barSegments(before, after);
-    expect(segs.map((s) => s.page)).toEqual([before.page, after.page]);
-    expect(segs[0].to).toBe(1);
-    expect(segs[1].from).toBe(0);
-  });
-
-  it('shows at most two whole pages between, however many a returning save opens', () => {
-    const segs = barSegments(rankBar(0), rankBar(12000));
-    expect(segs.length).toBeLessThanOrEqual(4);
-    expect(segs[segs.length - 1].page).toBe(rankBar(12000).page);
-  });
-
-  it('nothing moved, nothing fills', () => {
-    expect(barSegments(rankBar(500), rankBar(500))).toEqual([]);
-  });
-});
-
 describe('the timeline', () => {
-  it('lands in about 2.5 s, every beat in order, the fill between the card and the button', () => {
+  it('lands in a second and a half, every beat in order', () => {
     const T = STORY_TIMING;
-    expect(T.FIGURE_MS).toBeLessThan(T.WORD_MS);
-    expect(T.WORD_MS).toBeLessThan(T.FACT_MS);
-    expect(T.FACT_MS).toBeLessThan(T.CARD_MS);
-    expect(T.CARD_MS).toBeLessThan(T.FILL_AT);
-    expect(T.FILL_AT + T.FILL_MS).toBeLessThan(T.BUTTON_MS);
-    expect(T.BUTTON_MS).toBeLessThan(T.FOOT_MS);
-    expect(T.END_MS).toBeGreaterThan(T.FOOT_MS);
-    expect(T.END_MS).toBeLessThanOrEqual(2600);
-  });
-
-  it('shares the fill between its stretches by their length, inside the one stretch of time', () => {
-    const plan = fillPlan(barSegments(rankBar(1900), rankBar(2400)));
-    expect(plan[0].at).toBe(STORY_TIMING.FILL_AT);
-    expect(plan[1].at).toBe(plan[0].at + plan[0].ms);
-    const end = plan[plan.length - 1].at + plan[plan.length - 1].ms;
-    expect(end).toBeLessThanOrEqual(STORY_TIMING.FILL_AT + STORY_TIMING.FILL_MS + 120);
+    expect(T.FIGURE_MS).toBeLessThan(T.LINE_MS);
+    expect(T.LINE_MS).toBeLessThan(T.CARD_MS);
+    expect(T.CARD_MS).toBeLessThan(T.BUTTON_MS);
+    expect(T.BUTTON_MS).toBeLessThanOrEqual(1000);
+    expect(T.BUTTON_MS).toBeLessThan(T.ICONS_MS);
+    expect(T.END_MS).toBeGreaterThan(T.ICONS_MS);
+    expect(T.END_MS).toBeLessThanOrEqual(1600);
   });
 
   // (Round 12: the "button" beat, the results' settle signal. The bot jobs do not read it: they run from the results'
@@ -131,63 +93,71 @@ describe('the timeline', () => {
     expect(gate.pass('button')).toBe(true);
     // (Drawn again in place, the ad's double; or back from the reel: the story lands again.)
     expect(gate.pass('button')).toBe(false);
-    expect(gate.pass('fill')).toBe(true);
     expect(gate.pass('card')).toBe(true);
     gate.reset();
     expect(gate.pass('button')).toBe(true);
   });
 });
 
-describe('the one reward', () => {
-  const page = (n: number, kind: RewardCard['kind'], name: string): RewardCard => ({ kind, name, page: n, chapter: null });
+describe('the one card', () => {
+  const prize = (kind: RewardCard['kind'], name: string, more: Partial<RewardCard> = {}): RewardCard => ({ kind, name, page: 1, chapter: null, ...more });
+  const FROST = { id: 'frostfang', name: 'Frostfang Glacier', biome: 'glacier' as const, tagline: '' };
+  const rose = (from: number, to: number, opened: RewardCard[] = []): NonNullable<ResultsModel['spine']> => ({ ...spineStub(), before: rankBar(trackAt(from)), after: rankBar(trackAt(to)), opened });
+  const ladder = (stages: number[], run: number, fresh: number[]): ResultsModel['ladder'] => ({ medals: { stages, run }, fresh }) as unknown as ResultsModel['ladder'];
 
-  it('a mountain first', () => {
-    const r = storyReward(model({ unlockedMountains: [{ id: 'ember', name: 'Ember Peak', biome: 'volcanic', tagline: '' }], spine: { ...spineStub(), opened: [page(4, 'charm', 'Charm: Ember Step')] } }));
-    expect(r).toMatchObject({ kind: 'mountain', mountain: { id: 'ember' } });
+  it('is a mountain first, and says what else opened', () => {
+    const r = storyReward(model({ runs: 3, unlockedMountains: [FROST], spine: rose(0, 3, [prize('hour', 'Pinecrest at night')]) }));
+    expect(r).toMatchObject({ kind: 'mountain', mountain: { id: 'frostfang' } });
+    expect((r as { line: string }).line).toMatch(/^Also opened: Pinecrest at night/);
   });
 
-  it('else the page prize that changes play most, named in words by the rank the bar reached', () => {
-    const r = storyReward(model({ spine: { ...spineStub(5), opened: [page(4, 'charm', 'Power-up: Ghost Grapple'), page(5, 'sled', 'A new sled')] } }));
-    // (Round 10: Rider Rank reads as the level, shown from 1: page 5 is level 6.)
-    expect(r).toMatchObject({ kind: 'prize', name: 'A new sled', kicker: 'Level 6' });
-    const c = storyReward(model({ spine: { ...spineStub(5), opened: [page(4, 'charm', 'Power-up: Ghost Grapple')] } }));
-    expect(c).toMatchObject({ name: 'The Ghost Grapple power-up' });
+  it('then what the medals opened, the biggest first, gifts never a card of their own', () => {
+    const r = storyReward(model({ runs: 9, spine: rose(8, 10, [prize('hour', 'Pinecrest at night'), prize('sled', 'A new sled')]) }));
+    expect(r).toMatchObject({ kind: 'prize', name: 'A new sled', line: 'Also opened: Pinecrest at night' });
+    expect(storyReward(model({ runs: 9, spine: rose(8, 10, [prize('gifts', '100 gifts')]) }))).toBeNull();
   });
 
-  it('a system met for the first time says what it is, in one line', () => {
-    const r = storyReward(model({ spine: { ...spineStub(2), opened: [page(2, 'feature', 'Daily contracts')] } }));
-    expect(r).toMatchObject({ name: 'Daily contracts', line: 'Three goals each day' });
+  it('names nothing a player no longer meets', () => {
+    for (const p of [prize('feature', 'Daily contracts'), prize('feature', 'The Spirit Album'), prize('feature', 'Trials'), prize('legs', 'The Long Night to 5 legs')]) expect(storyReward(model({ runs: 30, spine: rose(8, 10, [p]) })), p.name).toBeNull();
   });
 
-  it('a run that opened nothing turns over the bar alone', () => {
-    expect(storyReward(model({ spine: spineStub() }))).toBeNull();
+  it('else the medals won, each by its name, and what the next ones open', () => {
+    const one = storyReward(model({ runs: 9, ladder: ladder([1, 3, 0], 1, [1]), spine: rose(4, 6) }));
+    expect(one).toMatchObject({ kind: 'medal', medal: 3, name: 'Gold in Stage 2' });
+    const whole = storyReward(model({ runs: 9, ladder: ladder([1, 1, 1], 2, [3]), spine: rose(4, 6) }));
+    expect(whole).toMatchObject({ kind: 'medal', medal: 2, name: 'Silver on Pinecrest' });
+    const many = storyReward(model({ runs: 9, ladder: ladder([1, 2, 1], 1, [0, 1, 2, 3]), spine: rose(0, 5) }));
+    expect(many).toMatchObject({ kind: 'medal', medal: 2, name: '4\u00a0New Medals' });
+    expect(plain((many as { line: string | null }).line)).toBe(plain(nextLine(model({ runs: 9, spine: rose(0, 5) }))));
   });
 
-  // (The merge of the garage: a mountain's set piece is no page's, so it says where it came from, as the garage lane's
-  // RewardCard.from has it, never "Reached Rider Rank".)
-  it('a set piece says the mountain whose board gave it', () => {
-    const r = storyReward(model({ spine: { ...spineStub(3), opened: [{ kind: 'garage', name: 'Pine Chevron', page: 0, chapter: null, from: "Pinecrest's set" }] } }));
-    expect(r).toMatchObject({ kind: 'prize', name: 'Pine Chevron', kicker: 'Pinecrest’s set' });
+  it('says how many more medals the next reward takes, in one line', () => {
+    const line = nextLine(model({ runs: 9, spine: rose(0, 1) }));
+    expect(plain(line)).toMatch(/^1 more medal opens .+/);
+    expect(nextLine(model({ runs: 9, spine: { ...spineStub(), after: rankBar(xpToPage(50)) } }))).toBeNull();
   });
 
-  it('a sled made affordable is turned over at the garage’s price, not the sim’s older one', () => {
-    // The Lodge Toboggan: 300 in the garage, 260 in sim/sleds.ts. A wallet of 290 before this run's 40 cannot buy it.
-    const u = { kind: 'sled' as const, name: 'Lodge Toboggan', gifts: 0, price: 300, piece: 'sled:2' };
-    expect(storyReward(model({ nextUnlock: u, wallet: 330, giftsEarned: 40 }))).toEqual({ kind: 'sled', name: 'Lodge Toboggan' });
-    // A wallet that could already buy it before this run: not this run's news.
-    expect(storyReward(model({ nextUnlock: u, wallet: 380, giftsEarned: 40 }))).toBeNull();
+  it('tells a first run what the lantern is for, and a second with nothing else to say', () => {
+    expect(storyReward(model({ runs: 1, ladder: ladder([1, 0, 0], 0, [0]), spine: rose(0, 1) }))).toEqual({ kind: 'lantern' });
+    expect(storyReward(model({ runs: 2, spine: spineStub() }))).toEqual({ kind: 'lantern' });
+    expect(storyReward(model({ runs: 2, ladder: ladder([2, 0, 0], 0, [0]), spine: rose(1, 2) }))).toMatchObject({ kind: 'medal' });
+  });
+
+  it('is nothing at all on a run that won nothing', () => {
+    expect(storyReward(model({ runs: 9, spine: spineStub() }))).toBeNull();
   });
 });
 
 describe('the one button', () => {
-  it('is always the run: a mission is its reason, never "Finish the mission"', () => {
-    const b = storyButton(model({ runAgainLabel: { text: 'Run Again', aria: 'Run again' }, spine: { ...spineStub(), primary: { kind: 'mission', text: 'Run Again', sub: 'Mission: ride 800 m in one run. 12 m short', aria: 'Run again' } } }));
-    expect(b.label).toBe('Run Again');
-    expect(plain(b.why)).toBe('Mission: ride 800 m in one run. 12 m short');
+  it('is always the run, and its reason the gap to the next medal', () => {
+    const b = storyButton(model({ nextGoal: { kind: 'medal', key: 'pinecrest', medal: 2, time: 168 } as ResultsModel['nextGoal'], runAgainLabel: { text: 'Ride Again', aria: 'Ride again' }, spine: { ...spineStub(), primary: { kind: 'again', text: 'Ride Again', sub: 'Silver is 3.4 s away', aria: 'Ride again' } } }));
+    expect(b.label).toBe('Ride Again');
+    expect(plain(b.why)).toBe('Silver is 3.4 s away');
+    expect(plain(b.aria)).toBe('Ride again. Silver is 3.4 s away');
   });
 
   it('a mountain this run opened is the button when the choice was a plain run again', () => {
-    const b = storyButton(model({ unlockedMountains: [{ id: 'frostfang', name: 'Frostfang Glacier', biome: 'glacier', tagline: 'Blue hour, aurora, dawn' }], runAgainLabel: { text: 'Run Again', aria: 'Run again' }, spine: spineStub() }));
+    const b = storyButton(model({ unlockedMountains: [{ id: 'frostfang', name: 'Frostfang Glacier', biome: 'glacier', tagline: 'Blue hour, aurora, dawn' }], runAgainLabel: { text: 'Ride Again', aria: 'Ride again' }, spine: spineStub() }));
     // (The card above it names the mountain; the button rides it by its short name, and a reader hears the whole name.
     // Round 10: "Ride It" read as riding the card.)
     expect(b.label).toBe('Ride Frostfang');
@@ -201,13 +171,13 @@ describe('the one button', () => {
   });
 
   it("a rematch's reason is the rival's own time to beat", () => {
-    const b = storyButton(model({ ghosts: [ghost('Pip Thistle', 166.1)], runAgainLabel: { text: 'Rematch Pip Thistle', aria: 'Rematch Pip Thistle, 5.3 s behind, run again' }, spine: { ...spineStub(), primary: { kind: 'rematch', text: 'Rematch Pip Thistle', sub: '5.3 s behind', aria: 'Rematch Pip Thistle, 5.3 s behind, run again' } } }));
+    const b = storyButton(model({ ghosts: [ghost('Pip Thistle', 166.1)], runAgainLabel: { text: 'Rematch Pip Thistle', aria: 'Rematch Pip Thistle, 5.3 s behind, ride again' }, spine: { ...spineStub(), primary: { kind: 'rematch', text: 'Rematch Pip Thistle', sub: '5.3 s behind', aria: 'Rematch Pip Thistle, 5.3 s behind, ride again' } } }));
     expect(b.why).toBe('2:46.1 to beat');
     // (Beat one names the rider just ahead, so the button does not say the name again.)
     expect(b.label).toBe('Rematch');
     expect(b.aria).toMatch(/Pip Thistle/);
     // (The name says what the button shows: r1's recheck LOOK heard "5.3 s behind" under "2:46.1 to beat".)
-    expect(b.aria).toBe('Rematch Pip Thistle, 2:46.1 to beat, run again');
+    expect(b.aria).toBe('Rematch Pip Thistle, 2:46.1 to beat, ride again');
   });
 
   // (r1, the recheck's n15: the time the rider rides next, its own run, never where this race took a rider reading you;
@@ -220,21 +190,9 @@ describe('the one button', () => {
     expect(rematch(ghost('Pip Thistle', 166.1), 170).why).toBe('2:46.1 to beat');
   });
 
-  // (r1, the recheck's n10, n15: Details offers "Make Rival" on what the game's own check reads.)
-  it('Details offers a rider ahead of this run and of your best on the time they ride next, never your best or a friend', () => {
-    const fin = { seconds: 171.4, medal: 0, splits: [], bestTime: 169, newBest: false };
-    const ghosts = [ghost('Ina Corrie', 160), { ...ghost('Kaito Mori', 165), real: 170 }, ghost('Tam Skerry', 168.5, FINISH_Z + 60, 'grudge'), ghost('Your best', 169, FINISH_Z + 60, 'you'), ghost('Bo', 150, FINISH_Z + 60, 'friend'), ghost('Juno Vale', 175)];
-    expect(rivalOffers(model({ finish: fin, ghosts, rivalCall: { called: null, open: true } }))).toEqual(['Ina Corrie', 'Tam Skerry']);
-    // (None where no new call can ride next, and none with no call at all.)
-    expect(rivalOffers(model({ finish: fin, ghosts, rivalCall: { called: null, open: false } }))).toEqual([]);
-    expect(rivalOffers(model({ finish: fin, ghosts }))).toEqual([]);
-    // (A run that beat your best: the rider must be ahead of this run.)
-    expect(rivalOffers(model({ finish: { ...fin, seconds: 162, newBest: true }, ghosts: ghosts.filter((g) => g.kind !== 'you'), rivalCall: { called: null, open: true } }))).toEqual(['Ina Corrie']);
-  });
-
   it("a Daily's reason is the next medal's mark and how far off it was", () => {
-    const b = storyButton(model({ finish: { seconds: 150.2, medal: 1, splits: [], bestTime: null, newBest: false }, raceLine: { text: 'Daily: Bronze. Silver at 2:27.6.', tone: 'event' }, runAgainLabel: { text: 'Run Again', aria: 'Run again' }, spine: spineStub() }));
-    expect(plain(b.why)).toBe('Silver at 2:27.6, 2.6 s faster');
+    const b = storyButton(model({ finish: { seconds: 150.2, medal: 1, splits: [], bestTime: null, newBest: false }, raceLine: { text: 'Daily: Bronze. Silver at 2:27.6.', tone: 'event' }, runAgainLabel: { text: 'Ride Again', aria: 'Ride again' }, spine: spineStub() }));
+    expect(plain(b.why)).toBe('Silver is 2.6 s away');
   });
 });
 
@@ -248,7 +206,6 @@ function spineStub(after = 0): NonNullable<ResultsModel['spine']> {
     flame: { lit: false, streak: 0, calendarDay: 0, embered: false, emberEarned: false },
     contracts: { met: [], bonus: false, form: null, today: [], formNext: null },
     league: null,
-    primary: { kind: 'again', text: 'Run Again', sub: null, aria: 'Run Again' },
-    swap: null,
+    primary: { kind: 'again', text: 'Ride Again', sub: null, aria: 'Ride again' },
   };
 }

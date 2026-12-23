@@ -99,13 +99,13 @@ export class FinaleTracker {
     for (const e of events) {
       if (e.type === 'style' && e.kind === 'yetiHop') {
         // The hop is a stamp of its own (the style callout is suppressed); the sim pays the 1,500.
-        push({ type: 'finale', tick: sim.tick, event: ChaosEvent.Yeti, outcome: 'hopped', text: styleWords('yetiHop'), sub: tr('say.finale.hopSub'), gifts: 0, grade: 1, banner: false, stamp: true }, e);
+        push({ type: 'finale', tick: sim.tick, event: ChaosEvent.Yeti, outcome: 'hopped', text: styleWords('yetiHop'), sub: null, gifts: 0, grade: 1, banner: false, stamp: true }, e);
         continue;
       }
       if (e.type !== 'chaos' || e.event !== this.event) continue;
       if (e.phase === 'warn') this.revivedSinceWarn = false;
       if (e.event === ChaosEvent.Avalanche && e.phase === 'success') {
-        push({ type: 'finale', tick: sim.tick, event: e.event, outcome: 'outran', text: tr('say.finale.outran'), sub: tr('say.finale.outranSub'), gifts: 0, grade: 1, banner: true, stamp: false }, e);
+        push({ type: 'finale', tick: sim.tick, event: e.event, outcome: 'outran', text: tr('say.finale.outran'), sub: null, gifts: 0, grade: 1, banner: true, stamp: false }, e);
       } else if (e.event === ChaosEvent.Yeti && e.phase === 'end') {
         if (!sim.dyn.yeti.hopped && !sim.stats.yetiHop && !sim.s.crashed && !this.revivedSinceWarn) {
           push(

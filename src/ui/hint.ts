@@ -85,7 +85,7 @@ const glyph = (name: IconName, cls = ''): HTMLElement => icon(name, `gs10-g${cls
 /** A lesson's glyphs in the way the player plays (the "How to ride" sheet draws the same: howto.ts). */
 export function glyphs(l: Lesson, w: Way): HTMLElement[] {
   if (l === 'draft' || l === 'gift') return [glyph('ghost', 'is-ghost')];
-  if (l === 'charm') return [glyph('arch', 'is-arch')];
+  if (l === 'charm') return [glyph('carried', 'is-gold')];
   if (l === 'wall') return [glyph('wall', 'is-gold')];
   if (l === 'line' || l === 'lineMissed') return [glyph('lantern', 'is-lamp')];
   // (Round 11, first2: the combo's clock. A fixed "×2" chip stood beside a combo at ×4, and "Combo" in the chip read as a

@@ -2,7 +2,7 @@ import { type ChaosEvent, Mood } from '../sim/chaos';
 import type { BiomeId } from '../sim/mountains';
 import type { RivalEvent } from '../sim/rivals';
 import type { StyleKind } from '../sim/scoring';
-import { CHARM, SYNERGIES } from '../sim/charms';
+import { CHARM, CHARMS, SYNERGIES } from '../sim/charms';
 import { charmTakeLine } from './charmcopy';
 import { TRICKS } from '../sim/tricks';
 import { charmName, flipWords, graveName, legendWords, nm, overWords, stageName, styleWords, synergyWords, trickCallWords } from '../ui/deck/names';
@@ -46,9 +46,9 @@ const HERO_LIP_PAST = 14;
 export const FIRST_QUIET_S = 15;
 
 /** Round 12 (q2, R1): the goals said on the snow: a rider (the call's card when it names them), your grudge, the next
- *  mountain's ghosts, a mission, your best. A friend's challenge, The Twelve's duel and last race have cards of their own;
+ *  mountain's ghosts, a medal, your best. A friend's challenge, The Twelve's duel and last race have cards of their own;
  *  a first time here is Ride's alone. */
-export const GOAL_CARD: ReadonlySet<RunGoal['kind']> = new Set(['rider', 'grudge', 'unlock', 'mission', 'best']);
+export const GOAL_CARD: ReadonlySet<RunGoal['kind']> = new Set(['rider', 'grudge', 'unlock', 'medal', 'best']);
 
 /** Round 12 (q2, R1): in the last stretch the goal's rider holds the pill while this near (s at your speed). */
 export const GOAL_HOLD_S = 3;
@@ -154,7 +154,7 @@ export interface DirectorRun {
   lifetimePassed: number;
   unlockLadder: Array<{ id: string; name: string; biome: BiomeId; need: number }>;
   /** Called at 2 Hz; returns missions newly met (progress.missionsCrossed). */
-  missionsCrossed: () => Array<{ id: string; text: string; reward: number }>;
+  missionsCrossed?: () => Array<{ id: string; text: string; reward: number }>;
   /** The mountain's graveyards (graveyards.ts, the cairns the world placed): ridden 20 m past alive,
    *  each is a graveyard beat once per run. */
   graveyards?: ReadonlyArray<Graveyard>;
@@ -191,6 +191,8 @@ export interface DirectorFrame {
   passedThisRun: number;
   settledPassed: number;
   timeToLand: number;
+  /** How far along the catch of a ghost's power-up is (0 to 1). */
+  tuck?: number;
   airTicks: number;
   reduced: boolean;
 }
@@ -1063,7 +1065,10 @@ export class Director {
     for (const ev of f.race) {
       const t = ev.track;
       const id = t.entry.id;
-      if (ev.type === 'crashed') {
+      if (ev.type === 'joined') {
+        this.push({ type: 'raceNews', tick: sim.tick, ghost: this.ref(t, f, sim), news: 'joined', text: tr('hud.call.joined', { name: t.entry.name }), pan: 0, gain: 0.6 }, sim);
+        this.lastNewsAt = now;
+      } else if (ev.type === 'crashed') {
         // A duel ghost going down is the duel's result (won), not news.
         if (this.duels.open === id || resolved.has(id) || this.afterDuel(id, sim.tick)) continue;
         const p = f.poses.get(id);
@@ -1486,6 +1491,13 @@ export class Director {
           this.push({ type: 'lamplit', tick: p.tick, phase: e.what === 'lamp' ? 'lamp' : e.what === 'lineLit' ? 'lit' : 'out', line: ln.index, n: e.n, of: ln.lamps.length, why, ground: ln.ground, side: ln.side }, sim);
           // (Round 12, b1: a line lit holds the picture a moment, as a stomp's does: the render channel only.)
           if (e.what === 'lineLit' && motion) this.time.pulse(STOMP_HOLD_SCALE, LAMPLIT_HOLD_S, 'render');
+          break;
+        }
+        case 'power': {
+          // (Caught, it is named, and the lantern wears its name until a boost fires it.)
+          const name = charmName(CHARMS[e.id]?.key ?? '');
+          if (e.phase === 'caught') this.push({ type: 'charmGate', tick: p.tick, phase: 'take', gate: -1, offers: [], id: e.id, lane: 1, say: { label: tr('hud.call.caught', { name }), points: 0, tone: 'big' } }, sim);
+          else this.push({ type: 'power', tick: p.tick, phase: e.phase, id: e.id }, sim);
           break;
         }
         case 'synergy': {
@@ -2181,7 +2193,7 @@ export class Director {
     if (!run) return;
     if (sim.tick >= START_TICKS && now >= this.pollAt) {
       this.pollAt = now + 0.5;
-      for (const m of run.missionsCrossed()) this.pops.push({ beat: { type: 'missionPop', tick: sim.tick, id: m.id, text: m.text, reward: m.reward }, since: now, waited: 0 });
+      for (const m of run.missionsCrossed?.() ?? []) this.pops.push({ beat: { type: 'missionPop', tick: sim.tick, id: m.id, text: m.text, reward: m.reward }, since: now, waited: 0 });
     }
     // Unlocks live: jostle and wreck passes count, as they do when the run settles. But the new
     // mountain is news only once you have overtaken someone you saw: start-line jostles alone never
@@ -2355,6 +2367,9 @@ export class Director {
     return ahead ?? behind;
   }
 
+  /** How many fifths of a catch have been heard. */
+  private tuckN = 0;
+
   /** A ghost as beats name it. dx: ghost x minus rider x in sim metres (0 without a pose). */
   /** Round 8: the gates and the field's rival rules, as beats. A charm gate coming up is named once, its three
    *  offers left to right as its arches stand (GATE_CALL_M out, or at once if a run starts nearer). A showdown's start,
@@ -2391,13 +2406,18 @@ export class Director {
         } else this.push({ ...held, tick: sim.tick, ahead: p.z - this.rz }, sim);
       }
     }
+    // (A carrier's trail: a note a fifth, climbing.)
+    const fifth = f.tuck ? Math.min(5, Math.floor(f.tuck * 5) + 1) : 0;
+    if (live && fifth > this.tuckN) this.push({ type: 'tuck', tick: sim.tick, n: fifth }, sim);
+    this.tuckN = fifth;
     for (const { tick, e } of this.rivalEvents) {
       const t = f.tracks[e.rival];
       if (!t) continue;
       const ghost = this.ref(t, f, sim);
       // (A wisp stolen and a showdown won are called by the sim's own style line, with their points: 'Wisp stolen',
       // 'Showdown won'.)
-      if (e.type === 'steal') {
+      // (A power-up caught is the sim's own event, said there; a thread of light runs from the ghost that had it.)
+      if (e.type === 'steal' || e.type === 'catch') {
         this.push({ type: 'steal', tick, ghost }, sim);
         continue;
       }

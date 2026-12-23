@@ -303,8 +303,10 @@ export function arrived(sys: Sys | undefined, run: number, s: number, quiet: boo
   }
 }
 
-/** The lessons a save's first run gives: with the jump's (right of way), all the words it needs. */
-const FIRST_RUN_IDS: ReadonlySet<string> = new Set(['lesson:steer', 'lesson:crouch', 'lesson:back', 'danger']);
+/** The lessons a save's first run gives: with the jump's (right of way), all the words it needs. (23 December 2026: and
+ *  the boost's, which a first run asks for only while it holds a power caught from a ghost (hints.ts `fire`): an avalanche
+ *  was held to the line with nothing said of how to set it off.) */
+const FIRST_RUN_IDS: ReadonlySet<string> = new Set(['lesson:steer', 'lesson:crouch', 'lesson:back', 'lesson:dash', 'danger']);
 /** What run 2 still says under the paid line's rank: the race's pill and the metres to the line. */
 const SECOND_RUN_IDS: ReadonlySet<string> = new Set(['pill', 'toline']);
 
@@ -319,6 +321,23 @@ export function heldBack(a: Pick<Ask, 'id' | 'rank' | 'right'>, run: number, rac
   if (run > 2 || a.right === true) return false;
   if (run === 2) return a.rank <= RANK.paid && !SECOND_RUN_IDS.has(a.id);
   return !FIRST_RUN_IDS.has(a.id) && (a.rank !== RANK.raceWord || raced);
+}
+
+/**
+ * One message at a time (DECISIONS 511, after the independent review: about 25 new lines in the first 36 s, and nobody
+ * could say what the lantern was for). A run speaks only of the race and of you: a lesson, a rider passed or passing,
+ * a race on, a power-up caught, your fall or save, the avalanche, the finish. The points, the combo and its loss, the
+ * landing's praise, a jump's name, a set piece's title and its count, a stage's card, a first-time card, graveyards and
+ * chatter are never said: the picture and the sound play them, and the results tell what there is to tell. One thing
+ * stands at a time, and a new one comes at most every BRIEF_NEWS_MS (NEWS_MS after a lesser one). A rider's name over
+ * their head is a label on the picture, not a message: one at a time, and it holds nothing else up.
+ */
+export const BRIEF_NEWS_MS = 3000;
+export const BRIEF_THINGS = 1;
+const BRIEF_SAYS: ReadonlySet<number> = new Set<number>([RANK.danger, RANK.fall, RANK.row, RANK.lesson, RANK.chase, RANK.reveal, RANK.take, RANK.raceCard, RANK.raceWord, RANK.pill, RANK.name]);
+/** Whether a brief run leaves an ask unsaid (Voice.brief). */
+export function unsaid(a: Pick<Ask, 'rank' | 'right'>): boolean {
+  return a.right !== true && !BRIEF_SAYS.has(a.rank);
 }
 
 interface Stand {
@@ -364,6 +383,10 @@ const NOTHING = (): void => undefined;
 export class Voice {
   /** In a run: off, every ask is granted at once. */
   on = false;
+  /** The rank of the last new thing. */
+  private lastRank = 0;
+  /** One message at a time (unsaid, BRIEF_NEWS_MS). The game's own runs are; tests of the other rules leave it off. */
+  brief = false;
   /** The run (1-based: a save's first ride is 1). */
   run = 1;
   /** Run ms, as of the last settle. */
@@ -407,8 +430,10 @@ export class Voice {
   private readonly riders: Stand[] = [];
 
   /** A run begins: nothing stands. */
-  start(run: number, points = false): void {
+  start(run: number, points = false, brief = false): void {
     this.on = true;
+    this.brief = brief;
+    this.lastRank = 0;
     this.run = Math.max(1, Math.round(run));
     this.points = points;
     this.t = 0;
@@ -523,7 +548,7 @@ export class Voice {
     if (key === s.key) return true;
     const fresh = !this.back(key);
     if (!right && fresh) {
-      if (this.t - this.lastNew < NEWS_MS || s.ask.rank < Math.max(this.reserved, this.reservedAsk)) return false;
+      if (this.t - this.lastNew < this.newsMs(s.ask.rank) || s.ask.rank < Math.max(this.reserved, this.reservedAsk)) return false;
       // (A change of words is new: it takes its turn in the news settle, by its rank, as any other new thing.)
       if (this.settleNow(this.t) === -1) this.newsOpen = this.t;
       if (this.settleNow(this.t) !== 1) {
@@ -593,7 +618,7 @@ export class Voice {
     const h = this.holderOf(a.place, a.id);
     if (h && h.ask.rank < a.rank && h.ask.fixed !== true) this.giveWay(h);
     let n = (a.size ?? 1) + this.count;
-    while (n > MAX_THINGS) {
+    while (n > this.things) {
       let low: Stand | null = null;
       for (const s of this.stand.values()) if (s.ask.rank < a.rank && s.ask.fixed !== true && s.ask.size !== 0 && (low === null || s.ask.rank < low.ask.rank)) low = s;
       if (low === null) break;
@@ -679,7 +704,7 @@ export class Voice {
       this.newsOpen = -1;
       if (t - this.lastNew >= NEWS_MS) {
         for (const w of order) {
-          if (w.ask.right !== true && !this.back(w.key) && !this.isPart(w.ask) && this.plan(w, true) !== null) {
+          if (w.ask.right !== true && !this.label(w.ask) && !this.back(w.key) && !this.isPart(w.ask) && this.plan(w, true) !== null) {
             this.newsOpen = t;
             break;
           }
@@ -706,7 +731,22 @@ export class Voice {
 
   /** Whether this run leaves an ask unsaid (heldBack). */
   held(a: Pick<Ask, 'id' | 'rank' | 'right'>): boolean {
-    return this.on && heldBack(a, this.run, this.raced);
+    return this.on && ((this.brief && unsaid(a)) || heldBack(a, this.run, this.raced));
+  }
+
+  /** ms from the last new thing until one of this rank may come. */
+  newsMs(rank: number): number {
+    return this.brief && rank <= this.lastRank ? BRIEF_NEWS_MS : NEWS_MS;
+  }
+
+  /** A rider's name over their head, in a brief run: a label on the picture, neither counted nor news. */
+  private label(a: Pick<Ask, 'kind' | 'right'>): boolean {
+    return this.brief && a.kind === 'name' && a.right !== true;
+  }
+
+  /** How many things with words may stand at once. */
+  private get things(): number {
+    return this.brief ? BRIEF_THINGS : MAX_THINGS;
   }
 
   /** Whether an ask would be granted now, or at the end of the news settle it would open (no change made). */
@@ -731,12 +771,13 @@ export class Voice {
     }
     gives.length = 0;
     const a = w.ask;
-    const fresh = !this.back(w.key) && !this.isPart(a);
+    const fresh = !this.back(w.key) && !this.isPart(a) && !this.label(a);
     this.wait.delete(a.id);
     this.stand.set(a.id, { ask: { ...a }, since: this.t, key: w.key, hooks: w.hooks, asked: false });
     if (fresh) {
       this.said.add(w.key);
       this.news();
+      this.lastRank = a.rank;
     }
     if (a.rank === RANK.raceWord) this.raced = true;
     w.hooks?.show();
@@ -776,6 +817,13 @@ export class Voice {
     return s.ask.fixed !== true && s.ask.rank < a.rank && (right || this.t - s.since >= TAKE_MS);
   }
 
+  /** A brief run's names: one over the riders at a time, and none while a line hushes them (your own fall). */
+  private labelRoom(a: Ask): Stand[] | null {
+    for (const s of this.stand.values()) if (this.label(s.ask) || (hushes(s.ask.hush, a.kind) && this.hushing(s))) return null;
+    this.out.length = 0;
+    return this.out;
+  }
+
   /** What would have to give way for this ask to stand now (an empty list: nothing), or null: it cannot stand yet. The
    *  list is scratch, good until the next plan. `opening`: as if the news settle were due (it would open one). */
   private plan(w: Wait, opening = false): Stand[] | null {
@@ -784,10 +832,11 @@ export class Voice {
     const right = a.right === true;
     if (!arrived(a.sys, this.run, t / 1000, this.quiet) || this.held(a)) return null;
     if (w.hooks === null && t - w.first < (a.settle ?? 0)) return null;
+    if (this.label(a)) return this.labelRoom(a);
     // (A new thing: under a lesson or a row known to be coming it waits; it waits out the 1.5 s; and it goes only at the
     // news settle's end, the highest first, and not under a higher change of words waiting in the same settle.)
     if (!right && !this.back(w.key) && !this.isPart(a)) {
-      if (a.rank < this.reserved || t - this.lastNew < NEWS_MS) return null;
+      if (a.rank < this.reserved || t - this.lastNew < this.newsMs(a.rank)) return null;
       if (!opening && (this.settleNow(t) !== 1 || (t - this.changeAt <= this.settleMs + NEWS_SETTLE_MS && this.changeRank > a.rank))) return null;
     }
     if (!right && a.kind !== undefined) for (const s of this.stand.values()) if (hushes(s.ask.hush, a.kind) && this.hushing(s)) return null;
@@ -815,13 +864,13 @@ export class Voice {
     // One that may not be taken, your fall's line, says its piece beside it.)
     if (a.hush !== undefined) for (const s of this.stand.values()) if (hushes(a.hush, s.ask.kind) && !out.includes(s) && !this.isPartOf(s, a.id) && this.takes(s, a, right)) out.push(s);
     let n = a.size ?? 1;
-    for (const s of this.stand.values()) if (!out.includes(s)) n += s.ask.size ?? 1;
+    for (const s of this.stand.values()) if (!out.includes(s) && !this.label(s.ask)) n += s.ask.size ?? 1;
     // Over the budget: the lowest ranks give way, a thing riding under another first.
-    while (n > MAX_THINGS) {
+    while (n > this.things) {
       let low: Stand | null = null;
       for (const s of this.stand.values()) {
         // (A thing of no size frees no room: the score riding under the time, uncounted. The recheck's sitting.)
-        if (out.includes(s) || s.ask.id === host || s.ask.size === 0 || !this.takes(s, a, right)) continue;
+        if (out.includes(s) || s.ask.id === host || s.ask.size === 0 || this.label(s.ask) || !this.takes(s, a, right)) continue;
         if (low === null) {
           low = s;
           continue;

@@ -208,24 +208,7 @@
   height: 14px;
 }
 
-/* ---- Rider Rank's bar ---- */
-.gs9-bar {
-  display: block;
-  height: 8px;
-  border-radius: var(--r-pill);
-  background: rgba(245, 243, 255, 0.12);
-  overflow: hidden;
-}
-
-.gs9-bar-fill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--c-text);
-  transform-origin: left center;
-}
-
-/* ---- a medal's disc, in its metal ---- */
+/* ---- a medal, struck in its metal: a raised rim, a sunk ring, a face the light crosses ---- */
 .gs9-medal {
   display: inline-block;
   flex: none;
@@ -233,23 +216,29 @@
   height: 0.9em;
   border-radius: var(--r-pill);
   vertical-align: -0.1em;
-  box-shadow: inset 0 0 0 2px rgba(18, 25, 51, 0.35);
 }
 
 .gs9-medal.m-0 {
   box-shadow: inset 0 0 0 2px var(--hair-strong);
 }
 
+.gs9-medal:is(.m-1, .m-2, .m-3) {
+  background:
+    linear-gradient(128deg, rgba(255, 255, 255, 0.55) 22%, rgba(255, 255, 255, 0) 46%, rgba(18, 25, 51, 0.16) 78%),
+    radial-gradient(circle closest-side, var(--metal) 66%, color-mix(in srgb, var(--metal) 58%, var(--c-ink)) 68% 76%, var(--metal) 79%);
+  box-shadow: 0 1px 2px rgba(18, 25, 51, 0.4);
+}
+
 .gs9-medal.m-1 {
-  background: var(--c-bronze);
+  --metal: var(--c-bronze);
 }
 
 .gs9-medal.m-2 {
-  background: var(--c-silver);
+  --metal: var(--c-silver);
 }
 
 .gs9-medal.m-3 {
-  background: var(--c-gold);
+  --metal: var(--c-gold);
 }
 
 /* ---- a name in its role's colour ---- */
@@ -382,14 +371,6 @@
 /* ---- a sheet over the title: the title's own column steps out (its logo, picker, Ride, quiet line and doors), so only
    the sheet and the scene are left and nothing reads through the sheet's ink (round 9, U4: both critics' worst fault).
    The column is inert under a room, and the whole title under settings, the books or the garage. ---- */
-.gs9-t {
-  transition: opacity var(--dur-enter) var(--ease-out);
-}
-
-.gs9-t[inert],
-.gs-title[inert] .gs9-t {
-  opacity: 0;
-}
 
 /* ---- a section's head inside a sheet (round 9, U4: the Almanac's ranks, an album page's found and still to find) ---- */
 .gs9-cap {
@@ -693,6 +674,15 @@
   from {
     transform: scaleX(0);
   }
+}
+
+/* What the run is for, in one line under the word. */
+.gs9-pause-goal {
+  margin: calc(-1 * var(--sp-2)) 0 0;
+  font-size: var(--fs-l);
+  font-weight: var(--fw-label);
+  line-height: var(--lh-text);
+  text-wrap: balance;
 }
 
 .gs9-pause .gs9-b-primary {

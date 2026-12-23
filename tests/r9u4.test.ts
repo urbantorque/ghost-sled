@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { LEGS } from '../src/game/modes';
 import { INTROS_KEPT, INTROS_SEEN_KEPT, SAVE_KEY, SaveStore, defaultSave } from '../src/game/save';
 import { rewardGlyph } from '../src/ui/almanac';
 import { iconSvg } from '../src/ui/icons';
 
 // Round 9, the u4 lane (notes/r9-u4.md): what can be held without a page. The title's "New" kept in the save (an old
-// save loads whole, a strange one is read safely); a garage piece drawn with its shelf's glyph; the Long Night's legs
-// said in words however many are open (sixteen once the three new mountains are in).
+// save loads whole, a strange one is read safely); a garage piece drawn with its shelf's glyph.
 
 class MemStorage {
   map = new Map<string, string>();
@@ -61,17 +59,5 @@ describe('a garage piece on the results', () => {
     expect(rewardGlyph('garage', { shelf: 'paint' })).toBe('brush');
     for (const g of ['scarf', 'trail', 'ornament', 'brush'] as const) expect(iconSvg(g)).toMatch(/<path/);
     expect(rewardGlyph('sled')).toBe('sledBold');
-  });
-});
-
-describe('the Long Night in words', () => {
-  it('says any number of legs, up to every one there is', async () => {
-    const { nightLegs } = await import('../src/ui/rooms');
-    const half = LEGS.length / 2;
-    expect(nightLegs(3)).toBe('3\u00a0mountains back to back.');
-    expect(nightLegs(half + 1)).toMatch(/then the first mirrored\.$/);
-    expect(nightLegs(LEGS.length)).toBe(`${LEGS.length}\u00a0legs: every mountain back to back, then all of them mirrored.`);
-    // (Sixteen legs once Gablefall, the Old Run and Gullhaven are all registered: the words need no second pass.)
-    expect(nightLegs(16).startsWith('16\u00a0legs: every mountain back to back')).toBe(true);
   });
 });

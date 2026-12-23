@@ -74,7 +74,7 @@ function runOf(over: Partial<DirectorRun> = {}): DirectorRun {
 }
 
 function track(id: number, kind: GhostTrack['entry']['kind'] = 'pool', name = `G${id}`): GhostTrack {
-  return { entry: { id, name, kind, score: 0, record: '' }, ready: true, frames: null, pace: 1, swing: 0, swingEnd: 0, map: null, warp: null, rate: 1, own: null, samples: 1, ticks: 0, crashTick: -1, finishTick: -1, stageTicks: [], distance: 0, tricks: null, status: 0, passed: false, passedTimes: 0, crashSeen: false };
+  return { entry: { id, name, kind, score: 0, record: '' }, ready: true, frames: null, power: -1, pace: 1, swing: 0, swingEnd: 0, map: null, warp: null, joined: -1, rate: 1, own: null, read: null, samples: 1, ticks: 0, crashTick: -1, finishTick: -1, stageTicks: [], distance: 0, tricks: null, status: 0, passed: false, passedTimes: 0, crashSeen: false };
 }
 
 function pose(z: number, x = 0, done = false): GhostPose {
@@ -1268,7 +1268,7 @@ describe('finales', () => {
   it('the avalanche escape is the banner, and its +2,000 style callout is not shown twice', () => {
     const r = new Rig({ event: ChaosEvent.Avalanche, triggerZ: 500 });
     const a = r.frame([{ type: 'chaos', phase: 'success', event: ChaosEvent.Avalanche }, style('avalanche', 2000)]);
-    expect(of(a, 'finale')[0]).toMatchObject({ text: 'Outran the avalanche', sub: '+2,000\u00a0points', banner: true });
+    expect(of(a, 'finale')[0]).toMatchObject({ text: 'Outran the avalanche', sub: null, banner: true });
     expect(of(a, 'callout')).toHaveLength(0);
   });
 
@@ -2912,12 +2912,10 @@ describe('q2: a clear named by what it jumped, a decision with its pay', () => {
     expect(goalCard({ kind: 'unlock', key: 'k', name: 'Pinecrest', text: 'Frostfang' })).toEqual({ title: 'Reach the finish', sub: 'Frostfang opens' });
     expect(goalCard({ kind: 'best', key: 'k', time: 136.1 })).toEqual({ title: 'Beat your best', sub: '2:16.1' });
     expect(goalCard({ kind: 'rider', key: 'k', name: 'Bram Oakhollow', time: 143.6 })).toEqual({ title: 'Beat Bram Oakhollow', sub: '2:23.6', chase: 'Bram Oakhollow' });
-    expect(goalCard({ kind: 'mission', key: 'k', text: 'Ride 2,000 m in one run', short: '120 m short' })).toEqual({ title: 'Mission', sub: 'Ride 2,000 m in one run' });
+    expect(goalCard({ kind: 'medal', key: 'k', medal: 2, time: 143.6 })).toEqual({ title: 'Go for silver', sub: '2:23.6' });
     expect(goalCard({ kind: 'first', key: 'k' })).toBeNull();
     // (Round 12, q2, the critics' recheck s8: a best from before the update says so, as Ride did.)
     expect(goalCard({ kind: 'best', key: 'k', time: 136.1, old: true })).toEqual({ title: 'Beat your best', sub: '2:16.1, before the update' });
-    // (s5: a mission's card line is its short form, four words or fewer, a figure one.)
-    expect(goalCard({ kind: 'mission', key: 'k', id: 'dist2000', text: 'Ride 2,000 m in one run', card: missionCard('dist2000', 1) })).toEqual({ title: 'Mission', sub: 'Ride 2,000\u00a0m' });
     // (The second recheck's k5: every card an order; the grudge's by its rider's name where there is one.)
     expect(missionCard('draft4', 1)).toBe('Ride 4\u00a0s behind ghosts');
     expect(missionCard('grudge', 1)).toBe('Pay a ghost back');

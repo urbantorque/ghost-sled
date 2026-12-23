@@ -147,6 +147,7 @@ export interface AudioFrame {
   drifting: boolean;
   slip: number; // radians, |slip| up to ~0.9 while drifting
   onIce: boolean;
+  wall?: number; // 0..1 how far up a big wall the sled is (sim/pipes.ts): the runners' screech climbs with it
   boostGlow: number; // 0..1 while a boost is being applied
   drafting: boolean; // in a ghost's slipstream
   comboChain: number; // current combo chain length, 0 = no combo

@@ -127,7 +127,7 @@ const s1 = new Vector3();
 
 /** A flat cut shape (x across, y along, in the xy plane), its outline lit at the edge and its middle the body colour;
  *  `glow` runs the colours past 1. Built round its centre, unit size (about a metre across, scaled by the trail). */
-function shapeGeometry(shape: FlakeShape, body: Color, edge: Color): BufferGeometry {
+export function shapeGeometry(shape: FlakeShape, body: Color, edge: Color): BufferGeometry {
   const pos: number[] = [];
   const col: number[] = [];
   const tri = (a: [number, number, number], b: [number, number, number], c: [number, number, number], ca: Color, cb: Color, cc: Color): void => {

@@ -184,7 +184,7 @@ describe('Lanternfall opens by The Twelve, not by ghosts passed', () => {
     expect(mountainOpen({ ghostsPassed: 9999 }, lantern)).toBe(false);
     expect(mountainOpen({ ghostsPassed: 0, twelve: everyoneBut('crown') }, lantern)).toBe(true);
     // (Round 10, wave B, DECISIONS 425: Lanternfall's two ways in are named together, the level beside The Twelve.)
-    expect(lockText({ ghostsPassed: 9999, twelve: beat('bram', 'rosa') }, lantern)).toBe('Reach level\u00a022 or beat 9\u00a0more of The Twelve to unlock');
+    expect(lockText({ ghostsPassed: 9999, twelve: beat('bram', 'rosa') }, lantern)).toBe('Win 40\u00a0more medals or beat 9\u00a0more of The\u00a0Twelve to unlock');
     expect(lockText({ ghostsPassed: 0, twelve: everyoneBut('crown') }, lantern)).toBe('');
   });
 
@@ -355,9 +355,9 @@ describe('the card’s lines', () => {
     expect(tallyLine(undefined)).toBe('0\u00a0of\u00a012\u00a0beaten');
     expect(tallyLine(beat('bram', 'rosa', 'pip'))).toBe('3\u00a0of\u00a012\u00a0beaten');
     // (Round 10, W2: the hook says what to do, "Beat 8 more to open Lanternfall"; "8 more open" left who to the reader.)
-    // (Round 10, wave B, DECISIONS 425: and Lanternfall's other way in beside it.)
-    expect(gateLine(beat('bram', 'rosa', 'pip'))).toBe('Beat 8\u00a0more or reach level\u00a022 to open Lanternfall');
-    expect(gateLine(everyoneBut('crown', 'mila'))).toBe('Beat 1\u00a0more or reach level\u00a022 to open Lanternfall');
+    // (DECISIONS 512: one way in said here, by the riders this line counts; the lock names the medals beside it.)
+    expect(gateLine(beat('bram', 'rosa', 'pip'))).toBe('Beat 8\u00a0more to open Lanternfall');
+    expect(gateLine(everyoneBut('crown', 'mila'))).toBe('Beat 1\u00a0more to open Lanternfall');
     expect(gateLine(everyoneBut('crown'))).toBe('The Hollow King waits on Lanternfall');
     expect(gateLine(everyoneBut())).toBeNull();
     // (Round 9: Lanternfall open to ride by its Almanac page, the line names the King, never a mountain already open.)

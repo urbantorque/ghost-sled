@@ -54,6 +54,11 @@ describe('round 8 bars', () => {
     expect(b.primaryNames).toBe(b.runs);
   });
   // (Round 12, p1, the critic's minor 6: today's figure held as a floor, so a further slide fails.)
+  // (DECISIONS 512: goals are the medals', the ladder's and the riders' now, and a page, a mission and a daily goal are
+  // none. 28 of 30: 16 when the button said "Gold is 40.2 s away"; the rest once it named the rider just ahead while the
+  // next medal is more than one good run away, and, after a day's race with nothing left near, the mountain where a goal
+  // is nearest. The two: run 1, which only opens the next mountain, and run 28, whose rider ahead the harness counts
+  // from its quickest run of late, not its best.)
   it('always one run away, as it stands: the one button names a goal reachable next run after at least 27 of 30', () => {
     expect(barOneRunAway(first30).primaryNames).toBeGreaterThanOrEqual(27);
   });
@@ -160,9 +165,11 @@ describe('round 8 bars', () => {
       expect(alone.at, id).toBe(6);
       expect(novice.time, id).toBeLessThan(alone.time);
       expect(novice.at, id).toBeLessThanOrEqual(4);
-      // (The pace the field is laid round: quicker than a sled left alone, and no quicker than a beginner can be.)
+      // (The pace the field is laid round: quicker than a sled left alone, and no quicker than a beginner can be. DECISIONS
+      // 507: 0.91 of their middle ride, from 0.94: a beginner's Pinecrest is 9 s longer with its big walls, and the short
+      // first race, the one a new player meets, is laid round the same 138 s and held to the first three above.)
       expect(M.field.FIRST_RUN_PACE[id], id).toBeLessThan(alone.time);
-      expect(M.field.FIRST_RUN_PACE[id], id).toBeGreaterThan(novice.time * 0.94);
+      expect(M.field.FIRST_RUN_PACE[id], id).toBeGreaterThan(novice.time * 0.91);
     }
   }, 120_000);
 

@@ -321,6 +321,7 @@ export function rockWeight(ridge: number, wall: number, fall: number, limit: num
  *  under its crest, not on a ledge's face. */
 export function standable(c: Course, z: number, e: number): boolean {
   const sh = c.shapeAt(z);
+  if (c.pipeK(z) > 0 && e < sh.limit + 2) return false;
   if (sh.wall > 0.3 && e < crestE(sh.limit) + 6) return false;
   return ledgeAt(c, z, 2.5) === null;
 }

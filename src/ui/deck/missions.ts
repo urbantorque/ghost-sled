@@ -7,9 +7,6 @@ import { type Deck, deckOf } from './index';
 export const MISSIONS_DECK = {
   'mission.dist': 'Ride {m} in one run',
   'mission.perfect': { one: 'Land 1 jump perfectly', other: 'Land {n} jumps perfectly' },
-  // (Round 11, clear4: before run 3, when the HUD first says "Perfect landing", it says "Good landing": the mission in
-  // the HUD's words, as the results' Details read it.)
-  'mission.perfect.early': { one: 'Land 1 good landing', other: 'Land {n} good landings' },
   // (DECISIONS 441, clear5: the pass missions count the ghosts beaten to the line, as the results and the title say it.
   // "Pass a ghost 0 of 1" read wrong beside a dozen "You passed" lines.)
   'mission.pass': { one: 'Beat a ghost', other: 'Beat {n} ghosts in one run' },
@@ -65,7 +62,6 @@ export const MISSIONS_DECK = {
   'mission.of.speed': '{v} of {t} m/s',
   'mission.of.n': '{v} of {t}',
   /** A mission swapped from the pause card or the rooms (app.ts). */
-  'missions.swapped': 'Mission swapped',
 } as const satisfies Deck;
 
 export const tm = deckOf(MISSIONS_DECK);

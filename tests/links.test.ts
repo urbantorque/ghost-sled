@@ -62,7 +62,7 @@ describe('what the title says about it', () => {
   });
 
   it("names today's Daily, the same way", () => {
-    expect(linkLine(run(daily.seed), today, daily, true)).toMatchObject({ mountain: 'the Daily Mountain', daily: true, waiting: true });
+    expect(linkLine(run(daily.seed), today, daily, true)).toMatchObject({ mountain: 'today’s mountain', daily: true, waiting: true });
   });
 
   it('names a mountain, which never waits', () => {

@@ -224,10 +224,12 @@ describe('the hour picked, in the save', () => {
     delete (old as { hours?: string[] }).hours;
     const d = load(old).data;
     expect(d.hours).toBeUndefined();
-    // Its pages opened Pinecrest's and Frostfang's hours: open, and still the day until picked.
+    // Its pages opened Pinecrest's and Frostfang's hours: open, and still the day until picked. (DECISIONS 512: the
+    // ladder by medals brings Ember's hour to step 12, so a save past it gains that one too, and none it had is lost.)
     expect(hourOpen(d, 'pinecrest')).toBe(true);
     expect(hourOpen(d, 'frostfang')).toBe(true);
-    expect(hourOpen(d, 'ember')).toBe(false);
+    expect(hourOpen(d, 'ember')).toBe(true);
+    expect(hourOpen(d, 'sakura')).toBe(false);
   });
 
   it('remembers the pick per mountain, round trip, and drops what is strange', () => {

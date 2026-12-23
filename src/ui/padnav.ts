@@ -17,8 +17,8 @@ const CONTROLS = 'button, input, select, a[href]';
 
 function usable(el: HTMLElement): boolean {
   if ((el as HTMLButtonElement).disabled || el.getAttribute('aria-hidden') === 'true') return false;
-  // A roving tab stop (the garage's tabs) is out of the Tab order and still a place the pad can go.
-  if (el.tabIndex < 0 && el.getAttribute('role') !== 'tab') return false;
+  // A roving tab stop (the garage's tabs and its row of pictures) is out of the Tab order and still a place the pad can go.
+  if (el.tabIndex < 0 && el.getAttribute('role') !== 'tab' && el.dataset.rove === undefined) return false;
   if (el.closest('[hidden], [inert]')) return false;
   const r = el.getBoundingClientRect();
   return r.width > 0 && r.height > 0;

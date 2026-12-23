@@ -26,10 +26,10 @@ describe('title greeting', () => {
     expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).not.toContain('Mila');
   });
 
-  it('a daily grudge waits on the Daily Mountain', () => {
+  it('a daily grudge waits on today’s mountain', () => {
     const d = returning();
     d.grudge['daily:2026-10-26'] = { name: 'Tess', score: 1, record: 'rec' };
-    expect(titleGreeting(d, 'daily:2026-10-26', 'Daily Mountain')).toBe('Tess beat you and waits on the Daily Mountain');
+    expect(titleGreeting(d, 'daily:2026-10-26', 'Daily Mountain')).toBe('Tess beat you and waits on today’s mountain');
   });
 
   it('then the next mountain, on the one whose finish opens it and nowhere else', () => {
@@ -55,17 +55,17 @@ describe('title greeting', () => {
 
 describe('run again label', () => {
   it('rematches an unbeaten friend, else the grudge, else runs again', () => {
-    expect(runAgainLabel({ name: 'Mila', beaten: false }, { name: 'Tess' })).toEqual({ text: 'Rematch Mila', aria: 'Rematch Mila, run again' });
-    expect(runAgainLabel({ name: 'Mila', beaten: true }, { name: 'Tess' })).toEqual({ text: 'Rematch Tess', aria: 'Rematch Tess, run again' });
-    expect(runAgainLabel({ name: 'Mila', beaten: true }, null)).toEqual({ text: 'Run Again', aria: 'Run Again' });
-    expect(runAgainLabel(null, null)).toEqual({ text: 'Run Again', aria: 'Run Again' });
+    expect(runAgainLabel({ name: 'Mila', beaten: false }, { name: 'Tess' })).toEqual({ text: 'Rematch Mila', aria: 'Rematch Mila, ride again' });
+    expect(runAgainLabel({ name: 'Mila', beaten: true }, { name: 'Tess' })).toEqual({ text: 'Rematch Tess', aria: 'Rematch Tess, ride again' });
+    expect(runAgainLabel({ name: 'Mila', beaten: true }, null)).toEqual({ text: 'Ride Again', aria: 'Ride Again' });
+    expect(runAgainLabel(null, null)).toEqual({ text: 'Ride Again', aria: 'Ride Again' });
   });
 
   it('ellipsizes a long name on the button and keeps it whole in the accessible name', () => {
     const r = runAgainLabel(null, { name: 'KestrelHailstone' });
     expect(r.text).toBe('Rematch KestrelHail…');
     expect([...r.text.slice('Rematch '.length)]).toHaveLength(12);
-    expect(r.aria).toBe('Rematch KestrelHailstone, run again');
+    expect(r.aria).toBe('Rematch KestrelHailstone, ride again');
     expect(ellipsize('Exactly12chr')).toBe('Exactly12chr');
   });
 });
@@ -230,16 +230,16 @@ describe('challenge share title and reveal goal', () => {
     const fell = (distance: number) => ({ time: null, distance });
     expect(challengeShareTitle('Mila', fell(2340), 'Pinecrest', 'by 120 m')).toBe('Mila, I beat your 2,340 m on Pinecrest by 120 m. Your move.');
     expect(challengeShareTitle('Me', fell(1810), 'Frostfang Glacier', null)).toBe('Beat my 1,810 m on Frostfang Glacier in Ghost Sled');
-    expect(challengeShareTitle('Mila', fell(900), 'Daily Mountain', 'by 40 m')).toBe('Mila, I beat your 900 m on the Daily Mountain by 40 m. Your move.');
+    expect(challengeShareTitle('Mila', fell(900), 'Daily Mountain', 'by 40 m')).toBe('Mila, I beat your 900 m on today’s mountain by 40 m. Your move.');
     expect(challengeShareTitle('Me', fell(0), 'Pinecrest', null)).toBe('Beat my Ghost Sled run');
     expect(challengeShareTitle('Mila', { time: 151.4, distance: 4600 }, 'Pinecrest', 'by 1.2 s')).toBe('Mila, I beat your 2:31.4 on Pinecrest by 1.2 s. Your move.');
     expect(challengeShareTitle('Me', { time: 151.4, distance: 4600 }, 'Pinecrest', null)).toBe('Beat my 2:31.4 on Pinecrest in Ghost Sled');
   });
 
-  it('names what each event pays', () => {
+  it('names what each event asks of you, and never a price in points (DECISIONS 511)', () => {
     // (Round 10: the names deck's words. "style" is "points", the hop a jump, the slipstream a wake.)
-    expect(revealGoal(ChaosEvent.Avalanche)).toBe('Outrun it: +2,000\u00a0points');
-    expect(revealGoal(ChaosEvent.Yeti)).toBe('Jump it: +1,500\u00a0points');
+    expect(revealGoal(ChaosEvent.Avalanche)).toBe('Outrun it');
+    expect(revealGoal(ChaosEvent.Yeti)).toBe('Jump it');
     expect(revealGoal(ChaosEvent.GiftStorm)).toBe('Catch all 48\u00a0gifts');
     expect(revealGoal(ChaosEvent.GhostTrain)).toBe('Ride in its wake');
     expect(revealGoal(ChaosEvent.None)).toBeNull();

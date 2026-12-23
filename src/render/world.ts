@@ -2,7 +2,7 @@ import { ArchTags, rowSpeed } from './archtags';
 import { KindTwins } from './kindtwins';
 import { BackSide, type BufferGeometry, Color, DirectionalLight, DoubleSide, FrontSide, InstancedMesh, type Material, Mesh, MeshDepthMaterial, Object3D, PCFShadowMap, NoToneMapping, PerspectiveCamera, SRGBColorSpace, Scene, type Side, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { ChaosEvent, Mood } from '../sim/chaos';
-import { CHUNK_LEN, Course, courseFor } from '../sim/course';
+import { CHUNK_LEN, Course, type CourseRules, courseFor } from '../sim/course';
 import type { Snap } from '../game/run';
 import type { GhostPose } from '../game/ghosts';
 import { BEST_HEX, DRIFT_TIER_HEX, FLOW_HEX, IDLE_FEEL, type Beat, type BeatOf, type Feel, type GhostRole } from '../game/beats';
@@ -49,6 +49,7 @@ import { Rails } from './rails';
 import { Rider, type RiderPose } from './rider';
 import { grabDanger } from './trickpose';
 import type { CharmGates } from './charmgates';
+import { CarriedMedals } from './carried';
 import { Powers } from './powers';
 import { archFamily, FAMILY_HEX } from './charmglyphs';
 import { setLetteringMirror } from './lettering';
@@ -148,6 +149,9 @@ export interface FrameView {
   sim: Sim | null;
   airTicks: number;
   ghostPoses: Map<number, GhostPose | null>;
+  /** The big walls' rules: the power-up each rider carries, by its entry id, and the catch under way. */
+  carried?: ReadonlyMap<number, number> | null;
+  tuck?: { id: number; k: number } | null;
   /** Hide the player's rider (title attract mode follows a ghost). */
   playerVisible: boolean;
   /** Viewport rects (CSS px, top-left origin) of visible HUD elements; ghost tags touching one hide. */
@@ -392,6 +396,7 @@ export class World {
   charmGates: CharmGates | null = null;
   /** The core ride's power-ups (powers.ts), made at its first run. */
   private powers: Powers | null = null;
+  private medals: CarriedMedals | null = null;
   /** Round 11 (teach1): the charm arches' tags (archtags.ts). */
   private readonly archTags = new ArchTags();
   readonly sky: Sky;
@@ -528,7 +533,7 @@ export class World {
   private readonly releasePrograms: () => void;
 
   /** Round 11 (the smooth1 lane): `liteSnow` draws a first visit's snow lite until the full one is in (liteSnow). */
-  constructor(container: HTMLElement, seed: number, quality: QualitySettings, opts: { liteSnow?: boolean; starter?: boolean; core?: boolean } = {}) {
+  constructor(container: HTMLElement, seed: number, quality: QualitySettings, opts: { liteSnow?: boolean; starter?: boolean; core?: CourseRules } = {}) {
     this.quality = quality;
     // Contract C10: the rider writes stencil 1 and ghosts never draw over it, so the canvas (where Low
     // renders the scene directly) carries a stencil buffer; it is cleared with depth every frame
@@ -553,7 +558,7 @@ export class World {
     this.renderer.domElement.style.opacity = '0';
     container.appendChild(this.renderer.domElement);
 
-    this.course = courseFor(seed, opts.starter === true, opts.core === true);
+    this.course = courseFor(seed, opts.starter === true, opts.core ?? false);
     this.palette = getPalette(this.course.biome, Mood.None);
     applyPalette(this.palette);
     this.terrain = new Terrain(this.course, quality.terrain, quality.shadows);
@@ -1329,7 +1334,7 @@ export class World {
   }
 
   /** Another course. `starter`: the short first run's; `core`: the core ride's (core.ts), its great ramp and wall lines. */
-  setCourse(seed: number, starter = false, core = false): void {
+  setCourse(seed: number, starter = false, core: CourseRules = false): void {
     const c = courseFor(seed, starter, core);
     if (c === this.course) return;
     // (Round 10, the load3 lane: a mountain's light is a chunk of its own, palette.ts loadLight. The app asks for it
@@ -2079,6 +2084,8 @@ export class World {
     this.charmGates?.update(dt, runSim ? runSim.charmGates : null, s.z, feel.reduced || reduced());
     if (runSim?.c && !this.powers) this.powers = new Powers(this.scene, this.course, this.particles);
     this.powers?.update(dt, runSim, s, v.ghostPoses, feel.reduced || reduced(), this.quality.detail === 'low');
+    if (v.carried && !this.medals) this.medals = new CarriedMedals(this.scene);
+    this.medals?.update(dt, v.carried ?? null, v.tuck ?? null, v.ghostPoses, s, this.width, this.height, feel.reduced || reduced());
     this.props.pathFrom = runSim ? pathFromOf(runSim) : -1;
     // Round 7, the momentsworld lane: the set pieces' stages take the tier, reduced motion and the effects.
     this.marquee.stage(this.quality.detail === 'low' ? 0 : this.quality.detail === 'medium' ? 1 : this.quality.detail === 'high' ? 2 : 3, feel.reduced || reduced(), this.spirit?.fireworks ?? null, this.spirit?.breaks ?? null);
@@ -2380,7 +2387,7 @@ export class World {
     const dashOn = v.mode === 'run' && v.sim !== null && v.sim.s.dash > 0 && !this.rider.crashing;
     // (Round 11, the course2 lane, S10: the set piece's object, where its beats would otherwise show the sled's air.)
     const piece = v.mode === 'run' ? this.marquee.pieceShot() : null;
-    const chase = () => this.cam.update({ dash: dashOn, hard, flow: fl.fov, pos: focus, dir, speed: s.speed, steer: s.steer, airborne: !s.grounded && !this.moments.tumbling, boost: s.boostGlow, drifting, driftDir: s.driftDir, slip: s.slip, mate, rival, intro, pack, fell, legend, piece, airTime: v.mode === 'run' ? v.airTicks / 60 : 0, airLeft: v.mode === 'run' ? (this.landing?.timeToLand ?? Infinity) : Infinity, open: v.mode === 'run' ? this.overlooks.lean(s.z + 25) : 0, place: v.mode === 'run' ? this.overlooks.compose.place(s.z + 20, this.placeAt) : null, tumble: this.moments.tumbling ? 1 : 0, wall: this.moments.act.wall, results: v.mode === 'results' }, dt);
+    const chase = () => this.cam.update({ dash: dashOn, hard, flow: fl.fov, pos: focus, dir, speed: s.speed, steer: s.steer, airborne: !s.grounded && !this.moments.tumbling, great: v.sim?.greatAir === true && !this.moments.tumbling, boost: s.boostGlow, drifting, driftDir: s.driftDir, slip: s.slip, mate, rival, intro, pack, fell, legend, piece, airTime: v.mode === 'run' ? v.airTicks / 60 : 0, airLeft: v.mode === 'run' ? (this.landing?.timeToLand ?? Infinity) : Infinity, open: v.mode === 'run' ? this.overlooks.lean(s.z + 25) : 0, place: v.mode === 'run' ? this.overlooks.compose.place(s.z + 20, this.placeAt) : null, tumble: this.moments.tumbling ? 1 : 0, wall: this.moments.act.wall, bigWall: v.mode === 'run' && v.sim?.onBig ? v.sim.wallSide * v.sim.wallStore : 0, results: v.mode === 'results' }, dt);
     chase();
     if (this.lens) this.lens(this.cam.camera, focus, dir, dt);
     this.forestLod();
@@ -2944,9 +2951,15 @@ export class World {
    *  its crown; the motes of it ride with the rider for a moment. */
   private charmFx(b: BeatOf<'charmGate'>, v: FrameView): void {
     const g = v.sim?.charmGates[b.gate];
+    const low = this.quality.detail === 'low';
+    // (Caught from a ghost, with no arch: the lantern's gold, as the medal reaches the rider.)
+    if (b.gate < 0) {
+      this.particles.ring(this.fxA.set(v.snap.x, v.snap.y + 0.7, -v.snap.z), LIGHT_C, low ? 12 : 26, 3.6, this.riderCarrier(v.snap), 3.4, 1.6, 0.5, 0.2);
+      this.particles.sparkle(this.fxB.set(v.snap.x, v.snap.y + 1.1, -v.snap.z), LIGHT_C, low ? 8 : 18, 2.6, 0.6, 0.2, this.riderCarrier(v.snap), 0.7);
+      return;
+    }
     if (!g || b.lane < 0) return;
     const col = FAMILY_C[archFamily(g.offers, b.lane)];
-    const low = this.quality.detail === 'low';
     // (A run waits for the run's pieces, loadRunWorlds.)
     const top = this.charmGates!.crown(g, b.lane, this.fxA);
     this.particles.ring(top, col, low ? 12 : 26, 3.4, null, 4, 1.6, 0.55, 0.22);

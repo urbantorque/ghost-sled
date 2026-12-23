@@ -4,13 +4,12 @@ import { DAILY_FROM_RUNS, levelOf, nextGoals, primaryButton } from '../src/game/
 import { defaultSave } from '../src/game/save';
 import { rankBar } from '../src/game/spineview';
 import { factText, resultsMoment, storyButton, storyReward } from '../src/ui/sequence';
-import { paidFor } from '../src/ui/results';
 import { HINT } from '../src/ui/deck/hint';
 import { RESULTS } from '../src/ui/deck/results';
 
-// Round 10 (D1): the first results send a new player back down the hill. A first finish's one button is Run Again,
-// its reason the next mountain's ghosts; its card is the next mountain and the ghosts passed; the Daily waits for the
-// third run; the level is shown from 1. And every lesson is three words or fewer.
+// Round 10 (D1): the first results send a new player back down the hill. A first finish's one button is Ride Again,
+// its reason the next mountain's ghosts; its card says what the lantern is for (DECISIONS 513); the Daily waits for
+// the third run. And every lesson is three words or fewer.
 
 const DAY = '2026-11-29';
 const ctx = (dailyReady = true) => ({ key: 'pinecrest', mi: 0, day: DAY, board: null, lostTo: { name: 'Old Wren', kind: 'rival' as const, seconds: 0.6, metres: null }, duelWon: false, dailyReady });
@@ -20,14 +19,14 @@ function model(over: Partial<ResultsModel> = {}): ResultsModel {
 }
 
 describe('the first finish', () => {
-  it('is Run Again with the next mountain as its reason: never a rematch, a mission or the Daily', () => {
+  it('is Ride Again with the next mountain as its reason: never a rematch, a mission or the Daily', () => {
     const d = defaultSave('Ada');
     d.runs = 1;
     d.ghostsPassed = 2;
     const goals = nextGoals(d, ctx());
     expect(goals.map((g) => g.kind)).toEqual(['unlock']);
     const p = primaryButton(goals);
-    expect(p).toMatchObject({ kind: 'again', text: 'Run Again', sub: 'Finish Pinecrest to open Frostfang' });
+    expect(p).toMatchObject({ kind: 'again', text: 'Ride Again', sub: 'Finish Pinecrest to open Frostfang' });
   });
 
   it('offers the Daily from the third run, and a rematch from the second', () => {
@@ -41,46 +40,20 @@ describe('the first finish', () => {
     }
   });
 
-  it('turns over the next mountain and what opens it, not a prize the player has not met', () => {
-    const m = model({ runs: 1, nextUnlock: { kind: 'mountain', name: 'Frostfang Glacier', biome: 'glacier', from: 'pinecrest' }, spine: { ticks: [{ source: 'ride', label: 'Finished', xp: 110 }], before: rankBar(0), after: rankBar(700), opened: [{ kind: 'gate', name: 'A second charm gate', page: 1, chapter: null }], stickers: [], flame: { lit: true, streak: 1, calendarDay: 1, embered: false, emberEarned: false }, contracts: { met: [], bonus: false, form: null, today: [], formNext: null }, league: null, primary: { kind: 'again', text: 'Run Again', sub: 'Overtake 2 more ghosts to open Frostfang', aria: 'Run again' }, swap: null } });
-    expect(storyReward(m)).toEqual({ kind: 'next', name: 'Frostfang Glacier', biome: 'glacier', from: 'pinecrest' });
-    expect(storyButton({ ...m, runAgainLabel: { text: 'Run Again', aria: 'Run again' } })).toMatchObject({ label: 'Run Again', why: 'Overtake 2 more ghosts to open Frostfang' });
-    // From the second run, the prize is the card again, named by the level from 1.
-    // (Round 10, wave B, DECISIONS 425: the level whose reward it is. Page 1's prize comes with level 2; the bar stands at
-    // level 3 here, so the card says "Level 2 reward" over the bar's own "Level 3", not "Level 3" over level 2's prize.)
-    expect(rankBar(700).page).toBe(2);
-    expect(storyReward({ ...m, runs: 2 })).toMatchObject({ kind: 'prize', kicker: `Level ${levelOf(1)} reward`, own: false });
-    const now = { ...m, runs: 2, spine: { ...m.spine!, opened: [{ kind: 'gate' as const, name: 'A second charm gate', page: 2, chapter: null }] } };
-    expect(storyReward(now)).toMatchObject({ kind: 'prize', kicker: `Level ${levelOf(rankBar(700).page)}`, own: true });
-    // (The fifth reader round: a reward new to a level already passed, told on a later run, says it is new; the sixth
-    // read "New for" as "why now?", so it says it was added.)
-    const told = { ...m, runs: 21, spine: { ...m.spine!, opened: [{ kind: 'hour' as const, name: 'Gablefall at Evensong', page: 1, chapter: null, from: 'A level reward' }] } };
-    expect(storyReward(told)).toMatchObject({ kind: 'prize', kicker: 'A new reward', own: false });
+  it('says what the lantern is for, and asks for the next mountain', () => {
+    const m = model({ runs: 1, nextUnlock: { kind: 'mountain', name: 'Frostfang Glacier', biome: 'glacier', from: 'pinecrest' }, runAgainLabel: { text: 'Ride Again', aria: 'Ride again' } });
+    expect(storyReward(m)).toEqual({ kind: 'lantern' });
+    expect(storyButton({ ...m, runAgainWhy: undefined } as ResultsModel).label).toBe('Ride Again');
   });
 
-  it('says the ghosts it overtook under the place, the count its card goes on with', () => {
-    // (Round 10, wave B, the sixth reader round: "on the way down", a pass counting when it is made, though the ghost may
-    // pass you back: "You overtook 3 ghosts" beside a fall from 3rd to 4th read as wrong.)
-    // (Round 11, clear3: the ghosts behind you at the line, the place's own count.)
-    expect(factText(resultsMoment(model({ runs: 1, ghostsPassed: 3 })).fact!)).toBe('You beat 3\u00a0ghosts to the line');
-    expect(factText(resultsMoment(model({ runs: 1, ghostsPassed: 0 })).fact!)).toBe('Your first finish');
+  it('says it is a first finish, ever or here', () => {
+    expect(factText(resultsMoment(model({ runs: 1, ghostsPassed: 3 })).fact!)).toBe('Your first finish');
     expect(factText(resultsMoment(model({ runs: 4, ghostsPassed: 3 })).fact!)).toBe('Your first finish here');
   });
 
   it('shows the level from 1: a fresh save is level 1, its first page level 2', () => {
     expect(levelOf(0)).toBe(1);
     expect(levelOf(rankBar(700).page)).toBe(rankBar(700).page + 1);
-  });
-});
-
-describe('what it paid', () => {
-  it('says what most of the XP was for, in plain words', () => {
-    expect(paidFor({ source: 'best', label: 'A new best time' })).toBe('your new best');
-    expect(paidFor({ source: 'ride', label: 'Finished' })).toBe('finishing the run');
-    expect(paidFor({ source: 'ride', label: '2 stage lines' })).toBe('the stages you rode');
-    expect(paidFor({ source: 'firstOfDay', label: "The day's first run" })).toBe('your first run today');
-    expect(paidFor({ source: 'duel', label: 'The last race' })).toBe('the last race');
-    expect(paidFor({ source: 'nothing-known', label: '' })).toBe('finishing the run');
   });
 });
 

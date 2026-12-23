@@ -1,5 +1,5 @@
 import type { HintKind } from '../ui/contract';
-import { NEWS_MS, RANK, type Ask, type Voice } from './voice';
+import { RANK, type Ask, type Voice } from './voice';
 import { doneTailMs } from '../ui/timing';
 
 const ASKS = new Map<HintKind, Ask>();
@@ -36,7 +36,7 @@ export function askLesson(v: Voice, k: HintKind): boolean {
   // (One a first run leaves unsaid keeps nothing back for itself.)
   if (v.held(lessonAsk(k))) return false;
   if (v.state(lessonAsk(k))) return true;
-  if (v.on && v.t - v.lastNew < NEWS_MS) v.reserve(RANK.lesson);
+  if (v.on && v.t - v.lastNew < v.newsMs(RANK.lesson)) v.reserve(RANK.lesson);
   return false;
 }
 
@@ -157,6 +157,10 @@ export const GATE_LATE_M = 12;
 /** (22 December 2026, DECISIONS 504) A lit wall's tip: from this far out (m) until this far along it. */
 export const WALL_TIP_M = 85;
 export const WALL_TIP_PAST_M = 25;
+/** On a big wall, the jump's lesson from this far up it (0 to 1). */
+export const WALL_JUMP_AT = 0.5;
+/** No lesson from this long (s) before the finish line. */
+export const LINE_QUIET_S = 5;
 /** Round 12 (q2, the critics' second recheck d6): from this far out (m), a gate whose tip may still show keeps the boost's
  *  tip from starting: up, the boost's would stand into the gate's second, which it took (575 m, no start hold). */
 export const GATE_SOON_M = 2 * GATE_TIP_M;
@@ -223,6 +227,8 @@ export interface HintFrame {
   lit?: boolean;
   /** Round 11 (clear3): whole cells of the lantern lit (undefined: not known, read as enough). */
   cells?: number;
+  /** A power taken from a ghost waits in the lantern (core.ts CAUGHT): a boost fires it. */
+  power?: boolean;
   dashed?: boolean;
   /** Round 12 (q3): the run's saves so far (the sim's stats.wards, read only): a rise is a save, whatever it cost. */
   wards?: number;
@@ -251,11 +257,17 @@ export interface HintFrame {
   comboClock?: number;
   /** Round 11 (first2): a race to the banner is on: the wake's tip waits. */
   racing?: boolean;
+  /** Seconds to the finish line at this speed (Infinity: far off): nothing is taught in the last of it. */
+  lineSoon?: number;
+  /** How far up a big wall the sled is riding (0 at its foot to 1 at its rim); null off one. */
+  upWall?: number | null;
   /** Round 11 (clear4): you lead the race (1st): the wake's tip waits. "Stay in their wake" while 1st read as an order to
    *  drop back. */
   leading?: boolean;
   /** Round 11 (first2): a combo paid this frame (the sim's comboBank): the combo's tip goes with its check. */
   comboPaid?: boolean;
+  /** The run says one thing at a time and no points (voice.ts Voice.brief). */
+  brief?: boolean;
   /** Round 11 (first2): the lantern's first card has been seen ("Lantern lit / Gold lights fill it"; teach.ts firstMet),
    *  or the save is past it. False: the boost's tip waits, so it never asks to spend a cell before the card says what
    *  fills one. */
@@ -388,7 +400,8 @@ export class HintCoach {
     const shows = (k: HintKind): number => this.shows.get(k) ?? 0;
     const up = (k: HintKind): boolean => this.shown === k;
     // May show now: its run has come, it is not learned or retired, and it is not resting.
-    const open = (k: HintKind): boolean => f.runs >= (LESSON_RUN[k] ?? 0) && !known(k) && !gone(k) && (up(k) || ((this.since.get(k) ?? Infinity) >= REST_S && this.sinceAny >= GAP_S));
+    // (One message at a time, DECISIONS 511: a run that says no points teaches none, nor the lamplit line's name.)
+    const open = (k: HintKind): boolean => !(f.brief === true && (k === 'combo' || k === 'line' || k === 'lineMissed')) && f.runs >= (LESSON_RUN[k] ?? 0) && !known(k) && !gone(k) && (up(k) || ((this.since.get(k) ?? Infinity) >= REST_S && this.sinceAny >= GAP_S));
     const lip = f.lipIn ?? (f.kickerAhead ? JUMP_LIP_S : Infinity);
     let want: HintKind | null = null;
 
@@ -426,7 +439,12 @@ export class HintCoach {
     if (!want && !known('pop') && !gone('crouch') && snow && !f.action && lip <= LIP_REMIND_S && lip > 0.6 && (up('crouch') || (!this.lipReminded && (crouchKnown || shows('crouch') > 0) && this.sinceAny >= GAP_S))) want = 'crouch';
     // ...else on a straight with no lip close, once the steer lesson is over.
     const crouchLeft = up('crouch') ? this.upFor('crouch') < CROUCH_UP_S : shows('crouch') < CROUCH_SHOWS;
-    if (!want && !crouchKnown && open('crouch') && crouchLeft && steerDone && f.timer >= CROUCH_AFTER_S && snow && !f.drifting && (up('crouch') || (f.straight !== false && lip > CROUCH_LIP_S))) want = 'crouch';
+    // (23 December 2026: a power just caught is the next thing to learn, before the crouch away from a lip: a first run held
+    // an avalanche to its line with nothing said. It is caught at a ghost's back, so a rider near does not hold the
+    // boost's tip up either.)
+    const spare = f.runs >= 1 || f.cells === undefined || f.cells >= BOOST_CELLS_RUN1;
+    const fire = f.power === true && f.lit === true && spare && open('dash') && (up('dash') ? this.upFor('dash') < BOOST_UP_S : shows('dash') === 0) && !known('dash');
+    if (!want && !crouchKnown && !(fire && !up('crouch')) && open('crouch') && crouchLeft && steerDone && f.timer >= CROUCH_AFTER_S && snow && !f.drifting && (up('crouch') || (f.straight !== false && lip > CROUCH_LIP_S))) want = 'crouch';
     if (want === 'crouch' && crouchKnown && lip > LIP_REMIND_S) want = null;
 
     // Round 11: a tip waits for a quiet moment: on the snow, out of a set piece and of a busy card slot, and (for the
@@ -440,7 +458,8 @@ export class HintCoach {
     // and a race card beside the arches made run 2's first seconds the crowded ones.)
     // (Round 11, clear4: nor does one start under a race card just up: the race card, two passes, the place, the lantern
     // and the combo's tip came in 1.3 s at 15 to 17 s of run 1.)
-    const quiet = (k: HintKind): boolean => snow && !f.drifting && !f.setPiece && (own(k) || !f.busy) && (up(k) || !(f.near && k === 'dash')) && (up(k) || f.raceCard !== true) && !(f.gateFirst === true && k !== 'charm');
+    // (And, up, the boost's stands through a hop: it can be pressed in the air.)
+    const quiet = (k: HintKind): boolean => (snow || (k === 'dash' && up(k))) && !f.drifting && !f.setPiece && (own(k) || !f.busy) && (up(k) || !(f.near && k === 'dash' && f.power !== true)) && (up(k) || f.raceCard !== true) && !(f.gateFirst === true && k !== 'charm');
     // Run 1's three lessons done, or spent for the run (none of them can show again): the boost may come.
     const firstDone =
       f.runs >= 1 ||
@@ -471,10 +490,9 @@ export class HintCoach {
     // (Round 11, first2: and after the lantern's card. A capture had "Press to boost" 0.6 s before "Lantern lit / Gold
     // lights fill it": the card, refused in the air, came at the next landing, and the tip had taken that landing first.)
     // (Round 11, clear3, DECISIONS 437: on run 1, with two cells lit, spend one and keep one. At the first lit cell the
-    // game's own advice spent the only save, and "Wipeout: lantern empty" followed.)
-    const spare = f.runs >= 1 || f.cells === undefined || f.cells >= BOOST_CELLS_RUN1;
+    // game's own advice spent the only save, and "Wipeout: lantern empty" followed: `spare`.)
     // (Round 12, q2, d6: and not with a gate's tip coming up, GATE_SOON_M: the gate's is the moment's.)
-    const boostMay = !want && open('dash') && !learned.includes('dash') && boostLeft && f.lit && spare && f.litCard !== false && quiet('dash') && steerDone && firstDone && (up('dash') || f.straight !== false) && (up('dash') || !gateSoon);
+    const boostMay = !want && open('dash') && !learned.includes('dash') && boostLeft && f.lit && spare && (f.litCard !== false || f.power === true) && quiet('dash') && steerDone && (firstDone || f.power === true) && (up('dash') || f.straight !== false) && (up('dash') || !gateSoon);
     // (Round 12, q3: not around a fall or a save, BOOST_CALM_S after one and BOOST_SETTLE_S of its moment first.)
     // (A hop pauses it: a jump is part of the ride; anything else that takes the moment starts it again.)
     this.boostFor = this.calm === 0 || up('dash') ? 0 : boostMay ? this.boostFor + f.dt : f.grounded ? 0 : this.boostFor;
@@ -551,6 +569,11 @@ export class HintCoach {
       }
     }
 
+    // On a big wall nothing of the flat's is taught: only the wall itself and, high on it with the button down, the jump.
+    const upWall = f.upWall ?? null;
+    if (upWall !== null && want !== 'wall') want = jumpOpen && f.action && upWall >= WALL_JUMP_AT ? 'pop' : null;
+    // Nor anything as the line comes: "Keep jumping for combos" stood over riders crossing it.
+    if ((f.lineSoon ?? Infinity) < LINE_QUIET_S) want = null;
     if (f.chased || f.tumbling) want = null;
     // (Round 11, clear3: nothing comes up over the run's opening shot until the lens has come to the rider; a lesson
     // learned meanwhile still counts.)

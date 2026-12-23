@@ -102,6 +102,37 @@ export const CORE_POOL = (1 << POWER.wings) | (1 << POWER.ball) | (1 << POWER.ho
 /** A save's first run is offered the two that need no telling. */
 export const CORE_FIRST_POOL = (1 << POWER.wave) | (1 << POWER.spring);
 
+/** The big walls' rules (22 December 2026): no arches. Three of the six are carried by ghosts; ride in one's trail and it is
+ *  yours, held in the lantern until a boost fires it. In the order of their log tokens (input.ts LogEvent.CatchWave on). */
+export const CAUGHT: readonly number[] = [POWER.wave, POWER.wings, POWER.wall];
+/** Ticks in a carrier's trail to take what it carries (out of it, they run back at `cool` a tick), the light it brings, and
+ *  the pull of any trail (m/s2; 1.5 before). Its trail is longer and wider than the slipstream's (from `near` to `far` m
+ *  behind it, `wide` m to a side and `flare` more a metre back, `tall` m up or down): at 35 m/s a sled closing on a ghost was
+ *  through the slipstream before a catch was done. Nothing is caught under `from` m: the pack leaves the line together, and
+ *  a rider who had not yet chosen anything had a power a second in (23 December 2026). */
+export const CATCH = { from: 160, ticks: 48, cool: 0.3, units: 50, pull: 2.4, near: 0.4, far: 20, wide: 2.3, flare: 0.07, tall: 4 } as const;
+/** What a fired power does: the wings' first lift (m/s) and how long they last (ticks); how long the wall runners wait for a
+ *  wall (ticks). The avalanche is WAVE, and it goes through what it meets. */
+export const FIRED = { lift: 9.5, wings: 420, wall: 2700 } as const;
+/** The big walls' wings fly the slope: `high` metres over the snow, up or down to it at most `climb` and `dive` m/s against
+ *  it, and once their time is up down to it at `down`, slowing to `touch` as they set the sled on it (m/s2: `turn`). */
+export const WINGING = { high: 9, climb: 4, dive: 5, down: 9, touch: 1.6, turn: 26 } as const;
+
+/** What each rider of a field of `n` carries (core.ts POWER, -1 nothing), dealt by `seed`: three carry one each, every
+ *  power once, then one in two of the rest. `only`: all of them the one (a save's first run: the avalanche needs no telling). */
+export function fieldPowers(n: number, seed: number, only = -1): number[] {
+  const rng = new Rng(hash32(seed >>> 0, n, 0xca7c));
+  const order = Array.from({ length: n }, (_, i) => i);
+  const out = new Array<number>(n).fill(-1);
+  const deal = [...CAUGHT];
+  for (let k = 0; order.length; k++) {
+    const i = order.splice(rng.int(0, order.length - 1), 1)[0];
+    if (k >= 3 && rng.chance(0.5)) continue;
+    out[i] = only >= 0 ? only : k < 3 ? deal.splice(rng.int(0, deal.length - 1), 1)[0] : CAUGHT[rng.int(0, 2)];
+  }
+  return out;
+}
+
 /** The pool a core run deals from: what it was handed of the six, or all six. */
 export function corePool(pool: number): number {
   const p = pool & CORE_POOL;

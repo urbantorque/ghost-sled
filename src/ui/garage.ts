@@ -4,43 +4,47 @@ import { icon } from './icons';
 import { b9 } from './kit9';
 import { curly } from './words';
 import { tg } from './deck/garage';
-import { ROW_LENGTH } from '../game/lanterns';
 import { paintById } from '../game/paints';
-import { hatArt, paintArt, scarfArt, soundArt, trailArt } from './garageart';
+import { hatArt, paintArt, scarfArt, soundArt } from './garageart';
+import { trailArt } from './trailart';
 import { sledPicture } from './sledpic';
-import type { GarageAct, GarageItemView, GarageShelfKey, GarageSledView, GarageView, GaragePieceShelf } from './garageview';
+import type { LanternTownView } from './contract';
+import type { GarageAct, GarageItemView, GaragePieceShelf, GarageSledView, GarageTierView, GarageView } from './garageview';
 
-// Round 9, the shop lane (G1): the garage's UI, over the place (render/garagescene.ts). Loaded on demand with the
-// place (menus.ts showGarage), never in the first download.
+// The garage (round 9 made it a place, render/garagescene.ts; DECISIONS 514 made the place the page): the sled and its
+// rider fill the screen, and what a player reads or presses stands at the edges, where the title has it. Back and the
+// gifts at the top; the piece's name, its line and its need at the foot on the left; the one button at the foot on the
+// right; and under them a tray, the shelves as words and the shelf as a row of pictures. The panel down the left side
+// that stood here covered a third of the sled, and gave its half to words.
 //
-// Round 9, G6: in the round's language (kit9.ts, kit9.css, tokens.css), as the other screens were brought into it (U4):
-// one ink sheet from the logo's side as every room's (the left of a desk, where the place keeps the rider right of it;
-// the bottom on a phone, under the rider), its heading "Garage" in italic 900 with a quiet Close beside it, as every room and sheet
-// has; the gifts in their marigold, as the results draw them; the shelves as pills, the picked one pressed as
-// settings' quality is (never a filled off-white tab); body words at the system's text weight; the one vermillion
-// only on a purchase or a tier being fitted. The critics of U4's family test found the old kit out of family (an
-// off-white filled tab, regular-weight body copy, a header of mixed pills over the scene).
+// One button, whatever is picked: Buy, Confirm, Wear It, Ride It, Fit (the next part of the sled that is yours) or
+// Light (a town's next lamp). Where there is nothing to press, a line says why. Buying is two taps, as everywhere in
+// the game (Buy arms, Confirm spends; DECISIONS 262).
 //
-// What it is: the shelves as tabs (Sled, Hats, Scarves, Trails, Finishes, Sounds); the shelf's pieces as tiles; the
-// piece picked, its name, what tells it apart, where it comes from and its one action. Picking a tile puts the piece
-// on the rider in the place at once and turns the camera to it (everything is tried on before it is bought). Buying is
-// two taps, as everywhere in the game (Buy arms, Confirm spends; DECISIONS 262). A sled's card names its signature
-// trick with a Watch, lists its track's five tiers and, from the fourth, its post's ornament. The Lantern Row is in
-// the rafters: its button turns the camera up and the card lists the towns.
+// A press on a picture puts the piece on the rider at once and turns the camera to it: everything is tried on before it
+// is bought. A drag on the scene turns the stand. The towns' lamps and the post's ornaments are shelves like the rest.
 //
-// Keyboard, pad and touch reach everything: the tabs are a tablist (arrow keys), the tiles and buttons are buttons,
-// Escape, Backspace and the pad's B close it alone (ui.ts back, the close button's data-fk), and focus returns to the
-// door that opened it (menus.ts). Reduced motion: no slide (every duration a token that is zero under it), the place's
-// camera cuts.
+// Keyboard, pad and touch reach everything: the shelves are a tablist, the pictures a row the arrows move along (one
+// stop for Tab), Escape and the pad's B close it (ui.ts back, the back button's data-fk), and focus returns to the door
+// that opened it (menus.ts). Reduced motion: no slide, and the place's camera and stand cut. Loaded on demand with the
+// place, never in the first download. Every word from the deck (deck/garage.ts).
 
-// Round 10 (W1, W2): every word from the deck (deck/garage.ts).
-const SHELVES: ReadonlyArray<{ key: GarageShelfKey; label: string }> = (['sled', 'hat', 'scarf', 'trail', 'finish', 'sound'] as const).map((key) => ({ key, label: tg(`garage.shelf.${key}`) }));
+/** A tab: a shelf, the ornaments of the lamp post (once the worn sled has one), or the towns' lamps. */
+type Tab = GaragePieceShelf | 'lamps';
+
+const LABEL: Record<Tab, string> = {
+  sled: tg('garage.shelf.sled'),
+  hat: tg('garage.shelf.hat'),
+  scarf: tg('garage.shelf.scarf'),
+  trail: tg('garage.shelf.trail'),
+  finish: tg('garage.shelf.finish'),
+  sound: tg('garage.shelf.sound'),
+  ornament: tg('garage.shelf.ornament'),
+  lamps: tg('garage.shelf.lamps'),
+};
 
 /** The children worth appending (a null is a part left out). */
 const kids = (...xs: Kid[]): Array<Node | string> => xs.filter((x): x is Node | string => x !== null && x !== undefined && x !== false);
-
-/** A tile's state in words (a price is said with its word instead). */
-const STATE_WORD: Record<GarageItemView['state'], string> = { on: tg('garage.state.on'), owned: tg('garage.state.owned'), buy: '', short: '', found: tg('garage.state.found'), later: tg('garage.state.later') };
 
 /** A piece's, a sled's or a town's name: never translated (the game's names, as U4 marks them). */
 const noTr = <T extends HTMLElement>(el: T): T => {
@@ -48,59 +52,82 @@ const noTr = <T extends HTMLElement>(el: T): T => {
   return el;
 };
 
-/** The gifts as the results draw them: the glyph and the figure with its word, in marigold. */
-const gifts = (n: number, cls = ''): HTMLElement => h('span', `gs-gar-gifts${cls ? ` ${cls}` : ''}`, icon('gift'), tg('garage.gifts', { n }));
+const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** What the foot of the screen says and does for the piece picked. */
+interface Foot {
+  name: string;
+  line: string;
+  /** Under the line: where the piece comes from, or a sled's parts. */
+  need?: HTMLElement | null;
+  /** A second thing to press: hear the sound, watch the sled's move. */
+  also?: HTMLElement | null;
+  /** The one button, or the line that stands in its place. */
+  go: HTMLElement | null;
+}
 
 export class GarageUI {
   readonly el: HTMLElement;
   private view: GarageView | null = null;
-  private shelf: GarageShelfKey = 'sled';
-  /** The piece each shelf's card shows (a sled id on the Sled shelf). */
-  private pick: Partial<Record<GarageShelfKey, string>> = {};
+  private tab: Tab = 'sled';
+  /** The piece each shelf has picked (a sled's id, a town's mountain). */
+  private pick: Partial<Record<Tab, string>> = {};
   private armed = '';
   private armTimer = 0;
-  private rafters = false;
-  private readonly sheet: HTMLElement;
+  /** What the foot last showed: a new piece's words arrive, the same piece's only change. */
+  private shown = '';
+  private readonly ui: HTMLElement;
   private readonly heading: HTMLElement;
-  private readonly tabs: HTMLElement;
-  private readonly card: HTMLElement;
-  private readonly strip: HTMLElement;
   private readonly wallet: HTMLElement;
-  private readonly rowBtn: HTMLButtonElement;
+  private readonly words: HTMLElement;
+  private readonly go: HTMLElement;
+  private readonly tabs: HTMLElement;
+  private readonly strip: HTMLElement;
+  private readonly tray: HTMLElement;
   private readonly live: HTMLElement;
 
   constructor(
     private readonly ctx: Ctx,
     private readonly act: (a: GarageAct) => void,
   ) {
-    this.heading = h('h2', 'gs9-sheet-h gs-gar-title', tg('garage.title'));
+    const back = btn(ctx, { cls: 'gs-gar-back', icon: 'back', iconCls: 'gs9-i', aria: tg('garage.close'), fk: 'close-garage', sound: 'back', onClick: () => this.act({ kind: 'close' }) });
+    this.heading = h('h2', 'gs-gar-title', tg('garage.title'));
     this.heading.id = 'gs-gar-title';
     this.heading.tabIndex = -1;
-    const close = b9(ctx, 'quiet', tg('garage.close'), { icon: 'close', fk: 'close-garage', sound: 'back', cls: 'gs-gar-close', onClick: () => this.act({ kind: 'close' }) });
-    const head = h('header', 'gs9-sheet-head gs-gar-head', this.heading, close);
     this.wallet = h('p', 'gs-gar-wallet');
-    this.rowBtn = b9(ctx, 'secondary', tg('garage.rafters'), { icon: 'lantern', fk: 'g-rafters', cls: 'gs9-b-s gs-gar-rafters', onClick: () => this.toggleRafters() });
-    const bar = h('div', 'gs-gar-bar', this.wallet, this.rowBtn);
+    const head = h('header', 'gs-gar-head', back, this.heading, this.wallet);
+    this.words = h('section', 'gs-gar-words');
+    this.words.id = 'gs-gar-panel';
+    this.words.setAttribute('role', 'tabpanel');
+    this.go = h('div', 'gs-gar-go');
     this.tabs = h('div', 'gs-gar-tabs');
     this.tabs.setAttribute('role', 'tablist');
     this.tabs.setAttribute('aria-label', tg('garage.tabs'));
     this.tabs.addEventListener('keydown', (e) => this.tabKeys(e));
-    this.card = h('section', 'gs-gar-card');
-    this.card.id = 'gs-gar-panel';
-    this.card.setAttribute('role', 'tabpanel');
     this.strip = h('div', 'gs-gar-strip');
     this.strip.setAttribute('role', 'group');
     this.strip.setAttribute('aria-label', tg('garage.strip'));
+    this.strip.addEventListener('keydown', (e) => this.stripKeys(e));
+    this.strip.addEventListener('scroll', () => this.edges(), { passive: true });
+    // (A mouse's wheel moves the row along: it has no other way sideways.)
+    this.strip.addEventListener(
+      'wheel',
+      (e) => {
+        if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || this.strip.scrollWidth <= this.strip.clientWidth) return;
+        e.preventDefault();
+        this.strip.scrollLeft += e.deltaY;
+      },
+      { passive: false },
+    );
+    this.tray = h('div', 'gs-gar-tray', this.tabs, h('div', 'gs-gar-shelf', this.strip, this.more(-1), this.more(1)));
     this.live = h('p', 'gs9-sr');
     this.live.setAttribute('aria-live', 'polite');
-    // (From the logo's side, as every room and sheet comes: the place keeps the rider right of it. The family test found
-    // the garage's sheet on the far edge the one sheet out of step.)
-    this.sheet = h('section', 'gs9-sheet gs-gar-sheet', head, bar, this.tabs, this.strip, this.card, this.live);
-    this.sheet.setAttribute('role', 'dialog');
-    this.sheet.setAttribute('aria-modal', 'true');
-    this.sheet.setAttribute('aria-labelledby', this.heading.id);
-    this.el = h('div', 'gs-gar', this.sheet);
-    // Escape closes (on CrazyGames the browser takes it first in fullscreen); any key or tap skips a moment.
+    // (The words, the tray, then the one button: Tab goes from the tile picked to what it does. garage.css places them.)
+    this.ui = h('section', 'gs-gar-ui', head, this.words, this.tray, this.go, this.live);
+    this.ui.setAttribute('role', 'dialog');
+    this.ui.setAttribute('aria-modal', 'true');
+    this.ui.setAttribute('aria-labelledby', this.heading.id);
+    this.el = h('div', 'gs-gar', this.stage(), this.ui);
     this.el.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -109,12 +136,59 @@ export class GarageUI {
     });
   }
 
+  /** The scene's own part of the screen: a drag across it turns the stand, a finger's or a mouse's. */
+  private stage(): HTMLElement {
+    const s = h('div', 'gs-gar-stage');
+    let x = 0;
+    let on = -1;
+    s.addEventListener('pointerdown', (e) => {
+      if (on !== -1 || e.button !== 0) return;
+      on = e.pointerId;
+      x = e.clientX;
+      s.setPointerCapture(e.pointerId);
+      s.classList.add('is-turning');
+      this.act({ kind: 'turn', by: 0, held: true });
+    });
+    s.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== on) return;
+      // (Half a turn for the width of a phone, or 600 px of a desk.)
+      this.act({ kind: 'turn', by: ((e.clientX - x) / Math.min(600, s.clientWidth || 600)) * Math.PI, held: true });
+      x = e.clientX;
+    });
+    const end = (e: PointerEvent): void => {
+      if (e.pointerId !== on) return;
+      on = -1;
+      s.classList.remove('is-turning');
+      this.act({ kind: 'turn', by: 0, held: false });
+    };
+    s.addEventListener('pointerup', end);
+    s.addEventListener('pointercancel', end);
+    return s;
+  }
+
+  /** An arrow at an end of the row while there is more past it: a mouse's way along (the row itself scrolls, and the
+   *  arrow keys walk it, so nothing else needs these). */
+  private more(d: 1 | -1): HTMLElement {
+    const b = h('button', `gs-gar-more ${d < 0 ? 'is-prev' : 'is-next'}`, icon(d < 0 ? 'chevL' : 'chevR'));
+    b.type = 'button';
+    b.tabIndex = -1;
+    b.setAttribute('aria-hidden', 'true');
+    b.addEventListener('click', () => this.strip.scrollBy({ left: d * this.strip.clientWidth * 0.8, behavior: 'smooth' }));
+    return b;
+  }
+
+  private edges(): void {
+    const s = this.strip;
+    this.tray.classList.toggle('has-prev', s.scrollLeft > 4);
+    this.tray.classList.toggle('has-next', s.scrollLeft + s.clientWidth < s.scrollWidth - 4);
+  }
+
   /** Forgets the last open's state (the next opens at the worn sled). */
   reset(): void {
     this.view = null;
     this.pick = {};
-    this.shelf = 'sled';
-    this.rafters = false;
+    this.tab = 'sled';
+    this.shown = '';
     this.disarm();
     this.moment(null);
   }
@@ -140,92 +214,169 @@ export class GarageUI {
     const first = this.view === null;
     this.view = v;
     if (first && v.focus) {
-      this.shelf = v.focus.shelf;
+      this.tab = v.focus.shelf;
       this.pick[v.focus.shelf] = v.focus.id;
     }
-    this.wallet.replaceChildren(gifts(v.wallet), h('span', 'gs-gar-wallet-w', tg('garage.toSpend')));
-    const fk = document.activeElement instanceof HTMLElement && this.el.contains(document.activeElement) ? document.activeElement.dataset.fk : undefined;
+    this.wallet.replaceChildren(icon('gift'), h('b', '', v.wallet.toLocaleString('en-US')), h('span', 'gs9-sr', tg('garage.wallet', { n: v.wallet })));
+    const held = document.activeElement instanceof HTMLElement && this.el.contains(document.activeElement) ? document.activeElement : null;
+    const fk = held?.dataset.fk;
+    const was = this.strip.scrollLeft;
     this.render();
-    if (fk) this.el.querySelector<HTMLElement>(`[data-fk="${CSS.escape(fk)}"]`)?.focus({ preventScroll: true });
+    this.strip.scrollLeft = was;
+    // (The button a purchase was made with may have gone, nothing left to press: the piece's own picture takes focus.)
+    if (fk) (this.el.querySelector<HTMLElement>(`[data-fk="${CSS.escape(fk)}"]`) ?? this.picked())?.focus({ preventScroll: true });
     if (first) {
-      this.card.scrollTop = 0;
-      this.strip.scrollTop = 0;
-      this.strip.scrollLeft = 0;
       this.tryPicked();
-      // (As every sheet: focus lands on its words, not on Close; the picked tile is then a Tab away.)
+      // (As every sheet: focus lands on its words, not on Back.)
       this.heading.focus({ preventScroll: true });
-      this.el.querySelector<HTMLElement>('.gs-gar-tile[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      this.toPicked();
     }
+    this.edges();
+  }
+
+  private picked(): HTMLElement | null {
+    return this.strip.querySelector<HTMLElement>('[aria-pressed="true"]');
+  }
+
+  /** Brings the picked picture into the row's sight (the row only, never the page). */
+  private toPicked(): void {
+    const p = this.picked();
+    if (!p) return;
+    const s = this.strip;
+    const l = p.offsetLeft - s.offsetLeft;
+    if (l < s.scrollLeft + 24) s.scrollLeft = Math.max(0, l - 64);
+    else if (l + p.offsetWidth > s.scrollLeft + s.clientWidth - 24) s.scrollLeft = l + p.offsetWidth - s.clientWidth + 64;
+    this.edges();
+  }
+
+  /** The tabs there are: the ornaments only once the worn sled has its post. */
+  private tabList(v: GarageView): Tab[] {
+    const post = v.sleds.some((s) => s.state === 'on' && s.tiers[3]?.state === 'fitted');
+    return ['sled', 'hat', 'scarf', 'trail', 'finish', 'sound', ...(post ? (['ornament'] as const) : []), ...(v.lanterns.length > 0 ? (['lamps'] as const) : [])];
   }
 
   private render(): void {
     const v = this.view;
     if (!v) return;
-    this.renderTabs();
-    this.rowBtn.setAttribute('aria-pressed', String(this.rafters));
-    this.sheet.classList.toggle('is-rafters', this.rafters);
-    this.card.setAttribute('aria-labelledby', this.rafters ? 'gs-gar-title' : `gs-gar-tab-${this.shelf}`);
-    if (this.rafters) this.renderLanterns(v);
-    else if (this.shelf === 'sled') this.renderSled(v);
-    else this.renderShelf(v, this.shelf);
+    const list = this.tabList(v);
+    if (!list.includes(this.tab)) this.tab = 'sled';
+    this.renderTabs(list);
+    this.words.setAttribute('aria-labelledby', `gs-gar-tab-${this.tab}`);
+    let tiles: HTMLElement[];
+    let foot: Foot | null;
+    if (this.tab === 'lamps') {
+      const t = this.townPicked(v);
+      tiles = v.lanterns.map((x) => this.town(x, x === t));
+      foot = t ? this.townFoot(t, v.wallet) : null;
+    } else if (this.tab === 'sled') {
+      const s = this.sledPicked(v);
+      tiles = v.sleds.map((x) => this.tile('sled', { ...x, id: String(x.id) }, x === s));
+      foot = s ? this.sledFoot(s, v.wallet) : null;
+    } else {
+      const k = this.tab;
+      const it = this.itemPicked(v, k);
+      tiles = this.items(v, k).map((x) => this.tile(k, x, x === it));
+      foot = it ? this.pieceFoot(k, it, v.wallet) : null;
+    }
+    this.strip.className = `gs-gar-strip is-${this.tab}`;
+    this.strip.replaceChildren(...tiles);
+    const at = `${this.tab}:${foot?.name ?? ''}`;
+    this.words.classList.toggle('is-new', at !== this.shown);
+    if (at !== this.shown) {
+      // (The arrival plays again for each piece: the class goes, the box is measured, the class comes back.)
+      this.words.classList.remove('is-new');
+      void this.words.offsetWidth;
+      this.words.classList.add('is-new');
+    }
+    this.shown = at;
+    this.words.replaceChildren(
+      ...kids(
+        foot && noTr(h('h3', 'gs-gar-name', curly(foot.name))),
+        foot && h('p', 'gs-gar-line', curly(foot.line)),
+        foot && (foot.need || foot.also) ? h('div', 'gs-gar-more-row', foot.also ?? null, foot.need ?? null) : null,
+      ),
+    );
+    this.go.replaceChildren(...kids(foot?.go ?? null));
   }
 
-  private renderTabs(): void {
+  private renderTabs(list: readonly Tab[]): void {
     this.tabs.replaceChildren(
-      ...SHELVES.map(({ key, label }) => {
-        const on = key === this.shelf && !this.rafters;
-        const b = btn(this.ctx, { cls: `gs9-b gs-gar-tab${on ? ' is-on' : ''}`, label, fk: `g-tab-${key}`, onClick: () => this.setShelf(key) });
+      ...list.map((key) => {
+        const on = key === this.tab;
+        const b = btn(this.ctx, { cls: `gs-gar-tab${on ? ' is-on' : ''}`, label: LABEL[key], fk: `g-tab-${key}`, onClick: () => this.setTab(key) });
         b.setAttribute('role', 'tab');
         b.id = `gs-gar-tab-${key}`;
         b.setAttribute('aria-selected', String(on));
         b.setAttribute('aria-controls', 'gs-gar-panel');
-        b.tabIndex = on || (this.rafters && key === this.shelf) ? 0 : -1;
+        b.tabIndex = on ? 0 : -1;
         return b;
       }),
     );
   }
 
   private tabKeys(e: KeyboardEvent): void {
-    const i = SHELVES.findIndex((s) => s.key === this.shelf);
+    const v = this.view;
+    if (!v) return;
+    const list = this.tabList(v);
+    const i = list.indexOf(this.tab);
     const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-    const to = e.key === 'Home' ? 0 : e.key === 'End' ? SHELVES.length - 1 : d ? (i + d + SHELVES.length) % SHELVES.length : -1;
+    const to = e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : d ? (i + d + list.length) % list.length : -1;
     if (to < 0) return;
     e.preventDefault();
-    const next = SHELVES[to].key;
-    this.setShelf(next);
-    this.tabs.querySelector<HTMLElement>(`[data-fk="g-tab-${next}"]`)?.focus({ preventScroll: true });
+    this.setTab(list[to]);
+    this.tabs.querySelector<HTMLElement>(`[data-fk="g-tab-${list[to]}"]`)?.focus({ preventScroll: true });
   }
 
-  private setShelf(k: GarageShelfKey): void {
-    this.rafters = false;
-    this.shelf = k;
+  private setTab(k: Tab): void {
+    this.tab = k;
     this.disarm();
     this.render();
-    this.card.scrollTop = 0;
-    this.strip.scrollTop = 0;
     this.strip.scrollLeft = 0;
+    this.toPicked();
+    const on = this.tabs.querySelector<HTMLElement>('.is-on');
+    if (on) this.tabs.scrollLeft = on.offsetLeft - this.tabs.offsetLeft - (this.tabs.clientWidth - on.offsetWidth) / 2;
     this.tryPicked();
   }
 
-  private toggleRafters(): void {
-    this.rafters = !this.rafters;
-    this.disarm();
-    this.act({ kind: 'rafters', on: this.rafters });
-    this.render();
-    if (!this.rafters) this.tryPicked();
+  /** The arrows walk the row, and each step tries the piece on: one stop for Tab, however long the shelf. */
+  private stripKeys(e: KeyboardEvent): void {
+    const all = Array.from(this.strip.querySelectorAll<HTMLElement>('button'));
+    const i = all.indexOf(document.activeElement as HTMLElement);
+    if (i < 0) return;
+    const to = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : -2;
+    if (to === -2) return;
+    e.preventDefault();
+    const next = all[to];
+    const fk = next?.dataset.fk;
+    if (!next || !fk) return;
+    next.click();
+    this.strip.querySelector<HTMLElement>(`[data-fk="${CSS.escape(fk)}"]`)?.focus({ preventScroll: true });
   }
 
   /** The picked piece of the shelf (the worn one by default), tried on in the place. */
   private tryPicked(): void {
     const v = this.view;
-    if (!v || this.rafters) return;
-    if (this.shelf === 'sled') {
+    if (!v) return;
+    if (this.tab === 'lamps') {
+      this.act({ kind: 'rafters', on: true });
+      return;
+    }
+    if (this.tab === 'sled') {
       const s = this.sledPicked(v);
       if (s) this.act({ kind: 'try', shelf: 'sled', id: String(s.id) });
       return;
     }
-    const it = this.itemPicked(v, this.shelf);
-    if (it) this.act({ kind: 'try', shelf: this.shelf, id: it.id });
+    if (this.tab === 'ornament') {
+      // (The ornament stands on the worn sled's post: another sled tried on before it has none.)
+      const own = v.sleds.find((s) => s.state === 'on');
+      if (own) this.act({ kind: 'try', shelf: 'sled', id: String(own.id) });
+    }
+    const it = this.itemPicked(v, this.tab);
+    if (it) this.act({ kind: 'try', shelf: this.tab, id: it.id });
+  }
+
+  private items(v: GarageView, k: Exclude<GaragePieceShelf, 'sled'>): GarageItemView[] {
+    return k === 'ornament' ? v.ornaments : v.shelves[k];
   }
 
   private sledPicked(v: GarageView): GarageSledView | undefined {
@@ -233,9 +384,14 @@ export class GarageUI {
     return v.sleds.find((s) => String(s.id) === id) ?? v.sleds.find((s) => s.state === 'on') ?? v.sleds[0];
   }
 
-  private itemPicked(v: GarageView, k: Exclude<GarageShelfKey, 'sled'>): GarageItemView | undefined {
-    const list = v.shelves[k];
+  private itemPicked(v: GarageView, k: Exclude<GaragePieceShelf, 'sled'>): GarageItemView | undefined {
+    const list = this.items(v, k);
     return list.find((i) => i.id === this.pick[k]) ?? list.find((i) => i.state === 'on') ?? list[0];
+  }
+
+  /** The town picked: the first with a lamp still to light, until one is. */
+  private townPicked(v: GarageView): LanternTownView | undefined {
+    return v.lanterns.find((t) => t.mountain === this.pick.lamps) ?? v.lanterns.find((t) => t.next) ?? v.lanterns[0];
   }
 
   private disarm(): void {
@@ -243,191 +399,175 @@ export class GarageUI {
     this.armed = '';
   }
 
-  /** Buy arms, Confirm spends (two taps everywhere); the arm lapses after a few seconds. */
-  private spend(key: string, go: () => void): void {
-    if (this.armed === key) {
-      this.disarm();
-      go();
-      return;
-    }
-    this.armed = key;
-    window.clearTimeout(this.armTimer);
-    this.armTimer = window.setTimeout(() => {
-      this.armed = '';
-      this.render();
-    }, 4000);
-    this.render();
-    this.card.querySelector<HTMLElement>('[data-fk="g-act"]')?.focus({ preventScroll: true });
+  // ---------------------------------------------------------------- the one button
+
+  /** A purchase: Buy, Fit or Light, its price beside it. The first press arms it (Confirm), the second spends; the arm
+   *  lapses after a few seconds. */
+  private spend(key: string, verb: string, price: number, go: () => void): HTMLElement {
+    const armed = this.armed === key;
+    return b9(this.ctx, 'primary', [armed ? tg('garage.go.confirm') : verb, h('span', 'gs-gar-price', icon('gift'), price.toLocaleString('en-US'))], {
+      fk: 'g-act',
+      cls: `gs-gar-act${armed ? ' is-armed' : ''}`,
+      aria: tg('garage.go.for', { verb: armed ? tg('garage.go.confirm') : verb, n: price }),
+      sound: armed ? 'confirm' : 'tap',
+      onClick: () => {
+        if (this.armed === key) {
+          this.disarm();
+          go();
+          return;
+        }
+        this.disarm();
+        this.armed = key;
+        this.armTimer = window.setTimeout(() => {
+          this.armed = '';
+          this.redraw();
+        }, 4000);
+        this.redraw();
+      },
+    });
   }
 
-  /** What a piece still waits on, said with its figure's word: "80 gifts, 30 more to go". */
+  /** Draws the same state again, its row where it was and its focus kept. */
+  private redraw(): void {
+    if (this.view) this.show(this.view);
+  }
+
+  private use(verb: string, go: () => void): HTMLElement {
+    return b9(this.ctx, 'primary', verb, { fk: 'g-act', cls: 'gs-gar-act', sound: 'confirm', onClick: go });
+  }
+
+  /** Where nothing can be pressed: a glyph and why. */
+  private status(glyph: 'check' | 'lock', text: string): HTMLElement {
+    return h('p', `gs-gar-state is-${glyph}`, icon(glyph), text);
+  }
+
+  /** Short of gifts: the price, and how many more. */
   private short(price: number, wallet: number): HTMLElement {
-    return h('p', 'gs-gar-state', gifts(price), h('span', 'gs-gar-dim', tg('garage.moreToGo', { n: Math.max(0, price - wallet) })));
+    return h('p', 'gs-gar-state is-short', h('span', 'gs-gar-price', icon('gift'), price.toLocaleString('en-US')), tg('garage.more', { n: Math.max(0, price - wallet) }));
   }
 
-  /** The card's one action for a piece: Buy (the primary) or Confirm, Wear, what it is now, or what it waits on. */
-  private action(shelf: GaragePieceShelf, it: { id: string; name: string; price: number; state: GarageItemView['state'] }, wallet: number): HTMLElement {
-    const key = `${shelf}:${it.id}`;
-    if (it.state === 'on') return h('p', 'gs-gar-state is-on', icon('check'), tg(shelf === 'sled' ? 'garage.yourSled' : shelf === 'sound' || shelf === 'finish' || shelf === 'trail' || shelf === 'ornament' ? 'garage.onSled' : 'garage.wearing'));
-    if (it.state === 'owned') return b9(this.ctx, 'secondary', tg(shelf === 'sled' ? 'garage.button.ride' : 'garage.wear'), { fk: 'g-act', sound: 'confirm', cls: 'gs-gar-act', onClick: () => this.act(shelf === 'sled' ? { kind: 'ride', sled: Number(it.id) } : { kind: 'wear', shelf, id: it.id }) });
-    if (it.state === 'buy') {
-      const armed = this.armed === key;
-      return b9(this.ctx, 'primary', tg(armed ? 'garage.confirm' : 'garage.buy', { n: it.price }), { fk: 'g-act', sound: armed ? 'confirm' : 'tap', cls: 'gs-gar-act', onClick: () => this.spend(key, () => this.act({ kind: 'buy', shelf, id: it.id })) });
-    }
-    if (it.state === 'short') return this.short(it.price, wallet);
-    if (it.state === 'later') return h('p', 'gs-gar-state', tg('garage.onSale'));
-    return h('p', 'gs-gar-state', icon('book'), tg('garage.neverSold'));
+  // ---------------------------------------------------------------- what is picked
+
+  private pieceFoot(k: Exclude<GaragePieceShelf, 'sled'>, it: GarageItemView, wallet: number): Foot {
+    const worn = k === 'hat' || k === 'scarf';
+    const go =
+      it.state === 'on'
+        ? this.status('check', tg(worn ? 'garage.wearing' : 'garage.onSled'))
+        : it.state === 'owned'
+          ? this.use(tg(worn ? 'garage.wear' : 'garage.go.use'), () => this.act({ kind: 'wear', shelf: k, id: it.id }))
+          : it.state === 'buy'
+            ? this.spend(`${k}:${it.id}`, tg('garage.go.buy'), it.price, () => this.act({ kind: 'buy', shelf: k, id: it.id }))
+            : it.state === 'short'
+              ? this.short(it.price, wallet)
+              : this.status('lock', tg(it.state === 'later' ? 'garage.onSale' : 'garage.state.found'));
+    return {
+      name: it.name,
+      line: it.blurb,
+      need: it.from && it.state !== 'on' && it.state !== 'owned' ? h('p', 'gs-gar-need', curly(it.from)) : null,
+      also: k === 'sound' ? b9(this.ctx, 'secondary', tg('garage.listen'), { icon: 'speaker', fk: 'g-listen', cls: 'gs-gar-also', onClick: () => this.act({ kind: 'listen', id: it.id }) }) : null,
+      go,
+    };
   }
 
-  private renderShelf(v: GarageView, k: Exclude<GarageShelfKey, 'sled'>): void {
-    const it = this.itemPicked(v, k);
-    const listen = k === 'sound' && it ? b9(this.ctx, 'quiet', tg('garage.listen'), { icon: 'speaker', fk: 'g-listen', onClick: () => this.act({ kind: 'listen', id: it.id }) }) : null;
-    this.card.replaceChildren(...kids(
-      ...(it
-        ? [
-            noTr(h('h3', 'gs-gar-name', curly(it.name))),
-            h('p', 'gs-gar-blurb', curly(it.blurb)),
-            it.from ? h('p', 'gs-gar-from', curly(it.from)) : null,
-            h('div', 'gs-gar-acts', this.action(k, it, v.wallet), listen),
-          ]
-        : []),
-    ));
-    this.strip.replaceChildren(...v.shelves[k].map((p) => this.tile(k, p, p.id === it?.id)));
+  private sledFoot(s: GarageSledView, wallet: number): Foot {
+    const owned = s.state === 'on' || s.state === 'owned';
+    // (Its five parts: a dot for each, and the next one named. The one button fits it, on the sled that is yours.)
+    const at = s.tiers.findIndex((t) => t.state !== 'fitted');
+    const next = at < 0 ? null : s.tiers[at];
+    let go: HTMLElement;
+    if (s.state === 'owned') go = this.use(tg('garage.go.ride'), () => this.act({ kind: 'ride', sled: s.id }));
+    else if (s.state === 'buy') go = this.spend(`sled:${s.id}`, tg('garage.go.buy'), s.price, () => this.act({ kind: 'buy', shelf: 'sled', id: String(s.id) }));
+    else if (s.state === 'short') go = this.short(s.price, wallet);
+    else if (s.state === 'found') go = this.status('lock', tg('garage.state.found'));
+    else if (next?.state === 'open') go = this.spend(`fit:${s.id}:${at}`, tg('garage.go.fit'), next.price, () => this.act({ kind: 'fit', sled: s.id }));
+    else if (next?.state === 'short') go = this.short(next.price, wallet);
+    else go = this.status('check', tg('garage.yourSled'));
+    return {
+      name: s.name,
+      line: s.trait,
+      need: owned ? this.parts(s, next) : s.from ? h('p', 'gs-gar-need', curly(s.from)) : null,
+      also: b9(this.ctx, 'secondary', tg('garage.watch'), { icon: 'play', fk: 'g-watch', cls: 'gs-gar-also', aria: tg('garage.watchMove', { name: s.signature }), onClick: () => this.act({ kind: 'watch', sled: s.id }) }),
+      go,
+    };
   }
+
+  /** A sled's five parts: a dot each, filled once fitted, and the next one with what it waits on. */
+  private parts(s: GarageSledView, next: GarageTierView | null): HTMLElement {
+    const n = s.tiers.filter((t) => t.state === 'fitted').length;
+    const dots = h('span', 'gs-gar-dots', ...s.tiers.map((t) => h('i', t.state === 'fitted' ? 'is-fitted' : t === next ? 'is-next' : '')));
+    dots.setAttribute('role', 'img');
+    dots.setAttribute('aria-label', tg('garage.partsAria', { n, of: s.tiers.length }));
+    const word = !next ? tg('garage.partsAll') : next.state === 'ride' ? tg('garage.part.ride', { part: next.name, n: next.linesToGo }) : tg('garage.part.next', { part: next.name });
+    return h('p', 'gs-gar-parts', dots, h('span', '', curly(word)));
+  }
+
+  private townFoot(t: LanternTownView, wallet: number): Foot {
+    const n = t.next;
+    return {
+      name: cap(t.town),
+      line: tg('garage.towns.lit', { lit: t.lit, of: t.of }),
+      need: h('p', 'gs-gar-need', tg('garage.towns.line')),
+      go: !n
+        ? this.status('check', tg('garage.towns.all'))
+        : n.affordable
+          ? this.spend(`light:${t.mountain}`, tg('garage.go.light'), n.price, () => this.act({ kind: 'light', town: n.id }))
+          : this.short(n.price, wallet),
+    };
+  }
+
+  // ---------------------------------------------------------------- the row of pictures
 
   /** A tile's picture (DECISIONS 504: the garage shows its pieces, it listed them in words): a sled's own portrait,
-   *  drawn by the game; a look's drawing, made from the numbers the game builds the piece from. The name says it. */
-  private picture(k: GarageShelfKey, id: string): HTMLElement {
+   *  drawn by the game; a look's drawing, made from the numbers the game builds the piece from. An ornament has no
+   *  drawing: its name stands there, and the place shows it. */
+  private picture(k: GaragePieceShelf, p: { id: string; name: string }): HTMLElement {
     const pic = h('span', `gs-gar-pic is-${k}`);
     pic.setAttribute('aria-hidden', 'true');
-    if (k === 'sled') pic.append(sledPicture(Number(id)));
-    else pic.innerHTML = k === 'hat' ? hatArt(id) : k === 'scarf' ? scarfArt(id) : k === 'trail' ? trailArt(id) : k === 'finish' ? paintArt(paintById(id).hex) : soundArt(id);
+    if (k === 'sled') pic.append(sledPicture(Number(p.id)));
+    else if (k === 'ornament') pic.append(noTr(h('span', 'gs-gar-pic-word', curly(p.name))));
+    else pic.innerHTML = k === 'hat' ? hatArt(p.id) : k === 'scarf' ? scarfArt(p.id) : k === 'trail' ? trailArt(p.id) : k === 'finish' ? paintArt(paintById(p.id).hex) : soundArt(p.id);
     return pic;
   }
 
-  private tile(k: GarageShelfKey, p: { id: string; name: string; price: number; state: GarageItemView['state']; isNew?: boolean }, on: boolean): HTMLElement {
-    // (A trail, a paint or a sound is on your sled, not worn: the tile says what the card says.)
-    const word = p.state === 'buy' || p.state === 'short' ? tg('garage.gifts', { n: p.price }) : k === 'sled' && p.state === 'on' ? tg('garage.yourSled') : p.state === 'on' && k !== 'hat' && k !== 'scarf' ? tg('garage.state.onSled') : STATE_WORD[p.state];
+  private tile(k: GaragePieceShelf, p: { id: string; name: string; price: number; state: GarageItemView['state']; isNew?: boolean }, on: boolean): HTMLElement {
+    const priced = p.state === 'buy' || p.state === 'short';
+    const word = p.isNew ? tg('garage.new') : priced ? p.price.toLocaleString('en-US') : p.state === 'on' ? tg('garage.tile.on') : p.state === 'owned' ? tg('garage.state.owned') : tg('garage.tile.found');
+    const glyph = priced ? icon('gift') : p.state === 'on' ? icon('check') : p.state === 'owned' ? null : icon('lock');
+    const said = priced ? tg('garage.gifts', { n: p.price }) : word;
+    return this.cell(k, p.id, `is-${p.state}${p.isNew ? ' is-new' : ''}`, on, `${curly(p.name)}, ${said}`, this.picture(k, p), h('span', 'gs-gar-tile-state', glyph, word), () => {
+      this.act({ kind: 'try', shelf: k, id: p.id });
+      this.live.textContent = tg('garage.tried', { name: curly(p.name) });
+    });
+  }
+
+  /** A town: its eight lamps, the lit ones lit. */
+  private town(t: LanternTownView, on: boolean): HTMLElement {
+    const pic = h('span', 'gs-gar-pic is-lamps', ...Array.from({ length: t.of }, (_, i) => icon('lantern', i < t.lit ? 'is-lit' : '')));
+    pic.setAttribute('aria-hidden', 'true');
+    return this.cell('lamps', t.mountain, t.next ? 'is-owned' : 'is-on', on, `${cap(t.town)}, ${tg('garage.towns.lit', { lit: t.lit, of: t.of })}`, pic, noTr(h('span', 'gs-gar-tile-state', cap(t.town))), () => {
+      this.live.textContent = cap(t.town);
+    });
+  }
+
+  private cell(k: Tab, id: string, cls: string, on: boolean, aria: string, pic: HTMLElement, state: HTMLElement, then: () => void): HTMLElement {
     const b = btn(this.ctx, {
       // (The picked tile is is-picked: is-on is the state of a piece worn, and the two read as one.)
-      cls: `gs-gar-tile${on ? ' is-picked' : ''} is-${p.state}`,
-      fk: `g-tile-${k}-${p.id}`,
+      cls: `gs-gar-tile${on ? ' is-picked' : ''} ${cls}`,
+      fk: `g-tile-${k}-${id}`,
+      aria,
       onClick: () => {
-        this.pick[k] = p.id;
+        this.pick[k] = id;
         this.disarm();
-        this.render();
-        this.act({ kind: 'try', shelf: k, id: p.id });
-        this.live.textContent = tg('garage.tried', { name: curly(p.name) });
+        this.redraw();
+        this.toPicked();
+        then();
       },
     });
-    const glyph = p.state === 'buy' || p.state === 'short' ? icon('gift') : p.state === 'on' ? icon('check') : null;
-    b.append(...kids(this.picture(k, p.id), noTr(h('span', 'gs-gar-tile-name', curly(p.name))), h('span', 'gs-gar-tile-state', glyph, word), p.isNew ? h('span', 'gs9-tag gs-gar-new', tg('garage.new')) : null));
+    b.append(pic, state);
     b.setAttribute('aria-pressed', String(on));
+    // (One stop for Tab: the picked one. The arrows walk the row, and the pad reads data-rove, padnav.ts.)
+    b.tabIndex = on ? 0 : -1;
+    b.dataset.rove = '';
     return b;
-  }
-
-  private renderSled(v: GarageView): void {
-    const s = this.sledPicked(v);
-    if (!s) return;
-    const sledItem = { id: String(s.id), name: s.name, price: s.price, state: s.state };
-    const owned = s.state === 'on' || s.state === 'owned';
-    // (DECISIONS 504: five pips, and the words of the one part that is next; five rows of words stood here.)
-    const at = s.tiers.findIndex((t) => t.state !== 'fitted');
-    const pips = h(
-      'ol',
-      'gs-gar-pips',
-      ...s.tiers.map((t, i) => {
-        const li = h('li', `gs-gar-pip${t.state === 'fitted' ? ' is-fitted' : i === at ? ' is-next' : ''}`, t.state === 'fitted' ? icon('check') : null);
-        li.setAttribute('aria-label', t.state === 'fitted' ? `${t.name}, ${tg('garage.fitted')}` : t.name);
-        return li;
-      }),
-    );
-    const tiers = h(
-      'div',
-      'gs-gar-tiers',
-      ...s.tiers.flatMap((t, i) => {
-        if (i !== at) return [];
-        const key = `fit:${s.id}:${i}`;
-        const what =
-          t.state === 'fitted'
-            ? h('span', 'gs-gar-tier-state is-fitted', icon('check'), tg('garage.fitted'))
-            : t.state === 'later'
-              ? h('span', 'gs-gar-tier-state', s.tiers[i - 1] ? tg('garage.after', { part: s.tiers[i - 1].name.toLowerCase() }) : tg('garage.afterFirst'))
-              : !owned
-                ? h('span', 'gs-gar-tier-state', tg('garage.once'))
-                : t.state === 'ride'
-                  ? h('span', 'gs-gar-tier-state', tg('garage.rideMore', { n: t.linesToGo }))
-                  : t.state === 'short'
-                    ? h('span', 'gs-gar-tier-state', gifts(t.price), h('span', 'gs-gar-dim', tg('garage.moreToGo', { n: Math.max(0, t.price - v.wallet) })))
-                    : b9(this.ctx, 'primary', tg(this.armed === key ? 'garage.confirm' : 'garage.fit', { n: t.price }), { fk: 'g-act', cls: 'gs9-b-s gs-gar-fit', onClick: () => this.spend(key, () => this.act({ kind: 'fit', sled: s.id })) });
-        return [h('div', `gs-gar-tier is-${t.state}${t.state === 'open' && owned ? ' is-next' : ''}`, h('span', 'gs-gar-tier-name', t.name), h('span', 'gs-gar-tier-what', curly(t.what)), what)];
-      }),
-    );
-    const postOpen = s.tiers[3]?.state === 'fitted';
-    const ornaments = postOpen
-      ? h(
-          'section',
-          'gs-gar-orns',
-          h('h4', 'gs9-cap gs-gar-sub', tg('garage.post.head')),
-          h(
-            'div',
-            'gs-gar-orn-row',
-            ...v.ornaments.map((o) => {
-              const b = btn(this.ctx, {
-                cls: `gs-gar-chip${o.state === 'on' ? ' is-on' : ''} is-${o.state}`,
-                label: curly(o.name),
-                fk: `g-orn-${o.id}`,
-                disabled: o.state === 'found' || o.state === 'later',
-                onClick: () => {
-                  this.act({ kind: 'try', shelf: 'ornament', id: o.id });
-                  if (o.state === 'owned') this.act({ kind: 'wear', shelf: 'ornament', id: o.id });
-                  if (o.state === 'buy') this.spend(`ornament:${o.id}`, () => this.act({ kind: 'buy', shelf: 'ornament', id: o.id }));
-                },
-              });
-              b.title = curly(o.state === 'found' ? `${o.name}: ${o.from}` : o.blurb);
-              if (o.state === 'found' || o.state === 'later') b.setAttribute('aria-label', curly(o.state === 'found' ? `${o.name}, ${o.from}` : tg('garage.postLater', { name: o.name })));
-              b.setAttribute('aria-pressed', String(o.state === 'on'));
-              return b;
-            }),
-          ),
-        )
-      : null;
-    this.card.replaceChildren(...kids(
-      noTr(h('h3', 'gs-gar-name', curly(s.name))),
-      h('p', 'gs-gar-blurb', curly(s.trait)),
-      s.from ? h('p', 'gs-gar-from', curly(s.from)) : null,
-      h('div', 'gs-gar-acts', this.action('sled', sledItem, v.wallet)),
-      h('div', 'gs-gar-sig', h('p', 'gs-gar-sig-line', h('strong', '', curly(s.signature)), curly(`: ${s.signatureHow}`)), b9(this.ctx, 'quiet', tg('garage.watch'), { icon: 'play', fk: 'g-watch', cls: 'gs9-b-s', onClick: () => this.act({ kind: 'watch', sled: s.id }) })),
-      h('h4', 'gs9-cap gs-gar-sub', tg('garage.parts')),
-      pips,
-      tiers,
-      ornaments,
-    ));
-    this.strip.replaceChildren(...v.sleds.map((x) => this.tile('sled', { id: String(x.id), name: x.name, price: x.price, state: x.state }, x.id === s.id)));
-  }
-
-  private renderLanterns(v: GarageView): void {
-    const towns = v.lanterns;
-    this.card.replaceChildren(...kids(
-      h('h3', 'gs-gar-name', tg('garage.towns.head')),
-      h('p', 'gs-gar-blurb', tg('garage.towns.line', { n: ROW_LENGTH })),
-      towns.length
-        ? h(
-            'ul',
-            'gs-gar-towns',
-            ...towns.map((t) => {
-              const n = t.next;
-              const key = `light:${t.mountain}`;
-              const act = n
-                ? n.affordable
-                  ? b9(this.ctx, 'secondary', tg(this.armed === key ? 'garage.confirm' : 'garage.towns.light', { n: n.price }), { icon: 'lantern', fk: `g-light-${t.mountain}`, cls: 'gs9-b-s', onClick: () => this.spend(key, () => this.act({ kind: 'light', town: n.id })) })
-                  : h('span', 'gs-gar-tier-state', tg('garage.towns.next'), gifts(n.price), h('span', 'gs-gar-dim', tg('garage.moreToGo', { n: Math.max(0, n.price - v.wallet) })))
-                : h('span', 'gs-gar-tier-state is-fitted', icon('check'), tg('garage.towns.all'));
-              return h('li', 'gs-gar-town', noTr(h('span', 'gs-gar-town-name', curly(t.town.charAt(0).toUpperCase() + t.town.slice(1)))), h('span', 'gs-gar-town-lit', tg('garage.towns.lit', { lit: t.lit, of: t.of })), act);
-            }),
-          )
-        : h('p', 'gs-gar-note', tg('garage.towns.none')),
-    ));
-    this.strip.replaceChildren();
   }
 }

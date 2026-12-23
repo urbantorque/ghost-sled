@@ -2249,6 +2249,20 @@ export class Sfx {
       case 'synergy':
         this.synergy(t);
         break;
+      case 'tuck': {
+        const v = this.voice(t, 0.4, 0, 0.7, PRIO.low);
+        pluck(v, t, this.note(4 + b.n * 2), 0.05 + 0.014 * b.n, 0.28, 4);
+        fmBell(v, t, this.note(11 + b.n * 2), 0.018 + 0.006 * b.n, 0.35, 3, 0.8);
+        break;
+      }
+      case 'power':
+        if (b.phase === 'fired') {
+          const v = this.voice(t, 0.55, 0, 1.4, PRIO.payoff);
+          whoosh(v, t, 0.6, 500, 6200, 0.1, 1.2);
+          thump(v, t, 92, 38, 0.34, 0.16);
+          this.synergy(t + 0.06);
+        }
+        break;
       case 'showdown':
         if (b.phase === 'start') this.showdownStart(b, t);
         else if (b.phase === 'lost') this.showdownLost(b, t);

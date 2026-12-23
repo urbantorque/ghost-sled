@@ -3,10 +3,11 @@ import { giveTiers, setFitted, sledShop, trackOf, trackPrice } from './tracks';
 import { type AlbumRun, awardStickers, stickersFor } from './album';
 import { type ContractRun, settleContracts } from './contracts';
 import { lightDay } from './flame';
-import { type GoalContext, type LostTo, type NextGoal, type PrimaryButton, nextGoals, primaryButton } from './goals';
+import { type GoalContext, type HomeGoal, type LostTo, type NextGoal, type PrimaryButton, nextGoals, primaryButton } from './goals';
 import type { PoolGhostData } from './ghostdata';
 import type { Board } from './ladder';
 import { leagueXp, settleLeague } from './league';
+import { medalsAt, trackAt } from './medals';
 import type { RunSummary } from './missions';
 import type { SaveData } from './save';
 import { mountainName } from '../ui/deck/names';
@@ -107,8 +108,14 @@ export interface SpineRun {
   board: Board | null;
   open: readonly string[];
   dailyReady: boolean;
+  /** After today's race with nothing left near there: the mountain to go back to (goals.ts homeGoal). */
+  home?: HomeGoal | null;
   /** A Cup run: the week's pool, for its league. */
   cupPool?: readonly PoolGhostData[];
+  /** The one ladder (medals.ts): what the save's medals are worth with this run's, what this run raised of them, and what it
+   *  raised of today's race's. The game's runs carry it. Without it a run pays the experience table above (the career
+   *  harness's measure of rounds 8 to 12). */
+  medals?: { worth: number; rise: number; day: number };
   /** The run's record, for the album's frames. */
   record?: string;
   nightLegs?: number;
@@ -306,7 +313,7 @@ export function settleSpine(d: SaveData, run: SpineRun, prior: SpineSettlement |
 
   // Contracts: the day's three once the Almanac opens them, and the standing form contract.
   const cr: ContractRun = { key: run.key, finished: run.sum.finished, time: run.time, passes: run.passed, perfects: run.sum.perfects, setPieces: run.moments.filter((m) => m.won).length, tricks: new Set(run.tricks.map((k) => k.key)).size, lights: run.sum.lights, nearMisses: run.sum.nearMisses, dashes: run.sum.dashes, stageGolds: run.stageMedals.filter((m) => m >= 3).length };
-  const co = settleContracts(d.contracts, run.day, cr, { seed: d.missions.seed ?? 0, open: run.open, recent, daily: featureOpen(d, 'contracts') });
+  const co = run.medals ? { save: d.contracts, met: [], bonus: false, formMet: null, xp: 0 } : settleContracts(d.contracts, run.day, cr, { seed: d.missions.seed ?? 0, open: run.open, recent, daily: featureOpen(d, 'contracts') });
   d.contracts = co.save;
   for (const m of co.met) gains.push({ kind: 'contract', text: m, durable: true });
   if (co.bonus) gains.push({ kind: 'contract', text: td('details.goals.all'), durable: true });
@@ -330,7 +337,19 @@ export function settleSpine(d: SaveData, run: SpineRun, prior: SpineSettlement |
   // The day's first run counts twice, up to firstOfDay more.
   const base = ticks.reduce((a, k) => a + k.xp, 0);
   if (fl.lit.lit) ticks.push({ source: 'firstOfDay', label: td('details.tick.firstOfDay'), xp: Math.min(XP.firstOfDay, base) });
-  const xp = ticks.reduce((a, k) => a + k.xp, 0);
+  // The one ladder: the medals alone move it, and a save from before them starts where it stood.
+  let rise: { carry: number; day: number } | null = null;
+  let paid = ticks.reduce((a, k) => a + k.xp, 0);
+  if (run.medals) {
+    ticks.length = 0;
+    const r = d.rank;
+    const day = r?.day ?? 0;
+    const carry = r?.carry ?? Math.max(0, medalsAt(r?.xp ?? 0) - (run.medals.worth - run.medals.rise + day));
+    rise = { carry, day: day + run.medals.day };
+    paid = Math.max(0, trackAt(run.medals.worth + rise.day + carry) - (r?.xp ?? 0));
+    if (paid > 0) ticks.push({ source: 'medal', label: td('details.tick.medals'), xp: paid });
+  }
+  const xp = paid;
   recent[recent.length - 1].xp = xp;
 
   // The rank and the Almanac: pages turned open now, and a backlog (a seeded save) opens one more a run.
@@ -343,7 +362,7 @@ export function settleSpine(d: SaveData, run: SpineRun, prior: SpineSettlement |
   // the next runs, so a big first run opens one page and the next runs each open one more.)
   const claimed = Math.min(pageAfter, claimedBefore + 1);
   const toldBefore = d.rank?.told;
-  d.rank = { xp: xpAfter, claimed, ...(toldBefore ? { told: toldBefore } : {}) };
+  d.rank = { xp: xpAfter, claimed, ...(rise ? { carry: rise.carry, ...(rise.day > 0 ? { day: rise.day } : {}) } : {}), ...(toldBefore ? { told: toldBefore } : {}) };
   const opened: OpenedReward[] = [];
   for (let n = claimedBefore + 1; n <= claimed; n++) {
     for (const r of ALMANAC[n - 1].rewards) {
@@ -367,7 +386,8 @@ export function settleSpine(d: SaveData, run: SpineRun, prior: SpineSettlement |
   // The month's chapter, and once it is done the oldest one unfinished.
   // (The month's chapter opens on a save's second run: a first run has one or two things to show.)
   const ck = chapterKey(run.day);
-  if (chapterOf(ck) && d.runs >= 2) {
+  // (Not beside the medals: a month's own track was a second ladder. Its pieces are the garage's, to buy.)
+  if (!run.medals && chapterOf(ck) && d.runs >= 2) {
     const chapters = { ...(d.chapters ?? {}) };
     chapters[ck] ??= { xp: 0, claimed: 0 };
     let key = ck;
@@ -392,7 +412,7 @@ export function settleSpine(d: SaveData, run: SpineRun, prior: SpineSettlement |
   }
 
   // The next run: every goal in reach, and the one button.
-  const ctx: GoalContext = { key: run.key, mi: run.mi, day: run.day, board: run.board, lostTo: run.lostTo, duelWon: run.duelWon !== null || run.crowned, dailyReady: run.dailyReady };
+  const ctx: GoalContext = { key: run.key, mi: run.mi, day: run.day, board: run.board, run: { time: run.time, laps: run.stageSeconds }, lostTo: run.lostTo, duelWon: run.duelWon !== null || run.crowned, dailyReady: run.dailyReady, home: run.home ?? null };
   const goals = nextGoals(d, ctx);
   const primary = primaryButton(goals);
   return {

@@ -1,3 +1,4 @@
+import './posters.css';
 import { biomeArt } from './art';
 import type { MountainCard } from './contract';
 import { h } from './dom';

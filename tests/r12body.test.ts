@@ -714,7 +714,9 @@ describe("the chase through a slow of the picture alone (camera.ts): it follows 
     // frame from the leap's first air frame to its landing, heroK about 0.7 there and fading at 20 a second; on the
     // landing frame a stomp (the feed 0.35 for 0.13 s, the picture 0.1 for its hold), today's ward on both channels, or a
     // fall (the feed 0.35 for 0.1 s, the picture 0.1 for 0.12 s). Against the same leap with nothing slowed, frame by frame:
-    // within 0.1 m. The old arm closed 0.6 m in through the stomp's hold, 1.3 m through the ward and 0.8 m through the fall.)
+    // within 0.2 m. (0.1 before DECISIONS 509. The chase now stands 3.95 m back here, not 3.59, so the lens has 0.67 m to
+    // pull back from the hero frame, not 0.31, and a slow plays that pull slowly: 0.14 m behind through the stomp, 0.17
+    // through the fall, 0.195 through the ward.) The old arm closed 0.6 m in through the stomp's hold, 1.3 m through the ward and 0.8 m through the fall.)
     type Key = { at: number; scale: number };
     const leap = (render: readonly Key[] | null, feed: readonly Key[] | null): { d: number[]; hk: number[]; L: number } => {
       const cam = new ChaseCamera();
@@ -751,10 +753,10 @@ describe("the chase through a slow of the picture alone (camera.ts): it follows 
     const ward = leap(WARD_CURVE, WARD_CURVE);
     const fall = leap([{ at: 0, scale: STOMP_HOLD_SCALE }, { at: 0.12, scale: STOMP_HOLD_SCALE }, { at: 0.12 + 1e-4, scale: 1 }], [{ at: 0, scale: 0.35 }, { at: 0.1, scale: 0.35 }, { at: 0.1 + 1e-4, scale: 1 }]);
     const L = plain.L;
-    for (let i = L; i <= L + Math.floor(h * 60 + 1e-9); i++) expect(Math.abs(stomp.d[i] - plain.d[i])).toBeLessThan(0.1);
+    for (let i = L; i <= L + Math.floor(h * 60 + 1e-9); i++) expect(Math.abs(stomp.d[i] - plain.d[i])).toBeLessThan(0.2);
     for (let i = L; i < L + 20; i++) {
-      expect(Math.abs(ward.d[i] - plain.d[i])).toBeLessThan(0.1);
-      expect(Math.abs(fall.d[i] - plain.d[i])).toBeLessThan(0.1);
+      expect(Math.abs(ward.d[i] - plain.d[i])).toBeLessThan(0.2);
+      expect(Math.abs(fall.d[i] - plain.d[i])).toBeLessThan(0.2);
     }
     // (The camera's rule, so the arm cannot come back unseen.)
     const cam = readFileSync(new URL('../src/render/camera.ts', import.meta.url), 'utf8');

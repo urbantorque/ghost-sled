@@ -925,7 +925,7 @@ export class Props {
       this.push('halo', this.v, this.q, this.s);
     }
     const km = this.arches ? kmInChunk(i) : 0;
-    if (km) {
+    if (km && c.pipeK(km * 1000) === 0) {
       // The arch stands over the 1,000 m line, its beam about 7 m over the higher of its two posts'
       // footings (the posts reach well below the snow on the lower side).
       const z = km * 1000;
@@ -1177,6 +1177,8 @@ export class Props {
   }
 
   private pushM(key: string, m: Matrix4, pick = 0, r = 1, g = 1, bl = 1): void {
+    // (Whatever asked for it, nothing is dressed on a big wall's face.)
+    if (this.course.pipeFace(m.elements[12], -m.elements[14])) return;
     if (this.collecting) {
       let arr = this.collecting.get(key);
       if (!arr) this.collecting.set(key, (arr = { m: [], p: [], c: [] }));

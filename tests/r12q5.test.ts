@@ -366,22 +366,17 @@ describe("item 6: in a wide frame the finish shot keeps the rider's hat under th
   });
 });
 
-// ------------------------------------------------------------------------------- item 8: the title's doors at 907x510
+// ------------------------------------------------------------------------------- item 8: the title's doors at any size
 
-describe("item 8: a short frame up to 960 px keeps the four doors in one row by their words (screens.css)", () => {
-  it('the doors drop their glyphs and wear the New badge on their corner up to 960 px wide and 560 px tall', () => {
-    const css = readFileSync('src/ui/screens.css', 'utf8').replace(/\r\n/g, '\n');
-    const m = css.match(/@media \(min-aspect-ratio: 1\/1\) and \(max-height: 560px\) and \(max-width: 960px\) \{([\s\S]*?)\n\}/);
-    expect(m).not.toBeNull();
-    expect(m![1]).toMatch(/\.gs9-door > \.gs9-i \{\s+display: none;/);
-    expect(m![1]).toMatch(/\.gs9-new \{\s+position: absolute;/);
-    // (The critic's n4: a dot, its word not drawn, inside the door's padding (0.85em, about 12 px): no first line runs
-    // under it, the Daily and Cup door's included.)
-    const dot = m![1].match(/\.gs9-new \{([^}]*)\}/)![1];
-    expect(dot).toMatch(/width: 10px;/);
-    expect(dot).toMatch(/height: 10px;/);
-    expect(dot).toMatch(/font-size: 0;/);
-    expect(dot).toMatch(/right: -1px;/);
+describe('item 8: the title says its three doors as round buttons, big enough to press at any size (DECISIONS 510)', () => {
+  it('never under 48 px, side by side, and one with something new wears a gift-coloured ring', () => {
+    const css = readFileSync('src/ui/title.css', 'utf8').replace(/\r\n/g, '\n');
+    const ico = css.match(/\n\.gs-tm-ico \{([^}]*)\}/)![1];
+    const least = (p: string): number => Number(ico.match(new RegExp(`\\b${p}: clamp\\((\\d+)px`))![1]);
+    expect(least('width')).toBeGreaterThanOrEqual(48);
+    expect(least('height')).toBeGreaterThanOrEqual(48);
+    expect(css.match(/\n\.gs-tm-icons \{([^}]*)\}/)![1]).toMatch(/display: flex;/);
+    expect(css).toMatch(/\.gs-tm-ico\.is-new,[^}]*\{\s+box-shadow: inset 0 0 0 3px var\(--c-gift\);/);
   });
 });
 

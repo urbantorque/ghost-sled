@@ -3,7 +3,7 @@
 // (scripts/playtest/r9-shop-econ.ts, milestone 0's economy.ts pointed here). Nothing of the game imports this.
 
 import { CHAPTERS as ALMANAC_CHAPTERS } from '../../src/game/almanac';
-import { HATS, ORNAMENTS, SCARVES, SETS as GARAGE_SETS, SET_SHARES as SHARES, SOUNDS, TRAILS, ornamentById, scarfById, trailById, type Source as GameSource } from '../../src/game/garage';
+import { HATS, ORNAMENTS, SCARVES, SETS as GARAGE_SETS, SET_MEDALS, SOUNDS, TRAILS, ornamentById, scarfById, trailById, type Source as GameSource } from '../../src/game/garage';
 import { PAINTS } from '../../src/game/paints';
 import { SLED_SHOP, TRACK_LINES as LINES, trackPrice } from '../../src/game/tracks';
 
@@ -31,7 +31,7 @@ const conv = (s: GameSource, price: number, shelf: ShelfId): Source => {
     case 'almanac':
       return { kind: 'almanac', page: s.page };
     case 'set':
-      return { kind: 'set', mountain: s.mountain, share: SHARES[s.piece] };
+      return { kind: 'set', mountain: s.mountain, share: SET_MEDALS[s.piece] / 12 };
     case 'chapter':
       return { kind: 'chapter', month: s.month, page: shelf === 'scarf' ? 3 : shelf === 'trail' ? 6 : 8, price };
     default:
@@ -61,7 +61,8 @@ export interface SledLook {
 export const SLEDS: readonly SledLook[] = SLED_SHOP.map((s) => ({ id: s.key, index: s.index, name: s.name, source: s.from === 'shop' ? { kind: 'shop', price: s.price } : s.from === 'almanac' ? { kind: 'almanac', page: s.page ?? 5 } : { kind: 'free' } }));
 
 export const TRACK_LINES = LINES;
-export const SET_SHARES = SHARES;
+/** (DECISIONS 512: a set opens by its mountain's medals, 4, 8 and 12 of 12. This older script still counts in shares.) */
+export const SET_SHARES: readonly number[] = SET_MEDALS.map((n) => n / 12);
 export const CHAPTER_PRICES = { scarf: 260, trail: 380, ornament: 320 } as const;
 
 export const SETS = Object.entries(GARAGE_SETS).map(([mountain, ids]) => ({ mountain, name: mountain, motif: '', scarf: { name: scarfById(ids[0]).name, reads: '' }, trail: { name: trailById(ids[1]).name, reads: '' }, ornament: { name: ornamentById(ids[2]).name, reads: '' } }));
