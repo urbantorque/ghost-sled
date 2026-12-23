@@ -8646,7 +8646,7 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      - *Seen:* held upright, an arch's name runs off the screen's edge as the sled comes close to it.
      - *Still the owner's:* people watched (`PLAYTEST.md`), a real phone, Safari and Firefox, the sound.
 507. **Big walls, and everything else the independent review asked for, on the owner's word** ("Implement all", 22 December;
-     "Carry on", 23 December). 507 to 514 are one piece of work on the branch `big-walls`, not merged or published.
+     "Carry on", 23 December). 507 to 514 are one piece of work on the branch `big-walls`, merged and published in 515.
      - *The review* (`shots/review-independent/REVIEW.md`): the scenery thrills and the choices do not. The five mountains
        drift 7 to 13 m sideways in 4,500, so nothing ever throws a sled at a wall, and a wall was a detour under 5 m up.
      - *The walls:* nine stretches of 160 to 330 m where the course bends hard between banks of 25 m radius, about 13 m high
@@ -8727,3 +8727,15 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      Gablefall"; "Gablefall at day's end" did not say what had come.)
 514. **The garage is the sled** (22 December). It fills the screen over a tray of pictures, with one button whatever is
      picked. Buying is still two taps. The old panel and its styles are gone.
+515. **Big walls and the rest of the review merged and published on the owner's word** ("Push and commit everything, give me
+     the latest public link to test and share with friends", 23 December).
+     - *Merged:* `big-walls` into `main` by fast-forward, 0543a15e to 134dcf3e (507 to 514), and pushed.
+     - *Published:* the release build of 134dcf3e to `gh-pages`, 0f97dfed to 3739499b, live at
+       https://urbantorque.github.io/ghost-sled/ 59 s after the push. Online racing (502) is still off.
+     - *Checked before:* tsc clean; the whole suite, 3,419 tests, the 2 expected fails among them, run before the last edit
+       to the UI test page, which no release carries; 95.14 MB whole, 122 files, 12.17 MB at first; the build's own first
+       21 seconds ridden.
+     - *Checked live:* all 122 files answer, the 93 of code, page, font and pictures byte for byte and the 29 of music at
+       their sizes. In headless Chrome: the plain link on a 390x844 screen, Ride pressed and 14 s ridden, its Ride button
+       up in 3.4 s; a first race to its results on a desktop's screen. Console clean.
+     - *Still the owner's:* people watched (`PLAYTEST.md`), a real phone, Safari and Firefox, the sound.
