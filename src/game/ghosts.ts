@@ -1,5 +1,5 @@
 import { paceOf } from './slowriders';
-import { CAUGHT, fieldPowers } from '../sim/core';
+import { fieldPowers } from '../sim/core';
 import { type RiderPoint, type RivalEvent, RivalWatch, draftsOn } from '../sim/rivals';
 import { riderByName } from '../bot/roster';
 import { type Course, type Ramp, courseFor } from '../sim/course';
@@ -7,7 +7,7 @@ import { isCoreRecord, isTracksRecord } from '../sim/replay';
 import { greatLift } from './shortrun';
 import type { GhostKind } from '../ui/contract';
 import type { GhostRole } from './beats';
-import { AIR_RATE, OPENER_HEAD, OPENER_AIR, OPENER_MIN, IDLE_MAX, PACE_MAX, PACE_MIN, openerEnd, openerLead, openerOf, openerRate, PACE_AIM, PACE_EVERY, PACE_FROM, easeSpeed, idleOffset, ownOnMap, paceRate, playedOnMap, PACE_OPEN, reading, type Slip, slipMap, slowMap, stringOffset } from './pacer';
+import { AIR_RATE, OPENER_HEAD, OPENER_AIR, OPENER_MIN, IDLE_MAX, PACE_MAX, PACE_MIN, openerEnd, openerLead, openerOf, openerRate, PACE_AIM, PACE_EVERY, PACE_FROM, easeSpeed, idleOffset, ownOnMap, paceRate, playedOnMap, PACE_OPEN, PACK_AIR, PACK_MAX, PACK_MIN, packGap, reading, type Slip, slipMap, slowMap, stringOffset } from './pacer';
 import { slipsFor } from './gates';
 import { hashString } from '../sim/prng';
 import { FINISH_Z, type Standing } from './standing';
@@ -56,6 +56,8 @@ export interface GhostEntry {
   rival?: boolean;
   /** It reads your pace as you ride (pacer.ts). */
   reads?: boolean;
+  /** It rides in the pack: in its real place, drawn in to where you can see it (pacer.ts packGap). */
+  pack?: boolean;
   /** One of The Twelve you race head to head (gates.ts rivalPace): the rate its record plays at, and the seconds its slips
    *  give back. */
   duel?: { pace: number; lost: number };
@@ -106,12 +108,10 @@ export interface GhostTrack {
   swing0?: number;
   /** The power-up it carries (core.ts POWER), or -1: yours once you have ridden in its trail (rivals.ts RivalWatch). */
   power: number;
-  /** The tick it was brought in beside you at a stage line (relay), or -1: from then on it rides its own run from there. */
-  joined: number;
   /** The rate a rider reading you rides at, under the air's. */
   rate: number;
   own: OwnRun | null;
-  /** The same of every rider, for one brought in at a stage line (relay), whose `own` it becomes. */
+  /** The same of every rider: `own` is this one, for a rider whose clock is moved. */
   read: OwnRun | null;
   samples: number;
   ticks: number;
@@ -159,19 +159,7 @@ export interface GhostPose {
   tier: number;
 }
 
-export type RaceEvent = { type: 'pass'; track: GhostTrack; first: boolean } | { type: 'joined'; track: GhostTrack } | { type: 'passedBy'; track: GhostTrack } | { type: 'crashed'; track: GhostTrack };
-
-/** The stage relay (GhostRace.relay): nobody within this long (s) of you brings one in; */
-export const RELAY_NEAR_S = 1.5;
-/** one at least this far off (s), out of your sight; */
-export const RELAY_FAR_S = 3.5;
-/** this far ahead of you (s, and m at least); */
-export const RELAY_AHEAD_S = 1.1;
-export const RELAY_AHEAD_M = 26;
-/** with at least this much run (m) to the line left; */
-export const RELAY_LEAST_M = 700;
-/** and the one whose pace over it is nearest this share of the seconds your last stage took: a touch quicker. */
-export const RELAY_PACE = 0.98;
+export type RaceEvent = { type: 'pass'; track: GhostTrack; first: boolean } | { type: 'passedBy'; track: GhostTrack } | { type: 'crashed'; track: GhostTrack };
 
 export function emptyPose(): GhostPose {
   return { x: 0, y: 0, z: 0, heading: 0, airYaw: 0, airPitch: 0, lean: 0, speed: 0, carve: 0, grounded: true, drifting: false, dashing: false, warded: false, fall: 0, done: false, sinceDone: 0, finished: false, move: 0, grab: 0, tier: 0 };
@@ -373,6 +361,8 @@ export class GhostManager {
   private paceTick = 0;
   private paceV = 0;
   private readers = 0;
+  /** Any rider of this field rides in the pack. */
+  private packed = false;
   /** Your quickest reading this run (the opener sees you slow against it, pacer.ts openerLead). */
   private openerPeak = 0;
   /** How far the sled has been left to itself, 0 to 1 (pacer.ts leftAlone): the riders reading it ride on. Set a frame. */
@@ -430,14 +420,14 @@ export class GhostManager {
       t.distance = m.distance;
       t.tricks = t.pace === 1 && t.swing === 0 ? m.tricks : m.tricks.map((v, i) => (i % 4 === 0 ? at(v) : v));
       t.read = { ticks: m.ticks, crashTick: m.crashTick, finishTick: m.finishTick, stageTicks: m.stageTicks, tricks: m.tricks };
-      if (t.entry.reads) t.own = t.read;
+      if (t.entry.reads || t.entry.pack) t.own = t.read;
       // (Round 8, the first pass: a first run's opener left the line a moment before you, pacer.ts OPENER_HEAD.)
-      if (t.own && this.tracks.filter((k) => k.entry.reads).indexOf(t) === openerOf(this.readers)) {
+      if (t.entry.reads && this.tracks.filter((k) => k.entry.reads).indexOf(t) === openerOf(this.readers)) {
         t.warp = { from: 0, at: OPENER_HEAD, rate: t.rate };
         t.warps = [0, OPENER_HEAD, t.rate];
         t.swing0 = t.swing;
         t.swing = 0;
-        this.retime(t, t.own, t.warp);
+        this.retime(t, t.read, t.warp);
       }
       t.ready = m.samples > 0;
       if (this.tracks.every((k) => k.ready)) this.onReady?.();
@@ -467,7 +457,6 @@ export class GhostManager {
       swingEnd: 0,
       map: null,
       warp: null,
-      joined: -1,
       power: -1,
       rate: e.duel?.pace ?? paceOf(e.record),
       own: null,
@@ -491,6 +480,7 @@ export class GhostManager {
     this.paceTick = 0;
     this.paceV = 0;
     this.readers = this.tracks.filter((t) => t.entry.reads).length;
+    this.packed = this.tracks.some((t) => t.entry.pack);
     this.openerPeak = 0;
     this.leftAlone = 0;
     const msg: WorkerIn = { type: 'replay', jobs: this.tracks.map((t) => ({ id: t.entry.id, record: t.entry.record })) };
@@ -770,7 +760,7 @@ export class GhostManager {
   /** A first run's riders read you (pacer.ts). Cheap and rare: once a quarter of a second, and never
    *  with no rider reading. riding is false once your run is over: they ride on at the rate they had. */
   pace(tick: number, z: number, riding: boolean, finishZ = FINISH_Z, open = PACE_OPEN): void {
-    if (this.readers === 0 || tick < this.paceAt) return;
+    if ((this.readers === 0 && !this.packed) || tick < this.paceAt) return;
     this.paceAt = tick + PACE_EVERY;
     // (The opener reads your speed now, not the eased one: it looks over its shoulder.)
     const vNow = tick > this.paceTick ? ((z - this.paceZ) * 60) / (tick - this.paceTick) : 0;
@@ -778,6 +768,7 @@ export class GhostManager {
     this.openerPeak = Math.max(this.openerPeak, this.paceV);
     this.paceZ = z;
     this.paceTick = tick;
+    if (this.packed) this.packRide(tick, z, riding, finishZ);
     // (Round 9: the course's own line and last stage.)
     const reads = riding && reading(z, finishZ, open);
     const aim = z + (this.paceV * PACE_AIM) / 60;
@@ -805,14 +796,46 @@ export class GhostManager {
         t.rate = openerRate(t.rate, ahead ? (this.ownAt(t, z + (vNow * PACE_AIM) / 60 + openerLead(vNow, this.openerPeak), s) - own) / PACE_AIM : t.pace, ahead, t.pace, waiting);
       } else t.rate = reads ? paceRate(t.rate, (this.ownAt(t, aim + stringOffset(k, this.readers, aim, finishZ) + idleOffset(this.leftAlone, aim, finishZ), s) - own) / PACE_AIM, least, most) : paceRate(t.rate, t.pace);
       const flying = (t.frames[s * FRAME_STRIDE + F_FLAGS] & FLAG_GROUNDED) === 0;
-      t.warp = { from: tick, at: own, rate: flying ? Math.max(t.rate, waiting || (waits && t.rate < PACE_MIN) ? OPENER_AIR : AIR_RATE) : t.rate };
-      if (!t.warps) {
-        t.warps = [];
-        t.swing0 = t.swing;
-      }
-      t.warps.push(t.warp.from, t.warp.at, t.warp.rate);
-      t.swing = 0;
-      this.retime(t, t.own, t.warp);
+      this.rewarp(t, t.own, tick, own, flying ? Math.max(t.rate, waiting || (waits && t.rate < PACE_MIN) ? OPENER_AIR : AIR_RATE) : t.rate);
+    }
+  }
+
+  /** From this tick on a rider rides on another clock, and what still lies ahead of it moves with that. */
+  private rewarp(t: GhostTrack, o: OwnRun, tick: number, at: number, rate: number): void {
+    t.warp = { from: tick, at, rate };
+    if (!t.warps) {
+      t.warps = [];
+      t.swing0 = t.swing;
+    }
+    t.warps.push(tick, at, rate);
+    t.swing = 0;
+    this.retime(t, o, t.warp);
+  }
+
+  /** Where a rider is on its real run at a tick, whatever clock it is shown on. */
+  private realZ(t: GhostTrack, tick: number): number {
+    const own = clock({ pace: t.pace, swing: t.swing0 ?? t.swing, swingEnd: t.swingEnd, map: t.map, warp: null }, tick);
+    const i = Math.max(0, Math.min(t.samples - 1, Math.round(own / SAMPLE_EVERY - 1)));
+    return t.frames![i * FRAME_STRIDE + F_Z];
+  }
+
+  /** The pack (pacer.ts packGap): each rider heads for its real place, drawn in to where you can see it. */
+  private packRide(tick: number, z: number, riding: boolean, finishZ: number): void {
+    // (Read where both will be PACE_AIM ticks on, so a rider about to fall on its real run is already coming back to you.)
+    const aim = z + (this.paceV * PACE_AIM) / 60;
+    const pack = this.tracks.filter((t) => t.entry.pack && t.ready && t.frames && t.own).map((t) => ({ t, gap: this.realZ(t, tick + PACE_AIM) - aim }));
+    for (const { t, gap } of pack) {
+      const own = clock(t, tick);
+      const o = t.own!;
+      if (own >= (o.finishTick >= 0 ? o.finishTick : o.ticks)) continue;
+      const s = Math.max(0, Math.min(t.samples - 1, Math.round(own / SAMPLE_EVERY - 1)));
+      const order = pack.filter((q) => q.t !== t && q.gap > 0 === gap > 0 && Math.abs(q.gap) < Math.abs(gap)).length;
+      const to = aim + packGap(gap, order);
+      // (Over the line there is nothing to aim at: the last seconds are ridden at the pace it has.)
+      if (!riding) t.rate = paceRate(t.rate, t.pace);
+      else if (to < finishZ) t.rate = paceRate(t.rate, (this.ownAt(t, to, s) - own) / PACE_AIM, PACK_MIN, PACK_MAX);
+      const flying = (t.frames![s * FRAME_STRIDE + F_FLAGS] & FLAG_GROUNDED) === 0;
+      this.rewarp(t, o, tick, own, flying ? Math.max(t.rate, PACK_AIR) : t.rate);
     }
   }
 
@@ -846,61 +869,6 @@ export class GhostManager {
 
   /** The riders the run's watch was made over, by its own index. */
   private probed: readonly GhostTrack[] = [];
-
-  /**
-   * The stage relay (22 December 2026): as you cross a stage line with nobody within RELAY_NEAR_S, a rider from the field
-   * who is out of sight, ahead or behind, takes up the next stage just in front of you. It rides its own recorded run from
-   * there, at its own pace; only where it starts moves. Never your best, a friend, a grudge or a rival: those are raced
-   * from the top. One of The Twelve only when nobody else in the field can (a mountain's first visit is ridden mostly
-   * against them, and was won alone); what each is judged on after the race is still its own real run (realStanding). `stageS`: the seconds your last stage took and its metres, for who rides most like you.
-   */
-  relay(tick: number, z: number, v: number, stageS: number, stageM: number, lineZ: number): GhostTrack | null {
-    if (this.readers > 0 || lineZ - z < RELAY_LEAST_M || v < 8) return null;
-    const gapS = (t: GhostTrack): number => (this.zAt(t, tick) - z) / v;
-    for (const t of this.tracks) {
-      if (!t.ready || clock(t, tick) >= t.samples * SAMPLE_EVERY) continue;
-      if (Math.abs(gapS(t)) <= RELAY_NEAR_S) return null;
-    }
-    const aim = z + Math.max(RELAY_AHEAD_M, v * RELAY_AHEAD_S);
-    let best: { t: GhostTrack; at: number; off: number } | null = null;
-    for (const t of this.tracks) {
-      const e = t.entry;
-      if (!t.ready || !t.read || !t.frames || t.joined >= 0 || (e.kind !== 'pool' && e.kind !== 'daily') || e.rival || e.nemesis) continue;
-      if (Math.abs(gapS(t)) < RELAY_FAR_S || (t.finishTick >= 0 && tick >= t.finishTick)) continue;
-      const at = this.ownAt(t, aim, 0);
-      const to = this.ownAt(t, Math.min(lineZ, aim + RELAY_LEAST_M), 0);
-      // (It must ride the stretch: neither falling as it comes in nor stopping short of it.)
-      if (to >= t.samples * SAMPLE_EVERY) continue;
-      let falls = false;
-      for (let k = Math.max(0, Math.round(at / SAMPLE_EVERY) - 2); k * SAMPLE_EVERY < at + 120; k++) if (k < t.samples && t.frames[k * FRAME_STRIDE + F_FLAGS] & (FLAG_FALLING | FLAG_DOWN | FLAG_UP)) falls = true;
-      if (falls) continue;
-      const theirs = (to - at) / 60 / t.rate / Math.min(lineZ - aim, RELAY_LEAST_M);
-      const off = Math.abs(theirs / Math.max(1e-3, stageS / stageM) - RELAY_PACE) + (riderByName(e.name) !== null ? 1e3 : 0);
-      if (!best || off < best.off) best = { t, at, off };
-    }
-    if (!best) return null;
-    const t = best.t;
-    const own = (t.own = t.read!);
-    if (!t.warps) {
-      t.warps = [];
-      t.swing0 = t.swing;
-    }
-    t.warp = { from: tick, at: best.at, rate: t.rate };
-    t.warps.push(tick, best.at, t.rate);
-    t.swing = 0;
-    // (What it had not reached as it was, and has now: as you cross.)
-    for (let i = 0; i < own.stageTicks.length; i++) if (own.stageTicks[i] <= best.at && t.stageTicks[i] > tick) t.stageTicks[i] = tick;
-    this.retime(t, own, t.warp);
-    t.joined = tick;
-    // (And it always brings something to take.)
-    if (this.dealt && t.power < 0) t.power = CAUGHT[tick % CAUGHT.length];
-    t.status = -1;
-    this.news.push({ type: 'joined', track: t });
-    return t;
-  }
-
-  /** Riders brought in since the last race(): told there. */
-  private news: RaceEvent[] = [];
 
   /** The tick of its own run a rider reaches z, looking on from sample s. */
   private ownAt(t: GhostTrack, z: number, s: number): number {
@@ -982,8 +950,7 @@ export class GhostManager {
     const pose = emptyPose();
     return (tick, me) => {
       for (let i = 0; i < tracks.length; i++) {
-        // (Just brought in: not a rider you passed, nor one level with you, until it has ridden a moment.)
-        if ((tracks[i].joined >= 0 && tick - tracks[i].joined < 45) || !this.pose(tracks[i], tick, pose) || (pose.done && !pose.finished)) {
+        if (!this.pose(tracks[i], tick, pose) || (pose.done && !pose.finished)) {
           them[i] = null;
           continue;
         }
@@ -995,8 +962,7 @@ export class GhostManager {
 
   /** Update overtakes for the player's progress at a tick. */
   race(tick: number, playerZ: number): RaceEvent[] {
-    const out: RaceEvent[] = this.news;
-    this.news = [];
+    const out: RaceEvent[] = [];
     for (const t of this.tracks) {
       if (!t.ready) continue;
       const gz = this.zAt(t, tick);

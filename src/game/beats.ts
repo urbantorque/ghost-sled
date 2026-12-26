@@ -65,7 +65,7 @@ export interface GhostRef {
 }
 export type BankTier = 0 | 1 | 2 | 3;
 export type PassWord = 'jostle' | 'beat' | 'duelWon' | 'heldOff' | 'slung' | 'tookBack' | 'double' | 'triple' | 'streak' | 'yourBest' | 'passed';
-export type RaceNews = 'joined' | 'wipeout' | 'wipeoutBehind' | 'pulledAway' | 'unlockTease';
+export type RaceNews = 'wipeout' | 'wipeoutBehind' | 'pulledAway' | 'unlockTease';
 export type FinaleOutcome = 'caught' | 'hopped' | 'dodged' | 'rode' | 'passed' | 'outran';
 
 interface B {

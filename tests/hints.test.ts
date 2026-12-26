@@ -198,6 +198,13 @@ describe('the first ride: steer, crouch, jump', () => {
     expect(shows(play(new HintCoach(), h, at({ power: true, cells: 1 }), BOOST_SETTLE_S + 0.6))).toEqual(['crouch']);
   });
 
+  it('from run 2 the boost waits for no card, no straight and no rider to leave, only a calm moment (DECISIONS 530)', () => {
+    const h: HintCounts = { steer: 1, crouch: 1, pop: 1 };
+    const later = (o: Partial<HintFrame>) => () => first({ runs: 1, timer: 20, lit: true, litCard: false, near: true, straight: false, ...o });
+    expect(shows(play(new HintCoach(), h, later({}), BOOST_SETTLE_S + 0.5))).toEqual(['dash']);
+    for (const o of [{ busy: true }, { setPiece: true }, { drifting: true }, { lit: false }]) expect(shows(play(new HintCoach(), h, later(o), 2)).filter((k) => k === 'dash'), JSON.stringify(o)).toEqual([]);
+  });
+
   it('brings the boost on run 1 at the first quiet lit cell, once the three lessons are done or spent', () => {
     // Lit, but the lessons not done: nothing.
     const c = new HintCoach();
@@ -243,7 +250,7 @@ describe('the first ride: steer, crouch, jump', () => {
     const h: HintCounts = { steer: 1, crouch: 1, pop: 1 };
     // A crash inside the beat: nothing came up.
     const c = new HintCoach();
-    expect(shows(play(c, h, () => ground({ runs: 1, timer: 20, lit: true, cells: 2 }), BOOST_SETTLE_S - 0.3))).toEqual([]);
+    expect(shows(play(c, h, () => ground({ runs: 1, timer: 20, lit: true, cells: 2 }), BOOST_SETTLE_S - 0.1))).toEqual([]);
     expect(shows(play(c, h, () => ground({ runs: 1, timer: 21, lit: true, cells: 2, tumbling: true }), 1))).toEqual([]);
     // Up again: not for BOOST_CALM_S.
     const after = play(c, h, (i) => ground({ runs: 1, timer: 22 + i * DT, lit: true, cells: 2 }), BOOST_CALM_S + 2);
@@ -251,13 +258,13 @@ describe('the first ride: steer, crouch, jump', () => {
     expect(after[0].t).toBeGreaterThanOrEqual(BOOST_CALM_S - 2 * DT);
     // A cell gone with no boost (a save) is the same as a fall.
     const d = new HintCoach();
-    play(d, h, () => ground({ runs: 1, timer: 20, lit: true, cells: 3 }), BOOST_SETTLE_S - 0.3);
+    play(d, h, () => ground({ runs: 1, timer: 20, lit: true, cells: 3 }), BOOST_SETTLE_S - 0.1);
     const saved = play(d, h, (i) => ground({ runs: 1, timer: 21 + i * DT, lit: true, cells: 2 }), BOOST_CALM_S + 2);
     expect(saved[0].t).toBeGreaterThanOrEqual(BOOST_CALM_S - 2 * DT);
     // (Round 12, q3: a save that takes no whole cell, a Guardian Wisp's, a Last Lamp's or a Stone Lantern's half, is a save
     // too: the run's wards rose, the critic's q5.)
     const w = new HintCoach();
-    play(w, h, () => ground({ runs: 1, timer: 20, lit: true, cells: 2, wards: 0 }), BOOST_SETTLE_S - 0.3);
+    play(w, h, () => ground({ runs: 1, timer: 20, lit: true, cells: 2, wards: 0 }), BOOST_SETTLE_S - 0.1);
     const warded = play(w, h, (i) => ground({ runs: 1, timer: 21 + i * DT, lit: true, cells: 2, wards: 1 }), BOOST_CALM_S + 2);
     expect(shows(warded)[0]).toBe('dash');
     expect(warded[0].t).toBeGreaterThanOrEqual(BOOST_CALM_S - 2 * DT);

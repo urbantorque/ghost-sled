@@ -62,14 +62,15 @@ export function firstMet(what: FirstKind, h: Counts, runs: number): boolean {
 }
 
 /** What the HUD may show of the lantern this run (HudTeach): from run 2 (run 1's comes with its first save,
- *  frame()); the key cap once the boost's tip has shown or a boost has been spent. */
+ *  frame()), wearing the key that spends it (DECISIONS 530: it waited for the boost's tip, which needs a quiet straight on
+ *  the snow and never came in three first rides, so a full lantern sat there with no way to say what it was for). */
 export function hudTeachOf(h: Counts, seen: Counts, runs: number): HudTeach {
   // (Round 11, clear3: and the wake and the drift once taught, so no style word comes before its lesson.)
   const met = (k: string): boolean => (h[k] ?? 0) > 0 || (seen[k] ?? 0) > 0 || runs > SEASONED_RUNS;
   // (Round 11, clear3: a move done by chance before its lesson's run does not name it: "Max drift +700" on run 2 named a
   // thing taught on run 4. Its tip shown teaches it at once.)
   const taught = (k: HintKind): boolean => (seen[k] ?? 0) > 0 || runs > SEASONED_RUNS || ((h[k] ?? 0) > 0 && runs >= (LESSON_RUN[k] ?? 0));
-  return { lantern: runs >= 1, boost: (seen.dash ?? 0) > 0 || (h.dash ?? 0) > 0 || runs > SEASONED_RUNS, ward: firstMet('ward', h, runs), lit: firstMet('lantern', h, runs), wake: taught('draft'), drift: taught('drift'), combo: firstMet('combo', h, runs) || met('combo'), gift: taught('gift') };
+  return { lantern: runs >= 1, boost: runs >= 1 || (seen.dash ?? 0) > 0 || (h.dash ?? 0) > 0, ward: firstMet('ward', h, runs), lit: firstMet('lantern', h, runs), wake: taught('draft'), drift: taught('drift'), combo: firstMet('combo', h, runs) || met('combo'), gift: taught('gift') };
 }
 
 /** The rows of "How to ride" a save has been taught, in the sheet's order: each once its lesson or tip has shown (or

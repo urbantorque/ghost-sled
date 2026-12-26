@@ -42,6 +42,7 @@ export const RESULTS = {
   'results.gap.title': 'Your gap to {name}, top to bottom',
   'results.gap.bad': '{place}, {s} s',
   'results.row.open': 'Beat {name} to open {mountain}',
+  'results.row.openAll': 'Beat {name} all the way to open {mountain}',
   'results.row.win': 'Beat {name} to win the {sled}',
   'results.card.sled': 'You won the {sled}',
   'results.card.sledOpen': '{mountain} is open too.',

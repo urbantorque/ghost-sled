@@ -1,7 +1,7 @@
 import { STAGE_LENGTHS } from '../sim/course';
 import { FLAG_GROUNDED, FRAME_STRIDE, F_FLAGS, SAMPLE_EVERY } from './ghostdata';
 
-// A rider's clock when a steady pace is not enough. Two jobs, and neither touches the sim: where a ghost
+// A rider's clock when a steady pace is not enough. Three jobs, and none touches the sim: where a ghost
 // is at a tick was only ever presentation, and the one way a ghost reaches the sim is the logged draft
 // bit, so a replay of your run never asks these riders anything.
 //
@@ -12,13 +12,18 @@ import { FLAG_GROUNDED, FRAME_STRIDE, F_FLAGS, SAMPLE_EVERY } from './ghostdata'
 // speeds a rider can plausibly ride, and the string opens as you go, so the riders ahead of you come back
 // to be caught. Near the line they stop reading you and ride on at the pace they had, so the last stretch
 // is a real race: nothing changes under you when it matters. Your best, a grudge and a friend never read
-// you, and neither does anyone from the second run on, or on a Daily or a Cup, whose field is shared.
+// you.
+//
+// The second is the pack, every run after that (DECISIONS 530, packGap). Each rider still rides its own
+// recorded run and keeps its real order, but how far off it is drawn is squeezed: 200 m down the course is
+// shown as 30. Before it a race was a clock: seven recordings strung over half a kilometre, a rider in view for
+// 16% of it. The rider at the gate, your best, a grudge and a friend keep their true distance.
 //
 // What such a rider did in your race stands in your results, but a grudge or a rematch rides its real run,
 // so those are decided on that (ghosts.ts realStanding). The rider beside you at the crash may be a 2:30
 // rider who was only waiting for you, and it would come back 1.7 km up the road.
 //
-// The second is a slow rider in the air. A rider slowed to half speed flew at half speed, and a jump at
+// The third is a slow rider in the air. A rider slowed to half speed flew at half speed, and a jump at
 // half speed has a quarter of its gravity. So a slower rider's time is taken back on the ground: it flies
 // near true speed (slowMap) and still reaches the line on its real time.
 //
@@ -32,9 +37,10 @@ export const PACE_FROM = 30;
 /** How far ahead a rider aims, in ticks. Shorter chases every wobble, longer lets you get away. */
 export const PACE_AIM = 240;
 /** The rates a rider reading you may play its run at. The top end is what holds a rider to a strong
- *  first run for most of it; past that you really do ride away from it. */
+ *  first run for most of it; past that you really do ride away from it. (1.12 until 26 December 2026: a good newcomer rode
+ *  the whole of a first race with nobody in view.) */
 export const PACE_MIN = 0.35;
-export const PACE_MAX = 1.12;
+export const PACE_MAX = 1.3;
 /** Most a rate moves in one reading. Up gently, so nobody rockets past; down twice as fast, because a
  *  rider easing off ahead of you is what lets you back into the race after a tumble. */
 export const PACE_SLEW = 0.03;
@@ -163,6 +169,30 @@ export function leftAlone(idleTicks: number): number {
 /** The metres the whole string is drawn on ahead of a sled left alone (stringOffset's own, on top). */
 export function idleOffset(left: number, z: number, finishZ: number): number {
   return left * (IDLE_AHEAD - STRING_BACK + WANDER + STRING_OPENS * Math.min(1, Math.max(0, z / finishZ)));
+}
+
+// The pack (26 December 2026, DECISIONS 530): every run after a mountain's first. The crowd rode fixed recordings, so it strung
+// out, and a rider "within 1.5 s" was 67 m up the road, a dozen pixels tall: one was in view for 16% of a ride. Now its order
+// is its own and only its distance is drawn in. Whoever is ahead of you on its real run is ahead of you here, you pass it when
+// your ride has truly caught it, and it is never so far up the road that you cannot see it. Your best, a friend, a grudge and
+// the run's rival are not the pack: they ride their real gaps, for those are what you are judged on.
+
+/** How far off the nearest rider ahead of you ever stands, and each one past it, metres; and the nearest behind. */
+export const PACK_AHEAD = 20;
+export const PACK_BEHIND = 14;
+export const PACK_STEP = 6;
+/** The rates the pack may play its runs at: never a crawl when you fall, and quick enough to hold a strong rider. */
+export const PACK_MIN = 0.45;
+export const PACK_MAX = 1.6;
+/** And the slowest it flies (AIR_RATE for any other): on a course that is half air, the roofs of Gablefall, a rider held to
+ *  0.85 in every leap leaves a beginner behind for good. */
+export const PACK_AIR = 0.65;
+
+/** Where a pack rider stands off you, metres (+ ahead), for its real gap: the same side, level when level, and never past its
+ *  place in the queue (`order`, 0 the nearest to you on that side). */
+export function packGap(real: number, order: number): number {
+  const far = (real > 0 ? PACK_AHEAD : PACK_BEHIND) + PACK_STEP * order;
+  return Math.sign(real) * far * (1 - Math.exp(-Math.abs(real) / far));
 }
 
 /** A real time (seconds) a rider who read you can be raced on, against your time or your pace to the line. */

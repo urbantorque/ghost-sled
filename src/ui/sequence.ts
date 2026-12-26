@@ -344,6 +344,8 @@ export function storyRow(m: ResultsModel): StoryRow | null {
   const g = m.nextGoal ?? null;
   if (g?.kind === 'duel' && g.name && (g.id || g.sled)) {
     const name = calledName(g.name);
+    // (A save's short first run may have beaten them already, on its own short course: what opens the next is the whole one.)
+    if (g.id && m.stageOnly) return { kind: 'lock', text: cap(tr('results.row.openAll', { name, mountain: midPlace(shortMountain(mountainName(g.id))) })) };
     return { kind: 'lock', text: cap(g.id ? tr('results.row.open', { name, mountain: midPlace(mountainName(g.id)) }) : tr('results.row.win', { name, sled: g.sled ?? '' })) };
   }
   const big = bigPrize(m);

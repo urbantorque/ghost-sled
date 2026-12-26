@@ -191,14 +191,14 @@ describe('n2 and n19: only a wreck pass steps the place without its hold', () =>
     expect(route(false)).not.toContain('wreckNow');
   });
 
-  it('a pass undone inside its second never steps the place, so its words are never said (hud.ts placeWhy)', () => {
-    // (3rd; passed at 10 s into 2nd; passed back at 10.5 s: the shown place never moves.)
+  it('a pass undone inside its hold never steps the place, so its words are never said (hud.ts placeWhy)', () => {
+    // (3rd; passed at 10 s into 2nd; passed back before PLACE_HOLD_MS is out: the shown place never moves.)
     let shown = 3;
     let truth = 3;
     let wantAt = 0;
     const steps: number[] = [];
     for (let t = 9000; t < 14_000; t += FRAME) {
-      const want = t >= 10_000 && t < 10_500 ? 2 : 3;
+      const want = t >= 10_000 && t < 10_000 + PLACE_HOLD_MS - 2 * FRAME ? 2 : 3;
       if (want !== truth) {
         truth = want;
         wantAt = t;

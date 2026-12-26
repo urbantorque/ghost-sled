@@ -114,8 +114,8 @@ export const BOOST_SHOWS = 2;
 export const BOOST_CELLS_RUN1 = 2;
 /** Round 12 (q3): the boost's tip starts only after this long (s) with nothing between it and its moment: a beat in which
  *  a fall or a save still stops it (m1's sheet: "Tap here to boost" up 0.2 s before a crash's save took a cell, read as
- *  the tap's doing). */
-export const BOOST_SETTLE_S = 1;
+ *  the tap's doing). (DECISIONS 530: 1 s until 26 December 2026: a ride half in the air had one such second a race.) */
+export const BOOST_SETTLE_S = 0.3;
 /** Round 12 (q3): and never within this long (s) after a fall or a save. */
 export const BOOST_CALM_S = 3;
 /** The landing: from this long (s) before touchdown, on a flight of at least FLIGHT_S all told, three times a run. */
@@ -470,7 +470,7 @@ export class HintCoach {
     // (Round 11, clear4: nor does one start under a race card just up: the race card, two passes, the place, the lantern
     // and the combo's tip came in 1.3 s at 15 to 17 s of run 1.)
     // (And, up, the boost's stands through a hop: it can be pressed in the air.)
-    const quiet = (k: HintKind): boolean => (snow || (k === 'dash' && up(k))) && !f.drifting && !f.setPiece && (own(k) || !f.busy) && (up(k) || !(f.near && k === 'dash' && f.power !== true)) && (up(k) || f.raceCard !== true) && !(f.gateFirst === true && k !== 'charm');
+    const quiet = (k: HintKind): boolean => (snow || (k === 'dash' && up(k))) && !f.drifting && !f.setPiece && (own(k) || !f.busy) && (up(k) || !(f.near && k === 'dash' && f.power !== true && f.runs < 1)) && (up(k) || f.raceCard !== true) && !(f.gateFirst === true && k !== 'charm');
     // Run 1's three lessons done, or spent for the run (none of them can show again): the boost may come.
     const firstDone =
       f.runs >= 1 ||
@@ -506,11 +506,13 @@ export class HintCoach {
     const boostLeft = up('dash') ? this.upFor('dash') < BOOST_UP_S : shows('dash') < BOOST_SHOWS;
     // (On a straight, as the brief has it: a new player boosting into a bend crashed, and read the boost as the crash.)
     // (Round 11, first2: and after the lantern's card. A capture had "Press to boost" 0.6 s before "Lantern lit / Gold
-    // lights fill it": the card, refused in the air, came at the next landing, and the tip had taken that landing first.)
+    // lights fill it": the card, refused in the air, came at the next landing, and the tip had taken that landing first.
+    // DECISIONS 530: run 1 only. From run 2 the card can go a whole race without a free slot, and it held this tip off for
+    // 102 of the 111 s a lantern was lit. Nor for a straight: over half of a ride is bends, and up, it stood through them.)
     // (Round 11, clear3, DECISIONS 437: on run 1, with two cells lit, spend one and keep one. At the first lit cell the
     // game's own advice spent the only save, and "Wipeout: lantern empty" followed: `spare`.)
     // (Round 12, q2, d6: and not with a gate's tip coming up, GATE_SOON_M: the gate's is the moment's.)
-    const boostMay = !want && open('dash') && !learned.includes('dash') && boostLeft && f.lit && spare && (f.litCard !== false || f.power === true) && quiet('dash') && steerDone && (firstDone || f.power === true) && (up('dash') || f.straight !== false) && (up('dash') || !gateSoon);
+    const boostMay = !want && open('dash') && !learned.includes('dash') && boostLeft && f.lit && spare && (f.runs >= 1 || f.litCard !== false || f.power === true) && quiet('dash') && steerDone && (firstDone || f.power === true) && (up('dash') || f.runs >= 1 || f.straight !== false) && (up('dash') || !gateSoon);
     // (Round 12, q3: not around a fall or a save, BOOST_CALM_S after one and BOOST_SETTLE_S of its moment first.)
     // (A hop pauses it: a jump is part of the ride; anything else that takes the moment starts it again.)
     this.boostFor = this.calm === 0 || up('dash') ? 0 : boostMay ? this.boostFor + f.dt : f.grounded ? 0 : this.boostFor;

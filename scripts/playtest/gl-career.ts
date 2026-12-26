@@ -23,6 +23,6 @@ for (const seed of opt('seed', '0').split(',')) {
     const near = gaps.length ? Math.min(...gaps.map(Math.abs)).toFixed(1) : '-';
     const now = (r.after.open as string[]).filter((id) => !open.has(id) && open.add(id));
     const end = r.facts.time === null ? `wreck ${r.facts.distance.toFixed(0)} m` : `${r.facts.time.toFixed(0)} s`;
-    console.log(`${pilot} ${seed} run ${String(r.n).padStart(2)}  ${r.facts.key.slice(0, 10).padEnd(10)}  ${end.padStart(12)}  ${place}/${field.length + 1}  nearest ${near} s  within 1.5 s ${Math.round((100 * r.facts.close) / Math.max(1, r.facts.raced))}%  joined ${r.facts.relays.map((q) => `${q.stage} ${q.name}`).join(', ') || '-'}  wall ${Math.round((100 * r.facts.wall) / Math.max(1, r.facts.raced))}%  passed ${r.facts.sum.ghostsPassed}  falls ${r.facts.tumbles}  clock ${(clock / 60).toFixed(1)} min${now.length ? '  OPENS ' + now.join(', ') : ''}`);
+    console.log(`${pilot} ${seed} run ${String(r.n).padStart(2)}  ${r.facts.key.slice(0, 10).padEnd(10)}  ${end.padStart(12)}  ${place}/${field.length + 1}  nearest ${near} s  within 1.5 s ${Math.round((100 * r.facts.close) / Math.max(1, r.facts.raced))}%  in view ${Math.round((100 * r.facts.inView) / Math.max(1, r.facts.raced))}%  led ${Math.round((100 * r.facts.led) / Math.max(1, r.facts.raced))}%  alone ${(r.facts.alone / 60).toFixed(0)} s  wall ${Math.round((100 * r.facts.wall) / Math.max(1, r.facts.raced))}%  passed ${r.facts.sum.ghostsPassed}  falls ${r.facts.tumbles}  clock ${(clock / 60).toFixed(1)} min${now.length ? '  OPENS ' + now.join(', ') : ''}`);
   }
 }

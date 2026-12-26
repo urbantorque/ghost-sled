@@ -313,6 +313,10 @@ const BURST_FLASH_TICKS = 90;
 const SETTLE_BURST_MAX_S = 3;
 /** The rival pill never names a wreck or a ghost further back than this (m). */
 const RIVAL_BEHIND_M = 150;
+/** The guard of a gate, this far behind you, gives the corner's gap to the next to catch or on your heels, and has it
+ *  back within the second (m). */
+const GUARD_LEAVE_M = 20;
+const GUARD_BACK_M = 12;
 /** New best this soon (s) after New ground waits that long after it: each gets its own moment. */
 const NEW_GROUND_GAP_S = 1.2;
 /** While a pop waits, a new duel opens no sooner than this (s) after the last one resolved: in a
@@ -1084,10 +1088,7 @@ export class Director {
     for (const ev of f.race) {
       const t = ev.track;
       const id = t.entry.id;
-      if (ev.type === 'joined') {
-        this.push({ type: 'raceNews', tick: sim.tick, ghost: this.ref(t, f, sim), news: 'joined', text: tr('hud.call.joined', { name: t.entry.name }), pan: 0, gain: 0.6 }, sim);
-        this.lastNewsAt = now;
-      } else if (ev.type === 'crashed') {
+      if (ev.type === 'crashed') {
         // A duel ghost going down is the duel's result (won), not news.
         if (this.duels.open === id || resolved.has(id) || this.afterDuel(id, sim.tick)) continue;
         const p = f.poses.get(id);
@@ -2389,12 +2390,13 @@ export class Director {
   }
 
   /** Who the gap beside the place is to: a race to the pillars' rider; the guard of a gate, or a friend whose link this
-   *  answers, while they still ride; else the next ahead (the place's own next step), or the next behind with nobody
-   *  ahead, held through a bunched pack (steadyNext). */
+   *  answers, while they still ride and are in the race with you; else the next ahead (the place's own next step), or the
+   *  next behind with nobody ahead, held through a bunched pack (steadyNext). (DECISIONS 530: "4th of 9, 36 m ahead of
+   *  Bram" named the one rider there was nothing left to do about: well behind you, the guard gives the line to the next
+   *  one to catch or, in front, to whoever is on your heels, and takes it back as they close.) */
   private nextRider(f: DirectorFrame, now: number): { id: number; gap: number } | null {
     const raced = f.tracks.find((t) => t.ready && (t.entry.duel !== undefined || t.entry.kind === 'friend'));
     const named = this.openGap(this.showdownId, f) ?? this.openGap(raced ? raced.entry.id : null, f);
-    if (named) return named;
     let ahead: { id: number; gap: number } | null = null;
     let behind: { id: number; gap: number } | null = null;
     for (const t of f.tracks) {
@@ -2404,6 +2406,7 @@ export class Director {
         if (!ahead || g.gap < ahead.gap) ahead = g;
       } else if (!behind || g.gap > behind.gap) behind = g;
     }
+    if (named && named.gap > (named.id === this.nextId ? -GUARD_LEAVE_M : -GUARD_BACK_M)) return named;
     return steadyNext(this.openGap(this.nextId, f), ahead ?? behind, now - this.nextSince);
   }
 

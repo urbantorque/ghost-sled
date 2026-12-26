@@ -173,11 +173,12 @@ export function rowReserveOn(held: boolean, dz: number, speed: number, secs: num
 
 /** The calm place (Q3): the place steps on a change held PLACE_HOLD_MS, at most once in PLACE_GAP_MS, and not before
  *  PLACE_FROM_MS into the run (run 2 shows its grid slot till then); a place out of date for PLACE_STALE_MS steps to
- *  the one now, whether or not it has held, so it is never stale for more than about 2 s once 6 s are in. */
-export const PLACE_HOLD_MS = 1000;
-export const PLACE_GAP_MS = 2000;
+ *  the one now, whether or not it has held, so it is never stale for more than that once 6 s are in. (DECISIONS 530: 1 s,
+ *  2 s and 2 s until the field rode as a pack: "1st" stood beside "10 m to TobogganPine" while six riders went by.) */
+export const PLACE_HOLD_MS = 300;
+export const PLACE_GAP_MS = 700;
 export const PLACE_FROM_MS = 6000;
-export const PLACE_STALE_MS = 2000;
+export const PLACE_STALE_MS = 800;
 
 /**
  * Whether the place shown steps to the one wanted now (hud.ts). `shown` the place shown (-1: none yet, which shows at

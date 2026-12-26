@@ -105,6 +105,8 @@ export interface FieldPick {
   rival?: boolean;
   /** It reads your pace as you ride: a very first run on a bundled mountain (pacer.ts). */
   reads?: boolean;
+  /** It rides in the pack: every run after that one, and every shared race (pacer.ts packGap). */
+  pack?: boolean;
 }
 
 /** The anchor's bounds (seconds). */
@@ -538,8 +540,13 @@ export function pickField(i: FieldInput): FieldPick[] {
   if (friend) out.push({ name: friend.name, kind: 'friend', score: friend.score, record: friend.record, distance: friendRec!.distance, time: friendRec!.time });
   const rival = rivalOf(out, a, promised?.record ?? null, fz);
   if (rival) rival.rival = true;
-  // Only here: the Daily and the Cup share their field, and a named rider is a promise.
-  if (first && i.kind === 'pool') for (const p of out) if (p.kind === 'pool' && p.role && p.record !== promised?.record) p.reads = true;
+  // A named rider is a promise, and a rival is who you are judged on: neither is drawn in. The crowd reads you on a mountain's
+  // first run, and is the pack on every other (DECISIONS 530), the shared races too: its order is its real one, the same for all.
+  for (const p of out) {
+    if ((p.kind !== 'pool' && p.kind !== 'daily') || !p.role || p.record === promised?.record) continue;
+    if (first && i.kind === 'pool') p.reads = true;
+    else if (!p.rival) p.pack = true;
+  }
   return out;
 }
 

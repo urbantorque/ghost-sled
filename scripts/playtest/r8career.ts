@@ -309,11 +309,15 @@ export interface RunFacts {
   ticks: number;
   /** The first minute (30 s before round 12's p1), a second at a time: [s, your metres, each rider's gap to you in field order]. */
   trace: number[][];
-  /** The stage lines a rider was brought in at (ghosts.ts relay); ticks raced after the start's 10 s, and of them those
+  /** Ticks raced after the start's 10 s, and of them those
    *  with a rider within 1.5 s; ticks up a big wall. */
-  relays: { stage: number; name: string }[];
   raced: number;
   close: number;
+  /** Of them, those with a rider 3 to IN_VIEW_M ahead, big enough to see; and the longest stretch, ticks, with none. */
+  inView: number;
+  /** Of them, those with nobody ahead at all: you lead. */
+  led: number;
+  alone: number;
   wall: number;
   /** On a coached run (a save's first): how often each hint went up, as hints.ts's coach steps it in the app. */
   hintShows: Record<string, number>;
@@ -323,6 +327,9 @@ export interface RunFacts {
   poolFastest?: number | null;
   grudgePremium?: number;
 }
+
+/** A rider this far ahead (m) is some 25 pixels tall on a 720-pixel screen: past it, a dot. */
+export const IN_VIEW_M = 32;
 
 /** Event types the sim lane's batch may add that are a choice by themselves (a charm gate ridden through, a
  *  showdown taken up). A dash and a fork's channel are read from today's sim. */
@@ -433,8 +440,7 @@ function ride(M: Mods, p: PlannedRun): RodeRun {
   // (SIM_VERSION 10: the field's showdowns and spirit steals, decided as the app decides them, app.ts startRun.)
   if (gm.rivalProbe) run.rivalProbe = p.live ? gm.rivalProbe(lineZ, sim.mx != null, M.rules?.duelsOn ? M.rules.duelsOn(sim) : true) : gm.rivalProbe(lineZ);
   const START_TICKS: number = M.race.START_TICKS ?? 360;
-  const facts: RunFacts = { pilot: p.pilot, key: p.key, mountainId: p.mountain.id, mi: p.mi, chaos: p.chaos, sum: null, finished: false, time: null, distance: 0, seconds: 0, stageSeconds: [], passes: [], firstPass: null, firstPerfect: null, firstDash: null, choices: [], tricks: [], charms: [], synergies: [], moments: [], legend: 0, gates: [], tumbles: 0, wards: 0, events: {}, field: [], ticks: 0, trace: [], relays: [], raced: 0, close: 0, wall: 0, hintShows: {} };
-  let relayed = 0;
+  const facts: RunFacts = { pilot: p.pilot, key: p.key, mountainId: p.mountain.id, mi: p.mi, chaos: p.chaos, sum: null, finished: false, time: null, distance: 0, seconds: 0, stageSeconds: [], passes: [], firstPass: null, firstPerfect: null, firstDash: null, choices: [], tricks: [], charms: [], synergies: [], moments: [], legend: 0, gates: [], tumbles: 0, wards: 0, events: {}, field: [], ticks: 0, trace: [], raced: 0, close: 0, inView: 0, led: 0, alone: 0, wall: 0, hintShows: {} };
   let combo = 0;
   let inCombo = false;
   let wallRides = 0;
@@ -447,6 +453,7 @@ function ride(M: Mods, p: PlannedRun): RodeRun {
   const learnt: Record<string, number> = {};
   const seenRuns: Record<string, number> = {};
   let airTicks = 0;
+  let unseen = 0;
   let steered = false;
   const kickerAhead = (s: Any): boolean => {
     const reach = Math.max(40, s.speed * 2.2);
@@ -484,17 +491,21 @@ function ride(M: Mods, p: PlannedRun): RodeRun {
     const lastStage = sim.course.stages ? sim.course.stages[sim.course.stages.length - 1] : null;
     if (M.pacer.leftAlone && sim.idleTicks !== undefined) gm.leftAlone = M.pacer.leftAlone(sim.idleTicks);
     gm.pace(sim.tick, s.z, !sim.finished && !s.crashed, lineZ, short ? (p.shortOpen ?? M.short.SHORT_OPEN_M) : lastStage ? lastStage.z1 - lastStage.z0 : undefined);
-    // (22 December 2026, DECISIONS 507: the stage relay, app.ts relayHere, and how long a rider was near enough to race.)
-    if (gm.relay && !short && !sim.finished && !s.crashed && sim.stageTicks.length > relayed) {
-      relayed = sim.stageTicks.length;
-      const st = sim.course.stages[relayed - 1];
-      const joined = gm.relay(sim.tick, s.z, s.speed, (sim.stageTicks[relayed - 1] - (sim.stageTicks[relayed - 2] ?? 0)) / 60, st.z1 - st.z0, lineZ);
-      if (joined) facts.relays.push({ stage: relayed + 1, name: joined.entry.name });
-    }
+    // (22 December 2026, DECISIONS 507: how long a rider was near enough to race.)
     if (sim.tick > 600 && s.speed > 8) {
       facts.raced++;
       if (sim.onBig) facts.wall++;
       if (gm.tracks.some((t: Any) => Math.abs(gm.zAt(t, sim.tick) - s.z) <= s.speed * 1.5)) facts.close++;
+      // (26 December 2026, DECISIONS 530: near on the clock is not in view. A rider 1.5 s off at 45 m/s is 67 m away, a dozen
+      // pixels tall, or behind you; one from 3 to IN_VIEW_M ahead is a figure on the snow.)
+      const seen = gm.tracks.some((t: Any) => {
+        const d = gm.zAt(t, sim.tick) - s.z;
+        return d >= 3 && d <= IN_VIEW_M;
+      });
+      if (seen) facts.inView++;
+      if (!gm.tracks.some((t: Any) => gm.zAt(t, sim.tick) > s.z)) facts.led++;
+      unseen = seen ? 0 : unseen + 1;
+      facts.alone = Math.max(facts.alone, unseen);
     }
     if (coach) coachStep(sim);
     // The first minute, a second at a time: your metres and each rider's gap to you (for reading a first run's race).
@@ -1177,10 +1188,12 @@ export function fieldFor(M: Mods, d: Any, o: { key: string; pool: Any[]; chaos: 
     if (g.nemesis) e.nemesis = true;
     if (g.rival) e.rival = true;
     if (g.reads) e.reads = true;
+    if (g.pack) e.pack = true;
     if (race && g.record === duelRec?.record) {
       e.duel = { pace: race.pace, lost: race.lost };
       e.rival = true;
       delete e.reads;
+      delete e.pack;
     }
     return e;
   });

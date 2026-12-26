@@ -3046,6 +3046,11 @@ export function makeGhostMaterial(color: Color, glass = 0): ShaderMaterial {
         // and purer its tint, so a faint ghost colours what is behind it like stained glass.
         float thin = 1.0 - min(uLens, uNear);
         face = mix(face, ghostSat(ghostSat(kc)) * mix(0.92, 0.62, thin), thin * 0.8 * day);
+        // Down the course by day the body is a dark shape, not a lit one (DECISIONS 530): at that size nearly all of it is
+        // rim, and a pale glow on pale snow was a smudge with no rider in it.
+        float farDay = smoothstep(9.0, 26.0, d) * day;
+        vec3 shade = mix(kc * kc * 0.17, mid * 0.55, uGlass);
+        face = mix(face, shade * mix(1.0, 2.0, up * sunK), 0.85 * farDay);
         face = mix(face, deep * 0.85, inner * 0.5);
         // A crashing ghost drops its body first and keeps its rim, in a deeper, saturated tone by day.
         float faint = 1.0 - uFade;
@@ -3060,6 +3065,7 @@ export function makeGhostMaterial(color: Color, glass = 0): ShaderMaterial {
         // Near the lens the lip goes with the rest, or a passing ghost hangs in the sky as a bright
         // wireframe bubble.
         rim = mix(rim, lipCol * mix(0.35, 1.0, rise), lip * mix(0.6, 0.9, glowK) * mix(0.3, 1.0, uNear) * mix(0.6, 1.0, uBody));
+        rim = mix(rim, shade * 1.3, 0.9 * farDay * (1.0 - 0.45 * lip));
         // Spectral shimmer: soft bright bands drift up the body, over a gentle 6 Hz flicker.
         float wave = sin(vWorldPos.y * 9.0 - uTime * 4.5);
         float shimmer = 0.92 + 0.08 * wave;
@@ -3079,7 +3085,7 @@ export function makeGhostMaterial(color: Color, glass = 0): ShaderMaterial {
         // toward its rim and on the inner edge band, at least about a third of the scene covered by
         // day; glassier at night, where it glows instead. It never hollows: a ghost growing on screen
         // keeps 75% of its fill and loses its lower body instead; only near the lens does it thin hard.
-        float fill = mix(mix(0.48, 0.66, day), mix(0.44, 0.6, day), uGlass);
+        float fill = mix(mix(mix(0.48, 0.66, day), mix(0.44, 0.6, day), uGlass), 0.95, farDay);
         float body = fill * mix(0.8, 1.0, smoothstep(0.05, 0.45, fres)) * (1.0 + 0.3 * inner) * shimmer * mix(0.75, 1.0, uBody) * mix(0.45, 1.0, uNear) * uFade * uFade * rise;
         // The rim dissolves with the body, keeping only a trace of the sled (the lower body writes no
         // depth, so each slat would draw its own outline); near the lens it thins as hard as the fill
@@ -3100,7 +3106,7 @@ export function makeGhostMaterial(color: Color, glass = 0): ShaderMaterial {
         // Additive core: night ghosts emit light of their own, the gold glass a little by day too, and
         // in the glowing moods every ghost does. Kept low by day: added over bright snow it bleached
         // the glass toward cream.
-        vec3 core = kc * ((1.0 - day) * 0.2 + uGlass * uFade * mix(0.4, 0.12, day) + 0.35 * uMood) * (1.0 - 0.6 * band) * a;
+        vec3 core = kc * ((1.0 - day) * 0.2 + uGlass * uFade * mix(0.4, 0.12, day) + 0.35 * uMood) * (1.0 - 0.6 * band) * (1.0 - 0.8 * farDay) * a;
         // At night the glass covers a little less and glows instead, but still more than half, so a
         // ghost over a lit patch (the lantern's pool) stays its own colour rather than a pale blend.
         float cover = a * mix(0.72, 1.0, day);

@@ -124,6 +124,8 @@ describe('the one card', () => {
     const m = model({ runs: 3, rival: rival({}), nextGoal: { kind: 'duel', key: 'pinecrest', name: 'Bram Oakhollow', id: 'frostfang', text: 'Frostfang' } as never });
     expect(storyReward(m)).toMatchObject({ kind: 'gap', rival: { name: 'Bram' } });
     expect(storyRow(m)).toEqual({ kind: 'lock', text: 'Beat Bram to open Frostfang Glacier' });
+    // (The short first run: beaten or not on it, the gate is the whole mountain's.)
+    expect(storyRow({ ...m, stageOnly: true })).toEqual({ kind: 'lock', text: 'Beat Bram all the way to open Frostfang' });
     // (Nothing to open: the medal this run won takes the row; and with neither, no row.)
     expect(storyRow(model({ runs: 9, rival: rival({}), ladder: ladder([1, 3, 0], 1, [1]), spine: rose(4, 6) }))).toMatchObject({ kind: 'medal', medal: 3, text: 'Gold in Stage 2' });
     expect(storyRow(model({ runs: 9, rival: rival({}) }))).toBeNull();

@@ -476,27 +476,27 @@ describe("the gate's row beside the avalanche's unit", () => {
 });
 
 describe('the calm place', () => {
-  it('shows its first place at once, then steps on a change held 1 s, at most once in 2 s, never before 6 s', () => {
+  it('shows its first place at once, then steps on a change held PLACE_HOLD_MS, at most once in PLACE_GAP_MS, never before 6 s', () => {
     // (The first place shown: the grid slot.)
     expect(placeSteps(-1, 0, -1, -1e9, 100, 100, false)).toBe(true);
     // (Before 6 s: never, however long it has held.)
     expect(placeSteps(3, 0, 0, -1e9, PLACE_FROM_MS - 1, 5000, false)).toBe(false);
-    // (Held under a second: not yet; a second: yes.)
+    // (Held under its hold: not yet; for it: yes.)
     expect(placeSteps(3, 10_000, 10_000, -1e9, 12_000, 10_000 + PLACE_HOLD_MS - 1, false)).toBe(false);
     expect(placeSteps(3, 10_000, 10_000, -1e9, 12_000, 10_000 + PLACE_HOLD_MS, false)).toBe(true);
-    // (Stepped under 2 s ago: not, even past a wreck.)
-    expect(placeSteps(3, 10_000, 10_000, 10_500, 12_000, 12_000, true)).toBe(false);
+    // (Stepped under PLACE_GAP_MS ago: not, even past a wreck.)
+    expect(placeSteps(3, 10_000, 10_000, 10_500, 12_000, 10_500 + PLACE_GAP_MS - 1, true)).toBe(false);
     expect(placeSteps(3, 10_000, 10_000, 10_500, 12_000, 10_500 + PLACE_GAP_MS, false)).toBe(true);
   });
 
-  it('a pack swapping places every half second still steps within about 2 s of the place going out of date', () => {
-    // A rank that changes every 400 ms never holds a second; the place shown steps once it has been out of date 2 s.
+  it('a pack swapping places every half second still steps within PLACE_STALE_MS of the place going out of date', () => {
+    // A rank that changes all the time never holds; the place shown steps once it has been out of date that long.
     const stale = 20_000;
-    expect(placeSteps(4, stale + 1600, stale, -1e9, 30_000, stale + PLACE_STALE_MS - 1, false)).toBe(false);
-    expect(placeSteps(4, stale + 1600, stale, -1e9, 30_000, stale + PLACE_STALE_MS, false)).toBe(true);
+    expect(placeSteps(4, stale + PLACE_STALE_MS - 200, stale, -1e9, 30_000, stale + PLACE_STALE_MS - 1, false)).toBe(false);
+    expect(placeSteps(4, stale + PLACE_STALE_MS - 200, stale, -1e9, 30_000, stale + PLACE_STALE_MS, false)).toBe(true);
   });
 
-  it('never stands the place out of date for more than 3 s in a run of churn (the bar)', () => {
+  it('never stands the place out of date for more than 1.5 s in a run of churn (the bar)', () => {
     // A simulated pack: the true place changes every 300 to 1,300 ms from 6 s to 60 s; the shown place follows the rule.
     let seed = 7;
     const rnd = (): number => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -521,7 +521,7 @@ describe('the calm place', () => {
       }
       if (staleAt >= 0 && t >= PLACE_FROM_MS) longest = Math.max(longest, t - Math.max(staleAt, PLACE_FROM_MS));
     }
-    expect(longest).toBeLessThanOrEqual(3000);
+    expect(longest).toBeLessThanOrEqual(1500);
   });
 });
 

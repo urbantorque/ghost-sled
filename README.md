@@ -62,8 +62,10 @@ while a ring of grip lasts, and letting go near the top launches you across to t
 slide off slow (`src/sim/pipes.ts`, DECISIONS 507).
 
 **The race.** From your second run on a mountain seven ghosts ride with you, spread from a little quicker than
-your best recent run to your slowest: whichever run you have, someone is near. Every one is a real record. If nobody is
-within 1.5 s of you at a stage line, a rider from the field takes up the next stage just ahead, and the screen says so.
+your best recent run to your slowest. Every one is a real record, riding in its real order; how far off the crowd is
+drawn is squeezed (`src/game/pacer.ts` packGap, DECISIONS 530), so a rider 200 m up the course is some 30 m ahead of you
+and in view. The rival at the gate, your own best, a friend and a grudge keep their true distance, so what opens a
+mountain is always a true race.
 
 **The fairness promise.** Nothing stands within 5.5 m of the line where a sled cannot hold it: in a kicker's
 landing, for 80 m above a leap's lip, and through a mogul field and 30 m past it. What stands on a lake stands

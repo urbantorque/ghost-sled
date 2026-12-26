@@ -632,8 +632,7 @@ export class BeatRouter {
     // (News with no words asks nothing: its tag would ride the next line, the critics' recheck n33.)
     const text = newsText(b);
     if (text === '') return;
-    // (A rider brought in beside you at a stage line is who you race next: said as a race word whoever the pill has.)
-    const mine = b.news === 'joined' || (b.ghost.name !== '' && b.ghost.name === this.hud.gapRider);
+    const mine = b.ghost.name !== '' && b.ghost.name === this.hud.gapRider;
     this.fx.as?.(mine ? { rank: RANK.raceWord, sys: 'race', wait: RACE_WAIT_MS, dest: DEST.pill } : { rank: RANK.news, sys: 'race', wait: 1000, dest: DEST.none });
     this.hud.news(b.ghost.name, b.ghost.kind, text);
   }

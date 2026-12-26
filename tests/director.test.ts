@@ -74,7 +74,7 @@ function runOf(over: Partial<DirectorRun> = {}): DirectorRun {
 }
 
 function track(id: number, kind: GhostTrack['entry']['kind'] = 'pool', name = `G${id}`): GhostTrack {
-  return { entry: { id, name, kind, score: 0, record: '' }, ready: true, frames: null, power: -1, pace: 1, swing: 0, swingEnd: 0, map: null, warp: null, joined: -1, rate: 1, own: null, read: null, slips: [], samples: 1, ticks: 0, crashTick: -1, finishTick: -1, stageTicks: [], distance: 0, tricks: null, status: 0, passed: false, passedTimes: 0, crashSeen: false };
+  return { entry: { id, name, kind, score: 0, record: '' }, ready: true, frames: null, power: -1, pace: 1, swing: 0, swingEnd: 0, map: null, warp: null, rate: 1, own: null, read: null, slips: [], samples: 1, ticks: 0, crashTick: -1, finishTick: -1, stageTicks: [], distance: 0, tricks: null, status: 0, passed: false, passedTimes: 0, crashSeen: false };
 }
 
 function pose(z: number, x = 0, done = false): GhostPose {
@@ -703,6 +703,35 @@ describe('the race', () => {
     expect(step(b, 3.6)).toBe(1);
     r.idle(0.6);
     expect(step(b, 3.6)).toBe(2);
+  });
+
+  // (DECISIONS 530: "4th of 9, 36 m ahead of Bram".)
+  it('the corner names the guard while they are in the race with you, and the next to catch once they are well behind', () => {
+    const r = new Rig();
+    const a = track(1);
+    const b = track(2);
+    a.entry.duel = { pace: 1, lost: 0 };
+    r.tracks = [a, b];
+    const at = (bram: number, other: number): number | undefined => {
+      r.poses.set(1, pose(r.sim.s.z + bram));
+      r.poses.set(2, pose(r.sim.s.z + other));
+      const step = () => r.d.step({ phase: 'run', dt: 1 / 60, sim: r.sim as unknown as Sim, events: [], race: [], tracks: r.tracks, poses: r.poses, standings: { next: null, rank: 2, of: 3 }, passedThisRun: 0, settledPassed: 0, timeToLand: Infinity, airTicks: 0, reduced: false }).next?.id;
+      for (let i = 0; i < 90; i++) {
+        r.sim.tick++;
+        step();
+      }
+      return step();
+    };
+    // Ahead of you, or just behind: the guard, whoever else is nearer.
+    expect(at(80, 10)).toBe(1);
+    expect(at(-10, 10)).toBe(1);
+    // Well behind, with somebody to catch: them; and the guard again as they close.
+    expect(at(-36, 10)).toBe(2);
+    expect(at(-15, 10)).toBe(2);
+    expect(at(-8, 10)).toBe(1);
+    // Well behind and nobody ahead: whoever is nearest on your heels, the guard or not.
+    expect(at(-36, -50)).toBe(1);
+    expect(at(-140, -14)).toBe(2);
   });
 
   it('the pill never names a wreck or a ghost more than 150 m back; with none to name, no pill', () => {

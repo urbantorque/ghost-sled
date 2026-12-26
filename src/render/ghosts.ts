@@ -244,9 +244,6 @@ interface Item {
   marker: Object3D | null;
   markTag: Tag | null;
   wasGrounded: boolean;
-  /** Where it was last frame (sim z), and seconds since it was set down somewhere else (a stage relay): it fades in. */
-  lastZ: number;
-  inT: number;
   fade: number;
   /** Whether the name tag is wanted (with hysteresis, so a ghost at the edge of a fade never flickers it). */
   tagOn: boolean;
@@ -269,6 +266,8 @@ interface Item {
   ringed: boolean;
   /** Eased dimming (1 none) for the one further back where two ghosts overlap on screen. */
   dim: number;
+  /** How much larger than its true size it is drawn this frame (FAR_TALL). */
+  big: number;
   /** How much of the ghost shows this frame after every fade (0 to 1). */
   shown: number;
   /** Round 8 (the lowperf lane): whether it was posed last frame (one coming back on screen snaps to its pose), and
@@ -361,6 +360,10 @@ const GRAVE_RANGE = 95;
 const PASS_HOLD = 2.6;
 /** On Low a ghost under this share of the frame's height is drawn without its depth pass (round 8, the lowperf lane). */
 const LOW_DEPTH_FROM = 1 / 12;
+/** DECISIONS 530: a rider down the course is drawn larger than life, so a body is still a body at the range you chase it:
+ *  never less than FAR_TALL of the frame's height, until that takes more than FAR_MOST times its true size. */
+const FAR_TALL = 0.085;
+const FAR_MOST = 1.7;
 /** A passed ghost's pill flashes, drops back and shrinks, then settles (s). */
 const DROP_HOLD = 0.9;
 
@@ -514,6 +517,8 @@ function sledGlassMaterial(): ShaderMaterial {
       // Per ghost: its sled's turn (a quaternion) and its place (xyz) and strength (w).
       uQ: { value: Array.from({ length: MAX_SLEDS }, () => new Vector4(0, 0, 0, 1)) },
       uP: { value: Array.from({ length: MAX_SLEDS }, () => new Vector4()) },
+      // How much larger than its true size it is drawn (Item.big).
+      uBig: { value: new Array<number>(MAX_SLEDS).fill(1) },
     },
     vertexShader: /* glsl */ `
       attribute vec3 aCol;
@@ -521,6 +526,7 @@ function sledGlassMaterial(): ShaderMaterial {
       attribute float aIdx;
       uniform vec4 uQ[${MAX_SLEDS}];
       uniform vec4 uP[${MAX_SLEDS}];
+      uniform float uBig[${MAX_SLEDS}];
       varying vec3 vN;
       varying vec4 vCol;
       varying float vGlow;
@@ -535,7 +541,7 @@ function sledGlassMaterial(): ShaderMaterial {
         vN = turn(q, normal);
         vCol = vec4(aCol, p.w);
         vGlow = aGlow;
-        vWorldPos = turn(q, position) + p.xyz;
+        vWorldPos = turn(q, position) * uBig[i] + p.xyz;
         // A hidden sled collapses to a point (no fragments at all).
         gl_Position = p.w > 0.004 ? projectionMatrix * viewMatrix * vec4(vWorldPos, 1.0) : vec4(0.0, 0.0, -2.0, 1.0);
       }
@@ -562,9 +568,10 @@ function sledGlassMaterial(): ShaderMaterial {
         vec3 kc = ghostSat(vCol.rgb);
         // Deep tinted glass inside a brighter edge, like the body's lower half; by day deeper still,
         // so it holds against bright snow and never reads as cream.
-        vec3 deep = kc * kc * 0.42;
+        float farDay = smoothstep(9.0, 26.0, length(cameraPosition - vWorldPos)) * day;
+        vec3 deep = kc * kc * mix(0.42, 0.18, farDay);
         float rim = smoothstep(0.3, 0.9, fres);
-        vec3 col = mix(mix(deep, kc * 0.7, 0.45 - 0.2 * day), kc * mix(1.35, 1.08, day), rim);
+        vec3 col = mix(mix(deep, kc * 0.7, 0.45 - 0.2 * day), kc * mix(1.35, 1.08, day), rim * (1.0 - 0.7 * farDay));
         // Runners: a hot line of the kind colour, past the bloom threshold at night and in the glow.
         // (By day a touch deeper, so the gold runs amber rather than lemon and the mint stays mint.)
         vec3 hot = mix(kc * (1.7 + 1.6 * glowK), mix(kc, kc * kc * 1.1, 0.35) * (1.1 + 0.5 * glowK), day);
@@ -572,11 +579,13 @@ function sledGlassMaterial(): ShaderMaterial {
         col = mix(col, hot, g);
         float shimmer = 0.88 + 0.12 * sin(vWorldPos.y * 9.0 + (vWorldPos.x + vWorldPos.z) * 2.0 - uTime * 4.5);
         float a = mix((mix(0.2, 0.3, day) + mix(0.32, 0.45, day) * rim) * shimmer, mix(0.5, 0.66, day), g);
+        a = mix(a, max(a, 0.85), farDay);
         // The lap (legs): a soft fill with only a breath of edge, so the limbs never draw their own
         // outlines (an x-ray tangle) and the lower body reads as the glass thinning into the sled.
         if (vGlow < -0.5) {
           col = mix(mix(deep, kc * 0.75, 0.5), kc, 0.3 * rim);
           a = (mix(0.1, 0.16, day) + 0.1 * rim) * shimmer;
+          a = mix(a, 0.85, farDay);
         }
         a *= vCol.a;
         float d = length(cameraPosition - vWorldPos);
@@ -691,6 +700,8 @@ function ghostGlassMaterial(color: Color, gold: number, level: number, pose: { v
         float gThick = 1.0 - fres;
         vec3 gSeen = gBehind * mix(mix(vec3(1.0), kc, 0.62), kc * kc, 0.55 * gThick) * mix(0.9, 0.6, day);
         float gK = ${level >= 2 ? '0.62' : '0.45'} * smoothstep(0.02, 0.3, gThick) * rise * (1.0 - uGlass * 0.3) * mix(0.55, 1.0, min(uBody, uNear));
+        // (Down the course the bent sky is a pale smear over a small body: there it is all but plain glass.)
+        gK *= 1.0 - 0.85 * farDay;
         face = mix(face, max(gSeen, deep * 0.6), gK);`,
   );
   fs = fs.replace(
@@ -937,7 +948,7 @@ function auraMaterial(): ShaderMaterial {
         float day = ghostDay(uSnowLit);
         float glowK = max(ghostBlaze(uGlow), uMood);
         float d = length(cameraPosition - vWorldPos);
-        float k = mix(0.55, 0.16, day) * (1.0 + 1.4 * glowK) * (1.0 - smoothstep(uFogNear, uFogFar * 1.6, d) * (1.0 - 0.9 * glowK));
+        float k = mix(0.55 * (1.0 + 1.4 * glowK), 0.07 * (1.0 + glowK), day) * (1.0 - smoothstep(uFogNear, uFogFar * 1.6, d) * (1.0 - 0.9 * glowK));
         vec3 col = ghostSat(vCol.rgb) * g * k * vCol.a;
         gl_FragColor = vec4(linearToOutputTexel(vec4(col, 1.0)).rgb, 1.0);
       }
@@ -996,9 +1007,6 @@ export function rodeHome(z: number, finishZ: number): boolean {
   return z >= finishZ - 0.5;
 }
 
-/** A ghost further than this (m) from where it was last frame has been brought in, and comes up over this long (s). */
-const COME_IN_M = 14;
-const COME_IN_S = 0.7;
 /** Seconds a finished ghost takes to fade, riding on into the square, and how hard it eases up. */
 const HOME_FADE_S = 2.6;
 const HOME_BRAKE = 7;
@@ -1364,8 +1372,6 @@ export class GhostVisuals {
         marker: null,
         markTag: null,
         wasGrounded: true,
-        lastZ: NaN,
-        inT: Infinity,
         fade: 1,
         tagOn: false,
         col: color,
@@ -1379,6 +1385,7 @@ export class GhostVisuals {
         basePrio: special ? 0 : 1,
         ringed: false,
         dim: 1,
+        big: 1,
         shown: 0,
         posed: false,
         fxOn: false,
@@ -1834,15 +1841,8 @@ export class GhostVisuals {
         it.fade = Math.max(0, 1 - p.sinceDone / 0.6);
         if (!it.marker) this.plantMarker(it, pos);
       } else {
-        // (Brought in at a stage line, game/ghosts.ts relay: out of the air in front of you, over COME_IN_S.)
-        if (Math.abs(p.z - it.lastZ) > COME_IN_M && !this.reel) {
-          it.inT = 0;
-          this.trails?.lift(i);
-        }
-        it.inT += dt;
-        it.fade = Math.min(1, it.inT / COME_IN_S);
+        it.fade = 1;
       }
-      it.lastZ = p.z;
       // (Posed below, once it is known to be on screen: what follows reads only where it is.)
       // A ghost fades only where it would hide or tint the rider, or fill the lens; anywhere else in
       // the frame it is a glass spirit, head and shoulders solid and dissolving into its wisp (the
@@ -1934,6 +1934,8 @@ export class GhostVisuals {
           lens *= 1 - 0.9 * (1 - smooth01(Math.hypot(ox, oy) / (0.6 * it.sr)));
         }
       }
+      it.big = this.reel ? 1 : Math.min(FAR_MOST, Math.max(1, FAR_TALL / tall));
+      it.mesh.scale.setScalar(RIDER_SCALE * it.big);
       // Near the lens fill, rim and lip thin together (the material's uNear), so a near ghost frames
       // the rider as a faint tinted veil: on a phone to about a tenth within 3 m of the
       // lens (two near-lens ghosts filled both lower quarters with milky fog), on a wide screen within
@@ -2029,7 +2031,7 @@ export class GhostVisuals {
       if (it.tagOn) {
         // Above the body's centre, wherever a flip has swung it, not above the sled's pivot (and over
         // a tall hat's top).
-        tmpP.set(0, 0.8 * RIDER_SCALE, 0).applyQuaternion(it.mesh.quaternion).add(pos).addScaledVector(UP, (0.95 + it.lift) * RIDER_SCALE);
+        tmpP.set(0, 0.8 * RIDER_SCALE * it.big, 0).applyQuaternion(it.mesh.quaternion).add(pos).addScaledVector(UP, (0.95 + it.lift) * RIDER_SCALE * it.big);
         this.project(it.tag, tmpP, camera, w, h, TAG_RANGE);
         it.tag.dp = dPlayer;
       }
@@ -2406,9 +2408,9 @@ export class GhostVisuals {
     // (Round 8: and its trick pose's fold and roll, about the hips too.)
     if (Math.abs(it.tPitch) + Math.abs(it.tRoll) > 1e-3) q.multiply(tmpQ.setFromAxisAngle(AX, it.tPitch)).multiply(tmpQ.setFromAxisAngle(AZ, it.tRoll));
     // Turned about the hips: position = pos + sled * hips - body * hips.
-    hip.set(0, it.seat.y * RIDER_SCALE, it.seat.z * RIDER_SCALE);
+    hip.set(0, it.seat.y, it.seat.z).multiplyScalar(RIDER_SCALE * it.big);
     it.mesh.position.copy(pos).add(tmpA.copy(hip).applyQuaternion(sledQ)).sub(hip.applyQuaternion(q));
-    if (it.tLift !== 0) it.mesh.position.addScaledVector(UP, it.tLift * RIDER_SCALE);
+    if (it.tLift !== 0) it.mesh.position.addScaledVector(UP, it.tLift * RIDER_SCALE * it.big);
     it.sledQ.copy(sledQ);
     it.sledP.copy(pos);
   }
@@ -2589,6 +2591,7 @@ export class GhostVisuals {
     const q = it.sledQ;
     (u.uQ.value as Vector4[])[i].set(q.x, q.y, q.z, q.w);
     (u.uP.value as Vector4[])[i].set(it.sledP.x, it.sledP.y, it.sledP.z, a < 0.004 ? 0 : a);
+    (u.uBig.value as number[])[i] = it.big;
   }
 
   /** Whether a wisp, shadow or halo was written this frame (they are sent only then). */
@@ -2615,13 +2618,13 @@ export class GhostVisuals {
   /** The aura: a camera-facing quad round the head and shoulders (wherever a flip has swung them). */
   private updateAura(i: number, it: Item, pos: Vector3, vis: number, camera: PerspectiveCamera): void {
     if (!this.aura) return;
-    const c = tmpA.set(0, AURA_LIFT, 0).applyQuaternion(it.mesh.quaternion).add(pos);
+    const c = tmpA.set(0, AURA_LIFT * it.big, 0).applyQuaternion(it.mesh.quaternion).add(pos);
     const e = camera.matrixWorld.elements;
     const posA = this.aura.geometry.getAttribute('position').array as Float32Array;
     const colA = this.aura.geometry.getAttribute('aCol').array as Float32Array;
     for (let k = 0; k < 4; k++) {
-      const su = (k === 0 || k === 3 ? -1 : 1) * AURA_R;
-      const sv = (k < 2 ? -1 : 1) * AURA_R;
+      const su = (k === 0 || k === 3 ? -1 : 1) * AURA_R * it.big;
+      const sv = (k < 2 ? -1 : 1) * AURA_R * it.big;
       const v = (i * 4 + k) * 3;
       posA[v] = c.x + e[0] * su + e[4] * sv;
       posA[v + 1] = c.y + e[1] * su + e[5] * sv;
@@ -2641,7 +2644,7 @@ export class GhostVisuals {
     const hist = it.hist;
     // Anchored at the shoulders as the body turns, so a flipping ghost's tail sweeps an arc behind
     // the flip instead of hanging off the empty air above its sled.
-    const anc = tmpA.set(0, WISP_LIFT, 0).applyQuaternion(it.mesh.quaternion);
+    const anc = tmpA.set(0, WISP_LIFT * it.big, 0).applyQuaternion(it.mesh.quaternion);
     const ax = pos.x + anc.x;
     const ay = pos.y + anc.y;
     const az = pos.z + anc.z;
@@ -2985,6 +2988,9 @@ export class GhostVisuals {
         break;
       }
       if (placed || !(canDot || hushed) || (gone && (t.x < 0 || t.x > W))) continue;
+      // (DECISIONS 530: only one with a word of its own, a grudge or a friend, keeps a dot. Seven mint dots marked bodies
+      // too small to see; the bodies are drawn to be seen now, and the dots only covered them.)
+      if (!t.art.sub) continue;
       // Collapsed: a dot right over its ghost's head, where nothing else sits. A dot is small enough
       // to sit beside the rider's body inside its rect's margin (kept for the scarf and the pills).
       const d0x = t.x - DOT / 2;
@@ -3250,6 +3256,12 @@ export class GhostVisuals {
       const run = this.word(l.text, 'say');
       if (run) b.sprite(run, (w - run.w) / 2, 4 + i * FACES.say.lh, PAPER, 1);
     }
+  }
+
+  /** How much larger than its true size a rider is drawn now (what is hung over its head goes up with it). */
+  bigOf(id: number): number {
+    for (const it of this.items) if (it.id === id) return it.big;
+    return 1;
   }
 
   /** Play-tests: the tags showing this frame, by kind (what strips.js once read from the DOM). */

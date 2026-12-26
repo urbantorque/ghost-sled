@@ -5,19 +5,20 @@ import type { GhostPose } from '../game/ghosts';
 
 // The power-ups the ghosts carry (22 December 2026, sim/core.ts CAUGHT): a lantern-gold medal over each carrier with its
 // power's sign on it, a ring that fills while you ride in its trail, and the medal's flight to your lantern when you have
-// it. One draw for all of them; it is never smaller than FLOOR_PX, so who has what reads from a long way back.
+// it. One draw for all of them, sitting on its carrier's head, never smaller than FLOOR_PX. (DECISIONS 530: it was 30 px at
+// any range out to 230 m, over riders of a dozen: the sign was louder than the rider, and hung in front of the body.)
 
 const SLOTS = 12;
 const CELL = 128;
-/** Half its height (m) and the least it is on screen (px, half); how far off it shows (m), and over the ghost's head (m). */
+/** Half its height (m) and the least it is on screen (px, half); how far off it shows (m), and where a rider's head ends (m). */
 const HALF = 0.62;
-const FLOOR_PX = 15;
+const FLOOR_PX = 10;
 /** The most it is (half, of the frame's height): right behind its carrier it covered a third of the road ahead. */
 const MOST = 0.058;
 /** They come up over these metres before the first can be caught (core.ts CATCH.from): none hangs over the start. */
 const RISE_M = 50;
-const FAR = 230;
-const UP = 2.95;
+const FAR = 95;
+const UP = 2.15;
 const FLY_S = 0.42;
 
 function atlas(): CanvasTexture | null {
@@ -70,7 +71,9 @@ export class CarriedMedals {
           float half1 = ${HALF.toFixed(2)} * aHow.w;
           float least = ${FLOOR_PX.toFixed(1)} * aHow.w * -c.z * 2.0 / (uView.x * projectionMatrix[1][1]);
           float most = ${MOST.toFixed(3)} * aHow.w * -c.z * 2.0 / projectionMatrix[1][1];
-          c.xy += position.xy * 1.35 * min(max(half1, least), most);
+          float r = min(max(half1, least), most);
+          c.xy += position.xy * 1.35 * r;
+          c.y += 1.1 * r;
           gl_Position = projectionMatrix * c;
         }`,
       fragmentShader: `varying vec2 vP; varying vec4 vHow; uniform sampler2D uMap; uniform vec3 uGold; uniform vec3 uHot; uniform vec3 uInk;
@@ -100,9 +103,9 @@ export class CarriedMedals {
     scene.add(this.mesh);
   }
 
-  /** Once a frame. `who`: each rider's power (core.ts POWER, -1 nothing) by its entry id, or null outside a run; `tuck`: whose
+  /** Once a frame. `big`: how much larger than life a rider is drawn. `who`: each rider's power (core.ts POWER, -1 nothing) by its entry id, or null outside a run; `tuck`: whose
    *  trail you are in and how far along the catch is. `me` in sim metres. */
-  update(dt: number, who: ReadonlyMap<number, number> | null, tuck: { id: number; k: number } | null, poses: ReadonlyMap<number, GhostPose | null>, me: { x: number; y: number; z: number }, w: number, h: number, calm: boolean): void {
+  update(dt: number, who: ReadonlyMap<number, number> | null, tuck: { id: number; k: number } | null, poses: ReadonlyMap<number, GhostPose | null>, me: { x: number; y: number; z: number }, w: number, h: number, calm: boolean, big: (id: number) => number): void {
     this.t += dt;
     let n = 0;
     const put = (x: number, y: number, z: number, sign: number, ring: number, a: number, size: number): void => {
@@ -137,7 +140,7 @@ export class CarriedMedals {
         s.power = power;
         s.k = mine > s.k ? mine : Math.max(mine, s.k - dt * 1.5);
         s.x = p.x;
-        s.y = p.y + UP + (calm ? 0 : 0.07 * Math.sin(this.t * 3 + id));
+        s.y = p.y + UP * big(id) + (calm ? 0 : 0.07 * Math.sin(this.t * 3 + id));
         s.z = p.z;
         this.shown.set(id, s);
         // (One behind you is nobody to chase: it goes as you pass, unless it is the one being caught.)

@@ -77,10 +77,8 @@ export const HUD = {
   'hud.call.heldOff': 'You held off {name}',
   // (Round 11, first2: "pulled away" with the rider 4 m off and in sight read as wrong.)
   'hud.call.pulledAway': '{name} pulled ahead',
-  // (22 December 2026: a rider from the field takes up the stage in front of you, ghosts.ts relay.)
   // (22 December 2026: a power-up taken from a ghost's trail, core.ts CAUGHT. A boost fires it.)
   'hud.call.caught': '{name} caught',
-  'hud.call.joined': '{name} joins you',
   'hud.call.finishedFirst': '{name} finished first',
   /** A race to the banner ("Reach the pillars first"): who got to it. (Round 12, q1, Q5: the pillars named, so the
    *  result is never read against the place: "Juno Vale got there first" came with the place at 1st. Four words with a

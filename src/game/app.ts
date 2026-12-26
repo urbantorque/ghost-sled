@@ -2100,10 +2100,12 @@ export class App {
       if (g.nemesis) e.nemesis = true;
       if (g.rival) e.rival = true;
       if (g.reads) e.reads = true;
+      if (g.pack) e.pack = true;
       if (race && g.record === duelRec?.record) {
         e.duel = { pace: race.pace, lost: race.lost };
         e.rival = true;
         delete e.reads;
+        delete e.pack;
       }
       return e;
     });
@@ -5418,7 +5420,6 @@ export class App {
     const last = sim.course.stages[sim.endStage];
     this.ghosts.leftAlone = leftAlone(sim.idleTicks);
     this.ghosts.pace(tick, sim.s.z, this.phase === 'run' && !sim.finished && !sim.s.crashed, sim.lineZ, this.short ? SHORT_OPEN_M : last.z1 - last.z0);
-    this.relayHere(sim);
     this.ghostPoses.clear();
     for (const t of this.ghosts.tracks) {
       const p = this.pooledPose(t.entry.id);
@@ -5721,20 +5722,6 @@ export class App {
   private powerNow(sim: Sim): { id: number; name: string; left: number; held: boolean } | null {
     const f = sim.held >= 0 ? { id: sim.held, left: 1 } : sim.firing;
     return f ? { id: f.id, name: charmName(CHARMS[f.id].key), left: f.left, held: sim.held >= 0 } : null;
-  }
-
-  /** The stage lines this run has had its relay at (ghosts.ts relay): as each is crossed with nobody near, a rider joins. */
-  private relayed = 0;
-
-  private relayHere(sim: Sim): void {
-    const n = sim.stageTicks.length;
-    if (n < this.relayed) this.relayed = 0;
-    if (n === this.relayed) return;
-    this.relayed = n;
-    if (this.phase !== 'run' || sim.finished || sim.s.crashed || this.short) return;
-    const st = sim.course.stages[n - 1];
-    const s = (sim.stageTicks[n - 1] - (sim.stageTicks[n - 2] ?? 0)) / 60;
-    this.ghosts.relay(sim.tick, sim.s.z, sim.s.speed, s, st.z1 - st.z0, sim.lineZ);
   }
 
   /** A sim event's game logic: the crash, onboarding, the event telegraph and the revive cut. */

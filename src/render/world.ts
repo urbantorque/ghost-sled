@@ -1180,7 +1180,9 @@ export class World {
         // (And the passes' own programs, a tier's new passes: postfx/quad.ts.)
         await passesReady();
         const fresh = (r.info.programs ?? []).some((p) => !known.has(p.id));
-        if (pass > 0 && !fresh && !this.terrain.building && this.loads.size === 0 && !passesCompiling()) {
+        // (DECISIONS 530: with the picture held nothing builds the ground, so a warm waiting for it ran all 80 passes, four
+        // seconds of a pressed button doing nothing before a save's second race and at every new mountain.)
+        if (pass > 0 && !fresh && (this.held || !this.terrain.building) && this.loads.size === 0 && !passesCompiling()) {
           this.markReady();
           return;
         }
@@ -1963,9 +1965,13 @@ export class World {
     return this.setPieces.makeStartPiece();
   }
 
+  /** No frame is being drawn: the picture holds for the next course (prepareAhead). */
+  private held = false;
+
   /** Round 11 (the smooth1 lane): a frame that draws nothing while the next run's course stands set ahead of it (app.ts
    *  prepareCourse: Run Again onto another mountain, a night's next leg): that run's start made meanwhile. */
   prepareAhead(): void {
+    this.held = true;
     if (this.warms > 0) return;
     if (this.terrain.prepareStart(performance.now() + AHEAD_MS)) this.setPieces.prepareStart();
   }
@@ -2072,6 +2078,7 @@ export class World {
   }
 
   frame(v: FrameView): void {
+    this.held = false;
     this.releasePrograms();
     // (Over the finish line the picture runs on its own eased clock: moments.ts.)
     this.moments.ease(v);
@@ -2135,7 +2142,7 @@ export class World {
     if (runSim?.c && !this.powers) this.powers = new Powers(this.scene, this.course, this.particles);
     this.powers?.update(dt, runSim, s, v.ghostPoses, feel.reduced || reduced(), this.quality.detail === 'low');
     if (v.carried && !this.medals) this.medals = new CarriedMedals(this.scene);
-    this.medals?.update(dt, v.carried ?? null, v.tuck ?? null, v.ghostPoses, s, this.width, this.height, feel.reduced || reduced());
+    this.medals?.update(dt, v.carried ?? null, v.tuck ?? null, v.ghostPoses, s, this.width, this.height, feel.reduced || reduced(), (id) => this.ghosts.bigOf(id));
     this.props.pathFrom = runSim ? pathFromOf(runSim) : -1;
     // Round 7, the momentsworld lane: the set pieces' stages take the tier, reduced motion and the effects.
     this.marquee.stage(this.quality.detail === 'low' ? 0 : this.quality.detail === 'medium' ? 1 : this.quality.detail === 'high' ? 2 : 3, feel.reduced || reduced(), this.spirit?.fireworks ?? null, this.spirit?.breaks ?? null);

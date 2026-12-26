@@ -8821,3 +8821,36 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        gifts. No console errors.
      - *Load:* on the phone's screen a fresh browser took 9.2 s to show Ride.
      - *Not seen:* a real phone, Safari, Firefox; a long-played save on the live site.
+530. **An independent greenlight review: the race was off screen** (26 and 27 December 2026). One session, on the branch
+     `race-in-view`. Not merged, not published.
+     - *The verdict:* not ready to sell. The game is about racing ghosts, and on the live build a ghost was 20 px tall or
+       more for 19% of a Frostfang race. The measure in use, a rider within 1.5 s, was met at 67 m, where a rider is a
+       dozen pixels, or behind the lens. A close race was being counted, not seen.
+     - *The pack* (`src/game/pacer.ts` packGap, `src/game/ghosts.ts` packRide): from run 2 the crowd rides in its true
+       order at squeezed distances, 20 m ahead or 14 m behind and 6 m apart. The rival at the gate, your own best, a
+       friend and a grudge keep their true distance. In a first race the riders may close at 1.3 of their own pace, from
+       1.12.
+     - *Taken out:* the stage relay (516's rider who "joins you" at a stage line) with its words, its fade and its test:
+       the pack does its job. And the dots over plain riders.
+     - *Riders you can read:* a rider far off is drawn up to 1.7 times life size, and dark on snow by day. The power
+       discs are smaller (10 px, from 15), sit on the head and stop at 95 m, from 230.
+     - *Pressing Ride after the first race did nothing for 4.2 s:* the shader warm waited for ground that nothing was
+       building. Now 0.2 s on the same dev server, and 0.7 s in the finished build.
+     - *Words:* a first race won against Bram no longer ends "Beat Bram to open Frostfang", but "Beat Bram all the way".
+       The corner's gap names the next rider to catch, or the one on your heels, once the rival is 20 m behind you. The
+       place number was up to 2 s late and said "1st" while six riders went by; it now holds 0.3 s and is at most 0.8 s
+       late.
+     - *The boost is taught:* its key is on the lantern from run 2. Its tip came in none of the first three races: it
+       waited for the "Lantern lit" card (102 of the 111 s a lantern was lit), a rider-free 10 m, a straight and a
+       settled second. From run 2 it waits for none of the first three, and the beat is 0.3 s.
+     - *Lab, three pilots, races 2 to 5, two seeds:* a rider 3 to 45 m ahead 16% before, 41 and 50% after; the nearest
+       finish 3.1 s before, 0.6 and 0.3 s after; the longest time with nobody there 40 s before, 33 and 27 s after.
+     - *In the browser, seven rides or parts of one, one scripted pilot:* a rider 20 px or taller 40% of the time: 51%
+       while behind somebody, 4% while leading. Frostfang, like for like: 33% from 19%, but its last 38 s had nobody in
+       sight, the rider second and the rival 210 m up the course.
+     - **Not solved: in front, the screen is empty.** The lens rides 3.6 m behind the sled, so a chaser cannot be seen
+       without being ahead. Showing one would take a false pass, a longer lens or a mirror. The corner now says who is
+       there; nothing shows them.
+     - *Also not solved:* the ride still asks little (half of it in the air; 516's 39% of free windows was not measured
+       again), and no person outside the project is known to have played it.
+     - *Not seen:* a real phone, Safari, Firefox, sound.

@@ -37,11 +37,11 @@ describe('the lantern on the HUD, and the key cap', () => {
     expect(hudTeachOf({}, {}, 1).lantern).toBe(true);
   });
 
-  it('shows the key cap once the boost tip has shown or a boost was spent, on any run', () => {
+  it('shows the key cap from run 2, and on run 1 once the boost tip has shown or a boost was spent', () => {
     expect(hudTeachOf({}, {}, 0).boost).toBe(false);
     expect(hudTeachOf({}, { dash: 1 }, 0).boost).toBe(true);
     expect(hudTeachOf({ dash: 1 }, {}, 1).boost).toBe(true);
-    expect(hudTeachOf({}, {}, 5).boost).toBe(false);
+    expect(hudTeachOf({}, {}, 1).boost).toBe(true);
     expect(hudTeachOf({}, {}, SEASONED_RUNS + 1).boost).toBe(true);
   });
 
