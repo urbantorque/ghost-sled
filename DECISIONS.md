@@ -8933,3 +8933,14 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        project is known to have played it: PLAYTEST.md is now a test of ten strangers with numbers for go, change and stop.
      - *Checked:* tsc clean; the whole suite, 3,343 passed and the one expected fail; 95.91 MB whole, 170 files, 12.93 MB at first.
      - *Not seen:* a real phone, Safari, Firefox, sound.
+536. **532 to 535 merged and published, on the owner's word** ("Publish it", 27 December 2026). `ten-strangers` is fast-forwarded
+     into `main` (6d5e2ac9) and pushed; the release build is on `gh-pages` (1b865ffe).
+     - *Checked before:* tsc clean; the whole suite, 3,343 passed and the one expected fail; 95.91 MB whole, 170 files,
+       12.93 MB at first; online racing (502) is still off.
+     - *Checked live:* all 170 files answer: 141 match the build byte for byte, the 29 of music by their size.
+     - *Ridden live, headless Chrome, a new browser and an empty save:* race 1 beat Bram by 0.4 s in 49.0 s; race 2 started
+       0.56 s after the press and Pip won it by 6.6 s. No console error or warning. A save from the build before, with three rides
+       and the cut album in it, kept its rides, gifts, sleds and best time, and opened on Frostfang.
+     - *A rival seen or felt live:* 74 and 77% of the two races. While leading, 53% in race 1 and 81% in race 2. Race 1 is under
+       the 60% asked for: the rider got as far as 82 m clear for some 7 s before Bram came back. The five rides of 535 were 69 to 100%.
+     - *Not seen:* a real phone, Safari, Firefox, sound, and any rider who is not a script.
