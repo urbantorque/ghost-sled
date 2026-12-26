@@ -8813,3 +8813,11 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      - *Deleted:* three dead shop scripts (`scripts/playtest/r9-shop-*.ts`).
      - *Not seen:* a real phone, Safari, Firefox. *Not heard:* the thunder. *The owner's:* the five pieces of music in
        `shots/review-2/listen`, five strangers (`PLAYTEST.md`), and hosting, which a shared board needs.
+529. **516 to 528 merged and published, on the owner's word** ("Publish it", 26 December 2026). `ghost-tracks` is
+     fast-forwarded into `main` (fb7e7456) and pushed; the release build is on `gh-pages` (edf9db38).
+     - *Checked live:* all 175 files answer: 146 match the build byte for byte, the 29 of music by their size.
+     - *Ridden live, headless Chrome:* a first visit on a phone's screen, 14 s into its race; a first race run to its
+       results at 1280 by 720, the sled left alone; and a save of one ride from before, which kept its best time and its
+       gifts. No console errors.
+     - *Load:* on the phone's screen a fresh browser took 9.2 s to show Ride.
+     - *Not seen:* a real phone, Safari, Firefox; a long-played save on the live site.
