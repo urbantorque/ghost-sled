@@ -8854,3 +8854,16 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
      - *Also not solved:* the ride still asks little (half of it in the air; 516's 39% of free windows was not measured
        again), and no person outside the project is known to have played it.
      - *Not seen:* a real phone, Safari, Firefox, sound.
+531. **530 merged and published, on the owner's word** ("Publish it", 27 December 2026). `race-in-view` is fast-forwarded
+     into `main` (a9c5b2bf) and pushed; the release build is on `gh-pages` (4d74f558).
+     - *Checked before:* tsc clean; the whole suite, 3,473 passed and the one expected fail; 96.06 MB whole, 175 files,
+       13.09 MB at first; online racing (502) is still off.
+     - *Checked live:* all 175 files answer: 146 match the build byte for byte, the 29 of music by their size.
+     - *Ridden live, headless Chrome:* a first race to its results and into the second, on a desktop's screen, three times;
+       10 s of a first visit on a phone's screen; and a save of three rides, which kept them and its best run.
+     - **Found live, not fixed: race 2 can still start 4 s late.** 530 mended one cause, the ground nobody was building.
+       There is another. When the first race ran slowly, the results are the first place the quality tier may change
+       (`src/game/app.ts` tiers.onChange), and every material compiles again. In a new browser that takes some 4 s, and
+       a press of Ride It All waits for it with nothing said (runAgain). Three live starts: 4.1 s and 4.6 s, each in a
+       new browser, and 0.3 s in one already warm. On the title the same wait has its veil.
+     - *Not seen:* a real phone, Safari, Firefox, sound.
