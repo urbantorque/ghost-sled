@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { HOME_RIDERS, ROSTER } from '../src/bot/roster';
 import { ALMANAC } from '../src/game/almanac';
 import { GRAVE_MORE, GRAVE_NAMES } from '../src/game/graveyards';
-import { trialFor } from '../src/game/trial';
 import { CHARMS, SYNERGIES } from '../src/sim/charms';
 import { EVENTS, MOODS, rollChaos } from '../src/sim/chaos';
 import { courseFor } from '../src/sim/course';
@@ -12,7 +11,6 @@ import { STYLE_LABEL } from '../src/sim/scoring';
 import { SLEDS } from '../src/sim/sleds';
 import { TRICKS } from '../src/sim/tricks';
 import { NAMES, charmName, charmWords, eventWords, graveName, legendWords, moodWords, mountainLine, mountainName, pieceGoal, pieceName, piecePlay, riderSaid, sledDoes, sledMove, sledName, slugOf, stageName, styleWords, synergyWords, titleName, trickName } from '../src/ui/deck/names';
-import { trialWords } from '../src/ui/deck/trial';
 import { twelveBio } from '../src/ui/deck/twelve';
 import { heldReads } from '../scripts/playtest/r10-held';
 
@@ -29,8 +27,8 @@ describe('the closed data is shown only through the deck', () => {
 });
 
 describe('every key a screen meets has its words', () => {
-  it('names every mountain, its short name and its line, the Daily and the Cup too', () => {
-    for (const id of [...MOUNTAINS.map((m) => m.id), 'daily', 'cup']) {
+  it('names every mountain, its short name and its line, the Daily too', () => {
+    for (const id of [...MOUNTAINS.map((m) => m.id), 'daily']) {
       expect(mountainName(id), id).not.toBe(id);
       expect(mountainLine(id), id).not.toBe('');
     }
@@ -112,12 +110,4 @@ describe('every key a screen meets has its words', () => {
     expect(titleName('Night Rider')).toBe('Night Rider');
   });
 
-  it('says every week’s Trial from its keys, with no word missing', () => {
-    for (let w = 1; w <= 52; w++) {
-      const t = trialFor(`2027-W${String(w).padStart(2, '0')}`);
-      const s = trialWords(t);
-      expect(s.name, t.week).not.toMatch(/undefined|\{|^$/);
-      expect(s.rule, t.week).not.toMatch(/undefined|\{|^$/);
-    }
-  });
 });

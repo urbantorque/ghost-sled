@@ -327,29 +327,6 @@ export function nextMedal(board: Pick<Board, 'stages' | 'run'>, held: { stages: 
   return n ? { at: n.at, medal: n.medal, time: n.time, gap: n.gap, near: n.near } : null;
 }
 
-/** The results' hook for a rung this run just missed: under NEAR_RUNG_S off the rider above your best,
- *  on the clock. "1.6 s from SparkleCedar and Rank 18." */
-export function rungHook(spot: Spot, run: Standing): string | null {
-  const n = spot.next;
-  if (!n || spot.rank === null || run.time === null || n.standing.time === null) return null;
-  if (run.time <= n.standing.time || run.time - n.standing.time >= NEAR_RUNG_S) return null;
-  return td('details.climb.rung', { gap: margin(n.standing, run) ?? '', name: n.name, place: placeWord(spot.rank - 1) });
-}
-
-/** The results' hook for the stage gold this run came closest to, within NEAR_GOLD_S, on a stage you
- *  have not got it: "0.4 s from gold in Stage 2." Stage times read as their clocks do. */
-export function goldHook(ticks: readonly number[], board: Pick<Board, 'stages'>, held: readonly number[]): string | null {
-  let best: { gap: number; stage: number } | null = null;
-  stageSeconds(ticks).forEach((s, i) => {
-    const gold = board.stages[i]?.[2];
-    if (gold === undefined || (held[i] ?? 0) >= 3) return;
-    const gap = timeGap(s, gold);
-    if (s > gold && gap >= 1 && gap <= NEAR_GOLD_S * 10 && (!best || gap < best.gap)) best = { gap, stage: i };
-  });
-  const b = best as { gap: number; stage: number } | null;
-  return b ? td('details.climb.gold', { gap: gapSeconds(b.gap), n: b.stage + 1 }) : null;
-}
-
 /**
  * What decided it against your rival, from stage times: the stage you lost most in, or took most from
  * them in if you won. "You lost 2.1 s to Mila in Stage 2." Null when no stage says so (a dead heat on

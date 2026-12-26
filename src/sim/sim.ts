@@ -6,7 +6,7 @@ import { MAX_RUN_TICKS, actionOf, draftOf, spiritOf, steerOf } from './input';
 import { Rng } from './prng';
 import { Combo, StyleKind } from './scoring';
 import { SledDef, rideById, sledById } from './sleds';
-import { EDGE, LET_GO, LIP, NARROW, NONE, RIDES, SLED, TRACK, type TrackKind, type TrackPlan, WIDE, trackUnder } from './ghosttracks';
+import { EDGE, HANDS, LET_GO, LIP, NARROW, NONE, RIDES, SHOVE, SLED, TRACK, type TrackKind, type TrackPlan, WIDE, trackUnder } from './ghosttracks';
 import { CHARM, CHARM_COUNT, type CharmGate, PATH_ID0, PATH_STEP, START_GATE_Z, STARTER_POOL, firstGateZ, laneOf, offersFor, synergiesOf } from './charms';
 import { SHOWDOWN_POINTS, SHOWDOWN_UNITS, STEAL_POINTS, STEAL_UNITS } from './rivals';
 import { DOUBLE_GAP, GRAB_LATCH, GRAB_STEER, LATCH_TICKS, LET_GO_TICKS, SIGNATURE, SPECIAL_TICKS, SPECIAL_WINDOW, TAP_TICKS, TRICK, TRICKS, TWEAK_LATE, grabTier, nameFlight, sigFallTier, sigTier } from './tricks';
@@ -323,6 +323,8 @@ export interface SimConfig {
  *  run had it before; a first race has it anyway), and `gold`, what the rider's best rode on each stretch (0 to 2). */
 export interface TracksConfig {
   help?: boolean;
+  /** The rider's hands (ghosttracks.ts HANDS): a sled nobody is riding runs down, and loose snow is slower. */
+  hands?: boolean;
   gold?: readonly number[];
 }
 
@@ -613,6 +615,7 @@ export class Sim {
     this.c = config.core === true;
     this.b = this.c && config.big === true;
     this.t = this.b && config.tracks !== undefined;
+    this.h = this.t && config.tracks?.hands === true;
     this.course = courseFor(config.seed, config.starter === true, this.t ? 3 : this.b ? 2 : this.c);
     this.tracks = this.t ? this.course.tracks : null;
     this.help = !this.t || config.tracks?.help === true || config.firstRun === true || config.starter === true;
@@ -790,6 +793,15 @@ export class Sim {
 
   /** The Ghost Tracks (SimConfig.tracks): false, and nothing they change runs. */
   readonly t: boolean;
+  /** The rider's hands (ghosttracks.ts HANDS): true on a run whose record carries the rule. */
+  readonly h: boolean;
+  /** The last tick off the snow. */
+  private airTick = 0;
+
+  /** Nobody is riding: on the snow, with nothing steered and nothing held. */
+  private get handsOff(): boolean {
+    return this.h && this.tick - Math.max(this.touchTick, this.airTick) > HANDS.after;
+  }
   readonly tracks: TrackPlan | null;
   /** Let go and the nose comes back to the course. True on every run before the tracks. */
   readonly help: boolean;
@@ -1225,6 +1237,7 @@ export class Sim {
     }
 
     if (steerTarget !== 0) this.steerTick = this.tick;
+    if (!s.grounded) this.airTick = this.tick;
     const rate = Math.abs(steerTarget) < Math.abs(s.steer) || steerTarget * s.steer < 0 ? 10 : 8;
     s.steer = approach(s.steer, steerTarget, rate * DT);
 
@@ -1663,6 +1676,11 @@ export class Sim {
       s.vx += ((-g * vec.x) / n2) * DT;
       s.vz += ((-g * vec.z) / n2) * DT;
     }
+    if (this.h && s.z > SHOVE.from && !s.finished && s.vx * s.vx + s.vz * s.vz < SHOVE.under * SHOVE.under) {
+      const down = this.lineHeading();
+      s.vx += dsin(down) * SHOVE.push * DT;
+      s.vz += dcos(down) * SHOVE.push * DT;
+    }
     s.speed = Math.sqrt(s.vx * s.vx + s.vz * s.vz);
     if (s.speed > 0.01) s.velHeading = datan2(s.vx, s.vz);
 
@@ -1826,6 +1844,8 @@ export class Sim {
     if (action && Math.abs(s.steer) < 0.3 && !s.drifting) cd *= this.t ? (this.sled.id === SLED.flyer ? RIDES.flyerTuck : RIDES.tuck) : this.has(CHARM.stride) ? 0.72 : 0.82;
     if (this.t) {
       cd *= 1 - this.slick;
+      if (this.h && !pipe) cd *= 1 + (HANDS.loose - 1) * Math.max(0, 1 - this.slick / (1 - TRACK.dragWide));
+      if (this.handsOff) cd *= 1 + (HANDS.low - 1) * (1 - this.drive);
       // (Nobody steering, and out in the powder at the edge: it drags. A rider's own line there costs nothing.)
       if (e > EDGE.from && !pipe && !this.trackOn && !this.levelOn && this.tick - this.steerTick > EDGE.idle) cd *= EDGE.drag;
     }
@@ -1941,10 +1961,11 @@ export class Sim {
       if (this.onTrack === NARROW) gain = Math.max(gain, TRACK.driveNarrow);
       else if (this.drive < TRACK.driveMost) gain = Math.max(gain, TRACK.driveWide);
     }
+    if (this.handsOff) gain = -HANDS.fade;
     if (dir !== 0) this.turnTicks++;
     if (this.b && (pipe || this.onBig)) {
       this.pipeRide(e, off, pipe);
-      this.work((this.onBig ? DRIVE.wall : gain > 0 ? gain : -DRIVE.fade) * DT);
+      this.work((this.onBig ? DRIVE.wall : gain !== 0 ? gain : -DRIVE.fade) * DT);
       return;
     }
     if (this.b) this.grip = 1;
@@ -1964,7 +1985,7 @@ export class Sim {
       if (this.wallRest > 0) this.wallStore = Math.min(1, this.wallStore + ((0.55 + Math.min(e, 4) / 4) * DT * (this.power(POWER.wall) ? RUNNER.fill : 1)) / WALL.full);
       gain = this.wallRest > 0 ? Math.max(gain, DRIVE.wall) : 0;
     } else if (this.wallSide !== 0 && e < WALL.off) this.dropIn();
-    this.work((gain > 0 ? gain : -DRIVE.fade) * DT);
+    this.work((gain !== 0 ? gain : -DRIVE.fade) * DT);
   }
 
   /** A tick on a big wall's stretch (pipes.ts): the grip, what height pays, and the way on and off the wall. */
@@ -2723,7 +2744,9 @@ export class Sim {
       const kind = trackUnder(this.tracks!, s.x, s.z, NONE);
       if (kind !== NONE) {
         this.slick = 1 - (kind === NARROW ? TRACK.dragNarrow : TRACK.dragWide);
-        s.boostPool += kind === NARROW ? TRACK.land.narrow : TRACK.land.wide;
+        // (The rider's hands: one steered into it is an aimed landing, and pays more. One that only fell there pays as it did.)
+        const aimed = this.h && this.tick - this.steerTick < s.airTicks;
+        s.boostPool += aimed ? (kind === NARROW ? HANDS.narrow : HANDS.wide) : kind === NARROW ? TRACK.land.narrow : TRACK.land.wide;
         this.events.push({ type: 'ride', what: 'packed', id: kind });
       }
     }
@@ -4259,6 +4282,10 @@ export class Sim {
           if (vn > 0) {
             s.vx += hit.nx * vn * 1.3;
             s.vz += hit.nz * vn * 1.3;
+          }
+          if (this.h && s.vz < SHOVE.down) {
+            s.vz = SHOVE.down;
+            s.ghost = Math.max(s.ghost, SHOVE.ghost);
           }
           s.speed = Math.sqrt(s.vx * s.vx + s.vz * s.vz) * 0.86;
           s.velHeading = datan2(s.vx, s.vz);

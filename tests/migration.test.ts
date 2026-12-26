@@ -311,11 +311,10 @@ describe('what stays where it was', () => {
   });
 });
 
-describe('ladders, medals and the Cup on an old save', () => {
+describe('ladders and medals on an old save', () => {
   it('loads a save from before them with nothing invented and nothing lost', () => {
     const d = load();
     expect(d.climb).toBeUndefined();
-    expect(d.cup).toBeUndefined();
     expect(d.gifts).toBe(412);
     expect(d.daily).toMatchObject({ medal: 2, streak: 6 });
   });
@@ -332,13 +331,13 @@ describe('ladders, medals and the Cup on an old save', () => {
 
   const climb: Climb = { v: SIM_VERSION, rung: 19, top: true, stages: [3, 2, 0], medal: 1 };
 
-  it('round-trips a Climb and a Cup record exactly', () => {
+  it('round-trips a Climb exactly, and hands on the record of the Cup there was', () => {
     const week = '2026-W45';
     const s = new MemStorage({ ...v5Save(), climb: { pinecrest: climb }, cup: { key: week, best: 140.5, medal: 2 } });
     new SaveStore(s, 'Fallback', TODAY).flush();
     const d = new SaveStore(s, 'Fallback', TODAY).data;
     expect(d.climb).toEqual({ pinecrest: climb });
-    expect(d.cup).toEqual({ key: week, best: 140.5, medal: 2 });
+    expect((d as unknown as Record<string, unknown>).cup).toEqual({ key: week, best: 140.5, medal: 2 });
   });
 
   it('keeps fields a later build wrote on a Climb', () => {

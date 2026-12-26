@@ -28,7 +28,7 @@ export interface Settlement {
   perfects: number;
   yetiHop: boolean;
   outranAvalanche: boolean;
-  /** The Daily or Cup medal this run has credited (0 none). */
+  /** The Daily's medal this run has credited (0 none). */
   medal?: number;
 }
 
@@ -42,8 +42,6 @@ export interface SettleResult {
   /** A Daily Mountain run: the medal it earned, today's best medal, the day streak and the results
    *  line ("Daily: Silver. Gold at 2:31.4.", null without thresholds). */
   daily?: DailyOutcome;
-  /** A Cup run: the medal it earned, the week's best medal and the results line. (streak: unused, 0.) */
-  cup?: DailyOutcome;
 }
 
 // ---------- Daily medal and streak (stretch)
@@ -111,11 +109,10 @@ export function medalFor(time: number | null, t: MedalThresholds): number {
   return medal;
 }
 
-/** "Daily: Silver. Gold at 2:31.4.", "Daily: Gold.", or "Daily: Bronze at 3:02.0." with none yet. The
- *  Cup says the same with its own name. */
-export function dailyLine(medal: number, t: MedalThresholds, label: 'daily' | 'cup' = 'daily'): string {
+/** "Daily: Silver. Gold at 2:31.4.", "Daily: Gold.", or "Daily: Bronze at 3:02.0." with none yet. */
+export function dailyLine(medal: number, t: MedalThresholds): string {
   // (Round 10: the results deck's words; ui/sequence.ts eventMedal reads the line back by its event's id.)
-  const name = tr(label === 'cup' ? 'results.event.cup' : 'results.event.daily');
+  const name = tr('results.event.daily');
   if (medal >= 3) return tr('results.event.gold', { name, medal: MEDAL_NAMES[3] });
   if (medal <= 0) return tr('results.event.none', { name, next: MEDAL_NAMES[1], time: clock(t[0]) });
   return tr('results.event.medal', { name, medal: MEDAL_NAMES[medal], next: MEDAL_NAMES[medal + 1], time: clock(t[medal]) });
@@ -159,22 +156,6 @@ function settleDaily(d: SaveData, day: string, time: number | null, t: MedalThre
     else delete dr.time;
   }
   return { medal, best: dr.medal ?? 0, streak: dr.streak, line: t ? dailyLine(medal, t) : null, off: offNext(time, dr.medal ?? 0, t) };
-}
-
-/** This week's best medal (0 when the record is another week's). */
-export function cupMedalNow(cup: DailyRecord | null | undefined, week: string): number {
-  return cup?.key === week ? (cup.medal ?? 0) : 0;
-}
-
-/** Credits a Cup run to the week: the week's best time and medal. Pure in the record, so settling
- *  twice gives the same answer. There is no streak: a Cup is a week's best, not a habit. */
-function settleCup(d: SaveData, week: string, time: number | null, t: MedalThresholds | null | undefined): DailyOutcome {
-  const c: DailyRecord = d.cup?.key === week ? d.cup : { key: week, best: 0, medal: 0 };
-  const medal = t ? medalFor(time, t) : 0;
-  c.medal = Math.max(c.medal ?? 0, medal);
-  if (time !== null && (c.best <= 0 || time < c.best)) c.best = time;
-  d.cup = c;
-  return { medal, best: c.medal ?? 0, streak: 0, line: t ? dailyLine(medal, t, 'cup') : null, off: offNext(time, c.medal ?? 0, t) };
 }
 
 function clone<T>(v: T): T {
@@ -273,7 +254,10 @@ export function settleBest(d: SaveData, key: string, at: BestRun | null, run: Be
   const top = Math.max(prev, run.score);
   const you: Standing = { time: run.time, distance: run.distance };
   const had: Standing | null = at ? { time: at.time ?? null, distance: at.distance } : null;
-  if (!had || aheadOf(you, had) || (!aheadOf(had, you) && run.score > (at?.score ?? 0))) {
+  // (Two runs to the same stage line, as a guard's races are: the quicker to it is the better run, DECISIONS 532.)
+  const lap = (s: number[] | undefined): number => (run.time === null && s?.length === run.splits.length ? (s[s.length - 1] ?? 0) : 0);
+  const quicker = lap(at?.splits) - lap(run.splits);
+  if (!had || aheadOf(you, had) || (!aheadOf(had, you) && (quicker !== 0 ? quicker > 0 : run.score > (at?.score ?? 0)))) {
     const b: BestRun = { score: run.score, distance: run.distance, record: run.record(), topScore: top };
     if (run.time !== null) b.time = run.time;
     if (run.splits.length > 0) b.splits = run.splits;
@@ -405,11 +389,11 @@ export function settleGrudge(atStart: Grudge | null, o: GrudgeOutcome): { grudge
 }
 
 /**
- * `key` is the save key of the mountain (daily runs use `daily:<day>`, Cup runs `cup:<week>`): the
+ * `key` is the save key of the mountain (daily runs use `daily:<day>`): the
  * run's predicted finish time is pushed to runTimes[key] (capped at 5; a re-settle replaces the entry
  * the first settle pushed), and a daily settle prunes the other days' entries. A daily settle also
  * credits the day streak and the medal against `medals` (medalThresholds of the day's pool times;
- * without them only the streak counts), and a Cup settle the week's time and medal.
+ * without them only the streak counts).
  */
 export function settleRun(d: SaveData, sum: RunSummary, prior: Settlement | null, key?: string, medals?: MedalThresholds | null): SettleResult {
   if (!prior) d.runs++;
@@ -442,11 +426,10 @@ export function settleRun(d: SaveData, sum: RunSummary, prior: Settlement | null
   const laps = (sum.laps ?? []).filter((x) => Number.isFinite(x) && x > 0).slice(0, 3).map(tenth);
   (d.runLast ??= {})[k] = { f: sum.finished, ...(sum.finished && sum.finishSeconds > 0 ? { t: tenth(sum.finishSeconds) } : {}), ...(laps.length ? { ss: laps } : {}) };
   let daily: DailyOutcome | undefined;
-  let cup: DailyOutcome | undefined;
   if (k.startsWith('daily:')) {
     pruneDaily(d, k.slice(6));
     daily = settleDaily(d, k.slice(6), sum.finished ? sum.finishSeconds : null, medals);
-  } else if (k.startsWith('cup:')) cup = settleCup(d, k.slice(4), sum.finished ? sum.finishSeconds : null, medals);
+  }
 
   return {
     settlement: {
@@ -456,12 +439,11 @@ export function settleRun(d: SaveData, sum: RunSummary, prior: Settlement | null
       perfects: Math.max(sum.perfects, prior?.perfects ?? 0),
       yetiHop: sum.yetiHop || !!prior?.yetiHop,
       outranAvalanche: sum.outranAvalanche || !!prior?.outranAvalanche,
-      medal: Math.max(daily?.medal ?? cup?.medal ?? 0, prior?.medal ?? 0),
+      medal: Math.max(daily?.medal ?? 0, prior?.medal ?? 0),
     },
     missions: m.views,
     missionReward,
     markBefore,
     daily,
-    cup,
   };
 }

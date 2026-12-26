@@ -2,22 +2,18 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ADDED_HOURS, ALMANAC, homeRiders, hourOpen, mirrorOpen, owedRewards, xpToPage } from '../src/game/almanac';
-import { albumCatalogue, albumCompletion, stickersFor, type AlbumRun } from '../src/game/album';
-import { FLIGHT_DELAY_S, FLIGHT_PIECES, PIECE_DELAY_S, aimFor, type ShotCtx } from '../src/game/albumframes';
 import { REEL_FIELD, TITLE_SHOTS, reelField } from '../src/game/keyart';
 import { MISSIONS, unlockedBiomes, type RunSummary } from '../src/game/missions';
 import { settleSpine, type SpineRun } from '../src/game/rank';
 import { defaultSave, type SaveData } from '../src/game/save';
-import { readAlbum, readRank } from '../src/game/spinesave';
+import { readRank } from '../src/game/spinesave';
 import { FINISH_Z } from '../src/game/standing';
 import { gateOn } from '../src/game/gates';
 import { KING, TWELVE, duelMountain, nextDuel } from '../src/game/twelve';
-import { cupSeed } from '../src/game/cup';
 import { HOME_RIDERS, ROSTER } from '../src/bot/roster';
-import { MOUNTAINS, biomeForSeed, courseBiomeForSeed, dailySeed } from '../src/sim/mountains';
+import { MOUNTAINS, biomeForSeed } from '../src/sim/mountains';
 import { recordFromString, replayRecord } from '../src/sim/replay';
 import { withSlowRiders } from '../src/game/slowriders';
-import type { SimEvent } from '../src/sim/sim';
 
 // Round 9, the wiring lane (milestone 3's M3): the three new mountains wired where the five are. Each new mountain's
 // other hour on an Almanac page that held only a charm or gifts, never given silently to a save already past it; its
@@ -33,7 +29,7 @@ function sum(over: Partial<RunSummary> = {}): RunSummary {
 }
 
 function spineRun(over: Partial<SpineRun> = {}): SpineRun {
-  return { key: 'pinecrest', mi: 0, mountainId: 'pinecrest', mirror: false, day: DAY, week: '2026-W49', sum: sum(), time: 130, stageSeconds: [42, 44, 44], beaten: 3, passed: 4, tricks: [], moments: [], showdownsWon: 0, charms: [], synergies: [], legend: 0, mood: 0, missions: [], rungs: 0, stageMedals: [], runMedal: 0, dayMedal: 0, stars: 0, duelWon: null, crowned: false, newBestTime: false, lostTo: null, board: null, open: ['pinecrest'], dailyReady: false, ...over };
+  return { key: 'pinecrest', mi: 0, mountainId: 'pinecrest', mirror: false, day: DAY, sum: sum(), time: 130, stageSeconds: [42, 44, 44], beaten: 3, passed: 4, tricks: [], moments: [], showdownsWon: 0, missions: [], rungs: 0, stageMedals: [], runMedal: 0, dayMedal: 0, stars: 0, duelWon: null, crowned: false, newBestTime: false, lostTo: null, board: null, open: ['pinecrest'], dailyReady: false, ...over };
 }
 
 /** A save at page `n`, every page claimed, past the xp that turns it by a little. */
@@ -159,52 +155,6 @@ describe('the new mountains’ mirrors', () => {
   });
 });
 
-describe('the album’s new pages', () => {
-  // (DECISIONS 504: 311 and 212 until the twenty-four charms\' stickers became the six power-ups\'.)
-  it('holds 293 stickers (194 for the five and the rest): each new page 33, as a page of the five is laid', () => {
-    const all = albumCatalogue();
-    expect(all).toHaveLength(293);
-    expect(all.filter((s) => !NEW.includes(s.mountain))).toHaveLength(194);
-    const c = albumCompletion(undefined).byMountain;
-    for (const id of NEW) {
-      expect(c[id].of, id).toBe(33);
-      const page = all.filter((s) => s.mountain === id);
-      expect(page.filter((s) => s.group === 'variant')).toHaveLength(9);
-      expect(page.filter((s) => s.group === 'legend')).toHaveLength(2);
-      expect(page.filter((s) => s.group === 'mood')).toHaveLength(6);
-      // The Twelve's records there, then its own three riders'.
-      expect(page.filter((s) => s.group === 'rival').map((s) => s.id.split(':')[2])).toEqual([...ROSTER.map((r) => r.key), ...riders(id).map((k) => `${k}.home`)]);
-      // (Round 10, W2: the hint in the books' deck, as two plain sentences; a page is a level reward.)
-      expect(page.find((s) => s.group === 'mirror')?.hint).toMatch(/Beat its 3\s+riders to the line to open it/);
-    }
-    for (const m of MOUNTAINS.slice(0, 5)) expect(all.find((s) => s.id === `x:${m.id}`)?.hint).toMatch(/Medals open it/);
-    expect(new Set(all.map((s) => s.id)).size).toBe(all.length);
-  });
-
-  const riders = (id: string): string[] => HOME_RIDERS.filter((r) => r.home === MOUNTAINS.findIndex((m) => m.id === id)).map((r) => r.key);
-
-  it('a run that beats a home rider’s record there earns their sticker, and a save keeps every sticker it holds', () => {
-    const run: AlbumRun = { mountain: 'gablefall', mirror: false, finished: true, time: 60, mood: 0, legend: 0, moments: [], tricks: [], duelWon: null, charms: [], synergies: [] };
-    const got = stickersFor(undefined, run);
-    for (const k of riders('gablefall')) expect(got).toContain(`rv:gablefall:${k}.home`);
-    expect(got.filter((id) => id.startsWith('rv:oldrun'))).toEqual([]);
-    // (An id the catalogue does not list is kept as it was: the reader knows shapes, not the catalogue.)
-    const kept = readAlbum({ got: { 'rv:gablefall:wren.home': 3, 'v:pinecrest:firstdrop:0': 1, 'rv:pinecrest:old': 2 } }, (id) => /^(v|l|m|t|rv|c|s|x|n|w):[A-Za-z0-9:._-]+$/.test(id));
-    expect(Object.keys(kept?.got ?? {}).sort()).toEqual(['rv:gablefall:wren.home', 'rv:pinecrest:old', 'v:pinecrest:firstdrop:0']);
-  });
-
-  it('the Great Geo’s frame is taken out in its flight, not on the shelf before its lip; every other piece as before', () => {
-    expect(FLIGHT_PIECES).toEqual(new Set(['greatgeo']));
-    const ctx = (key: string): ShotCtx => ({ mountain: 'gullhaven', held: () => false, play: () => ({ key, variant: 1 }), trick: () => null, charm: () => null, synergy: () => null });
-    const ev = (phase: string, n: number, of: number): SimEvent => ({ type: 'moment', index: 0, phase, n, of }) as unknown as SimEvent;
-    expect(aimFor(ev('start', 0, 1), ctx('greatgeo'))).toEqual({ ids: ['v:gullhaven:greatgeo:1'], delay: PIECE_DELAY_S });
-    expect(aimFor(ev('step', 0, 1), ctx('greatgeo'))).toEqual({ ids: ['v:gullhaven:greatgeo:1'], delay: FLIGHT_DELAY_S });
-    expect(aimFor(ev('step', 1, 1), ctx('greatgeo'))).toBeNull();
-    expect(aimFor(ev('step', 3, 3), ctx('lighthouse'))).toEqual({ ids: ['v:gullhaven:lighthouse:1'], delay: 0 });
-    expect(aimFor(ev('step', 0, 3), ctx('lighthouse'))).toBeNull();
-  });
-});
-
 describe('the title reel on the new mountains', () => {
   // (The pool as the app holds it, app.ts poolFor: the bundled riders and the slow riders made to fill its slow end.)
   const pool = (id: string): Array<{ name: string; record: string }> => withSlowRiders(JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', 'ghosts', `${id}.json`), 'utf8')).ghosts, id);
@@ -286,17 +236,6 @@ describe('nothing reaches a new mountain where it should not', () => {
       t.beaten.push(next.rider.key);
     }
     for (const id of NEW) expect(seen.get(id), id).toEqual([gateOn(id)!.rider]);
-  });
-
-  it('no Daily and no Cup to 2040 is built as a new mountain: they stay the four', () => {
-    const four = new Set(['alpine', 'glacier', 'volcanic', 'blossom']);
-    for (let yr = 2026; yr <= 2040; yr++) {
-      for (let day = 0; day < 365; day += 3) {
-        const key = new Date(Date.UTC(yr, 0, 1 + day)).toISOString().slice(0, 10);
-        expect(four.has(courseBiomeForSeed(dailySeed(key))), key).toBe(true);
-      }
-      for (let w = 1; w <= 52; w += 3) expect(four.has(courseBiomeForSeed(cupSeed(`${yr}-W${String(w).padStart(2, '0')}`)))).toBe(true);
-    }
   });
 
   it('no mission names a new mountain or its look, and a new mountain’s look counts for one only once it is open', () => {

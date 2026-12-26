@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { cupSeed } from '../src/game/cup';
 import { ChaosEvent, PLAIN } from '../src/sim/chaos';
 import { CHUNK_LEN, Course, THRESHOLD_AFTER, THRESHOLD_AFTER_MIN, THRESHOLD_BEFORE, THRESHOLD_BEFORE_MAX, eventsFor, finishZFor } from '../src/sim/course';
 import { packInput } from '../src/sim/input';
@@ -126,7 +125,6 @@ describe('Gullhaven: its descent', () => {
   it('is no Daily and no Cup, to 2040', () => {
     const day0 = Date.UTC(2026, 0, 1);
     for (let d = 0; d < 365 * 15; d++) expect(dailySeed(new Date(day0 + d * 86400000).toISOString().slice(0, 10))).not.toBe(SEED);
-    for (let yr = 2026; yr <= 2040; yr++) for (let w = 1; w <= 53; w++) expect(cupSeed(`${yr}-W${String(w).padStart(2, '0')}`)).not.toBe(SEED);
   });
 });
 

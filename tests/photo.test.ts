@@ -2,10 +2,8 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { PHOTO_REACH, PhotoRig } from '../src/render/camera';
 import { cine } from '../src/render/cine';
-import { APEX_MIN_AIR_S, FINISH_DELAY_S, FINISH_FRAMES, FINISH_STEP_S, PIECE_DELAY_S, StickerShots, aimFor, atTheLine, type ShotCtx } from '../src/game/albumframes';
 import { cropAround } from '../src/game/photoshoot';
 import { photoName } from '../src/ui/photo';
-import type { SimEvent } from '../src/sim/sim';
 
 // Round 8, the photo lane. Photo mode's lens turns round the rider, never stands in the snow, a rock or a tree, and
 // opens on the frame the run was held on; the album keeps a frame of each sticker from the run it happened in, taken
@@ -126,7 +124,7 @@ describe('photo mode: the file', () => {
     expect(photoName("Ember Peak's Daily", at, true)).toBe('ghost-sled-ember-peak-s-daily-20261122-090507-card.png');
   });
 
-  it("crops a sticker's frame round the rider, at the sticker's shape, inside the picture", () => {
+  it("crops a picture round the rider, at the shape asked for, inside the picture", () => {
     const a = cropAround(1280, 720, 640, 500);
     expect(a.w / a.h).toBeCloseTo(1.6, 6);
     expect(a.y + a.h).toBeLessThanOrEqual(720);
@@ -146,115 +144,3 @@ describe('photo mode: the file', () => {
   });
 });
 
-const ctx = (held: string[] = []): ShotCtx => ({
-  mountain: 'pinecrest',
-  held: (id) => held.includes(id),
-  play: (i) => (i === 2 ? { key: 'firstDrop', variant: 1 } : null),
-  trick: (id) => (id === 3 ? 'railGrab' : id === 1 ? 'spin' : null),
-  charm: (id) => (id === 5 ? 'tailwind' : null),
-  synergy: (id) => (id === 0 ? 'ghostRider' : null),
-});
-
-const ev = (e: SimEvent) => e;
-
-describe('the album: a frame from the run it happened in', () => {
-  it('aims at a set piece a beat after it starts, again at its last step, and at its win only when unshot', () => {
-    const c = ctx();
-    expect(aimFor(ev({ type: 'moment', index: 2, phase: 'start', n: 0, of: 3 }), c)).toEqual({ ids: ['v:pinecrest:firstDrop:1'], delay: PIECE_DELAY_S });
-    expect(aimFor(ev({ type: 'moment', index: 2, phase: 'step', n: 1, of: 3 }), c)).toBeNull();
-    expect(aimFor(ev({ type: 'moment', index: 2, phase: 'step', n: 3, of: 3 }), c)?.delay).toBe(0);
-    expect(aimFor(ev({ type: 'moment', index: 2, phase: 'won', n: 3, of: 3 }), c)?.keep).toBe(true);
-    // Held already, or a Daily's (no mountain): nothing.
-    expect(aimFor(ev({ type: 'moment', index: 2, phase: 'start', n: 0, of: 3 }), ctx(['v:pinecrest:firstDrop:1']))).toBeNull();
-    expect(aimFor(ev({ type: 'moment', index: 2, phase: 'start', n: 0, of: 3 }), { ...c, mountain: '' })).toBeNull();
-  });
-
-  it('a sticker earned at the line takes the finish', () => {
-    for (const id of ['m:pinecrest:3', 'rv:ember:wren', 'x:sakura', 'w:wren', 'n:2']) expect(atTheLine(id)).toBe(true);
-    for (const id of ['v:pinecrest:a:0', 'l:pinecrest:1', 't:spin', 'c:tailwind', 's:ghostRider']) expect(atTheLine(id)).toBe(false);
-    expect(aimFor(ev({ type: 'finish', tick: 9000, bonus: 0 }), ctx())).toEqual({ ids: [], slot: 'finish', delay: FINISH_DELAY_S });
-  });
-
-  it('keeps each frame for the stickers settled, hands each over once, and none for what was not earned', () => {
-    const s = new StickerShots<string>(ctx());
-    const frame = (dt: number, name: string, air: { airborne: boolean; vy: number; trickMissing: boolean } | null = null) => {
-      if (s.step(dt, air)) s.took(name);
-    };
-    // A set piece: the start's frame, then its last step's.
-    s.events([ev({ type: 'moment', index: 2, phase: 'start', n: 0, of: 3 })]);
-    frame(0.3, 'early');
-    frame(0.4, 'piece-start');
-    s.events([ev({ type: 'moment', index: 2, phase: 'step', n: 3, of: 3 })]);
-    frame(1 / 60, 'piece-last');
-    s.events([ev({ type: 'moment', index: 2, phase: 'won', n: 3, of: 3 })]);
-    frame(1 / 60, 'piece-won');
-    // A charm and the pair it makes, on one frame.
-    s.events([ev({ type: 'charm', gate: 0, lane: 1, id: 5 }), ev({ type: 'synergy', id: 0 })]);
-    frame(1 / 60, 'gate');
-    // A flight: its top, then a grab (which replaces it), then the landing with its trick.
-    s.events([ev({ type: 'takeoff', kind: 'lip', vy: 6 })]);
-    frame(0.2, 'rise', { airborne: true, vy: 3, trickMissing: true });
-    frame(0.2, 'apex', { airborne: true, vy: -0.1, trickMissing: true });
-    s.events([ev({ type: 'grab', phase: 'tier', side: 1, tier: 1, trick: 3 })]);
-    frame(1 / 60, 'grab', { airborne: true, vy: -2, trickMissing: true });
-    s.events([ev({ type: 'land', quality: 'clean', airtime: 1, halfTurns: 0, flips: 0, impact: 1, late: false }), ev({ type: 'style', kind: 'trick' as never, points: 100, chain: 1, mult: 1, trick: 3 })]);
-    frame(1 / 60, 'landed', { airborne: false, vy: 0, trickMissing: true });
-    // The line.
-    s.events([ev({ type: 'finish', tick: 9000, bonus: 0 })]);
-    frame(1, 'coast');
-    // Settled before the finish's frame: the line's sticker waits for it.
-    s.settle(['v:pinecrest:firstDrop:1', 'c:tailwind', 's:ghostRider', 't:railGrab', 'm:pinecrest:2']);
-    const first = new Map(s.ready().map((r) => [r.id, r.frame]));
-    expect(first.get('v:pinecrest:firstDrop:1')).toBe('piece-last');
-    expect(first.get('c:tailwind')).toBe('gate');
-    expect(first.get('s:ghostRider')).toBe('gate');
-    expect(first.get('t:railGrab')).toBe('grab');
-    expect(first.has('m:pinecrest:2')).toBe(false);
-    frame(FINISH_DELAY_S, 'finish-0');
-    // (The line's stickers wait for the rest of the finish's frames.)
-    expect(s.ready()).toEqual([]);
-    for (let k = 1; k < FINISH_FRAMES; k++) frame(FINISH_STEP_S, `finish-${k}`);
-    expect(s.ready()).toEqual([{ id: 'm:pinecrest:2', frame: 'finish-0' }]);
-    // Settled again (a revive): nothing handed twice; a sticker not earned is never handed.
-    s.settle(['v:pinecrest:firstDrop:1', 'm:pinecrest:2']);
-    expect(s.ready()).toEqual([]);
-  });
-
-  it("deals the finish's frames in turn to the line's stickers, and hands over what there is when the run ends early", () => {
-    const s = new StickerShots<string>(ctx());
-    s.events([ev({ type: 'finish', tick: 9000, bonus: 0 })]);
-    const ids = ['rv:pinecrest:a', 'rv:pinecrest:b', 'rv:pinecrest:c', 'rv:pinecrest:d', 'rv:pinecrest:e', 'm:pinecrest:4'];
-    s.settle(ids);
-    for (let k = 0; k < FINISH_FRAMES; k++) if (s.step(k === 0 ? FINISH_DELAY_S : FINISH_STEP_S, null)) s.took(`f${k}`);
-    const got = s.ready();
-    expect(got.map((g) => g.frame)).toEqual(ids.map((_, i) => `f${i % FINISH_FRAMES}`));
-    // Ride Again a second after the line: the one frame there is.
-    const e = new StickerShots<string>(ctx());
-    e.events([ev({ type: 'finish', tick: 9000, bonus: 0 })]);
-    e.settle(['m:pinecrest:4', 'w:wren']);
-    if (e.step(FINISH_DELAY_S, null)) e.took('only');
-    expect(e.ready()).toEqual([]);
-    expect(e.ready(true).map((g) => g.frame)).toEqual(['only', 'only']);
-  });
-
-  it('shoots a spin at its flight top, and nothing for a flight too short or a trick held', () => {
-    const s = new StickerShots<string>(ctx(['t:railGrab']));
-    const frame = (dt: number, name: string, air: { airborne: boolean; vy: number; trickMissing: boolean }) => {
-      if (s.step(dt, air)) s.took(name);
-    };
-    frame(APEX_MIN_AIR_S, 'up', { airborne: true, vy: 2, trickMissing: true });
-    frame(1 / 60, 'top', { airborne: true, vy: -0.2, trickMissing: true });
-    // A grab of a trick held already does not replace the top.
-    s.events([ev({ type: 'grab', phase: 'tier', side: 1, tier: 1, trick: 3 })]);
-    frame(1 / 60, 'grab', { airborne: true, vy: -1, trickMissing: true });
-    s.events([ev({ type: 'land', quality: 'clean', airtime: 1, halfTurns: 2, flips: 0, impact: 1, late: false }), ev({ type: 'style', kind: 'trick' as never, points: 50, chain: 1, mult: 1, trick: 1 })]);
-    s.settle(['t:spin']);
-    expect(s.ready()).toEqual([{ id: 't:spin', frame: 'top' }]);
-    // A hop: down again before it is a flight.
-    const h = new StickerShots<string>(ctx());
-    let took = 0;
-    if (h.step(0.05, { airborne: true, vy: 1, trickMissing: true })) took++;
-    if (h.step(0.05, { airborne: true, vy: -1, trickMissing: true })) took++;
-    expect(took).toBe(0);
-  });
-});

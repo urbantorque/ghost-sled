@@ -207,7 +207,7 @@ export function cardAsk(b: { spec: Spec; pri: number; key: string; at: number },
     default:
       // (In a run an 'info' toast is the Trial's twist as it starts: its rule is on the title's Trial card, read before
       // Ride. The critics' recheck n9: it was sent to the results, where a twist's rule is no use.)
-      return s.tone === 'grudge' ? { place: 'top', rank: RANK.raceCard, sys: 'race', words, wait: left(MAX_WAIT[P_RACE]), dest: DEST.pill } : { place: 'top', rank: RANK.stage, words, wait: left(MAX_WAIT[P_NOTE]), dest: s.tone === 'info' ? DEST.trial : DEST.results };
+      return s.tone === 'grudge' ? { place: 'top', rank: RANK.raceCard, sys: 'race', words, wait: left(MAX_WAIT[P_RACE]), dest: DEST.pill } : { place: 'top', rank: RANK.stage, words, wait: left(MAX_WAIT[P_NOTE]), dest: DEST.results };
   }
 }
 

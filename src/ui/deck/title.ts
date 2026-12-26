@@ -20,8 +20,6 @@ export const TITLE = {
   // ---- where the title stands (DECISIONS 510): today's race, a mountain, and the one line under its name
   'title.today': 'Today’s Race',
   'title.today.board': 'Today’s board',
-  'title.cup': 'Weekly Cup',
-  'title.trial': 'Trial',
   'title.medals.aria': 'Your medals. Best time here {time}. {medals}',
 
   // ---- the picker
@@ -56,13 +54,8 @@ export const TITLE = {
   'title.ride.accept': 'Accept',
   'title.ride.aria': 'Ride {where}',
   'title.ride.acceptAria': 'Accept the race on {mountain}',
-  'title.ride.trialWhy': 'This week’s Trial',
-  'title.ride.trialAria': 'Ride this week’s Trial: {name}. {rule}',
   'title.ride.key': 'Space',
   'title.ride.pad': 'A',
-  'title.ride.cupWhy': 'This week’s Cup',
-  'title.ride.cupBest': 'This week’s Cup, best {time}',
-  'title.ride.cupAria': 'Ride this week’s Cup',
   'title.ride.finalWhy': 'All twelve at once',
   'title.ride.finalAria': 'Race all of The Twelve at once on {mountain}',
   // (Round 11, the smooth1 lane: a link's Daily or Cup, its rivals still being made: Ride waits and says so.)
@@ -96,8 +89,6 @@ export const TITLE = {
   // archived and cleared.)
   'title.ride.goalBestOld': 'Beat your best from before the update: {time}',
   'title.ride.goalFirst': 'Your first ride here',
-  // (A save's very first run, one stage long: game/shortrun.ts. It says how long a thing is asked, and what for.)
-  'title.ride.goalShort': 'A short first race to the line',
   // (Round 12, R1: the results' plain Run Again before a race with one of The Twelve, as the title's Race says it.)
   'title.ride.goalDuel': 'Beat {name}',
   'title.ride.goalGate': 'Beat {name} to open {mountain}',
@@ -113,8 +104,6 @@ export const TITLE = {
   'title.how.hourMirrored': '{phrase}, mirrored',
   // (Each mountain's few plain words are the names deck's, `mountain.<id>.line`: Ride's reason and the veil's line.)
   'title.veil.daily': 'Today’s Race',
-  'title.veil.cup': 'Weekly Cup',
-  'title.veil.trial': 'Week {week} Trial',
 
   // ---- the quiet line: the nearest thing you are working toward
   'title.aim.beat': 'Beat {rider} on {from} to open {name}',
@@ -144,11 +133,6 @@ export const TITLE = {
   'title.door.newAria': '{aria}, with something new',
 
   // ---- the Trial over Ride, and a friend's challenge
-  'title.trial.goal': '{medal} {v}',
-  'title.trial.goalUnit': '{medal} {v} {unit}',
-  'title.trial.held': ', held',
-  'title.trial.best': 'Your best this week is {best}. {left}.',
-  'title.trial.left': '{left}.',
   'title.medal.1': 'Bronze',
   'title.medal.2': 'Silver',
   'title.medal.3': 'Gold',
@@ -163,19 +147,10 @@ export const TITLE = {
   'title.challenge.on': '{what} on {where}',
   'title.challenge.beat': 'Beat them on {where}',
   'title.challenge.old': '{name} rode {distance} on the old {mountain}. Beat it.',
-  'title.challenge.cup': 'the Weekly Cup',
 
   // ---- the news of the day, said once on its door (game/spineview.ts whatsNew)
-  'title.news.spareDay': 'Ride today and your spare day keeps your streak.',
-  'title.news.month': 'New this month: {name}. {line}.',
-  'title.news.streak': 'Day {n} of your streak. Ride today to keep it.',
-  'title.news.days': 'Ride today for {n} days in a row.',
   // (Round 10, wave B, the fifth reader round: today's goals are drawn on the day's first run, so the room said "Three
   // new goals today." over none.)
-  'title.news.goals': 'Your first run today brings three new goals.',
-  'title.news.up': 'Up to division {n} of the Cup.',
-  'title.news.down': 'Down to division {n} of the Cup. Win it back.',
-  'title.news.trial': 'This week’s Trial: {name}. Choose it in Daily and Cup.',
 
   // ---- what each system says once, as it is reached (game/reached.ts; the room shows it under its door's "New")
   // (The sixth reader round: the room's own line said the same, and "Pick the Daily" read as starting a ride or not.)
@@ -183,23 +158,12 @@ export const TITLE = {
   // for the Daily's rivals, made for seconds after a load. The block under it says what the Daily is.)
   'title.new.daily': 'New: today’s race.',
   // (Round 11, teach1: said on run 3, before XP is named, game/reached.ts XP_RUN.)
-  'title.new.contracts': 'New: today’s goals. Three goals each day. Each one moves you toward your next level.',
   'title.new.twelve': 'New: The Twelve. Twelve named riders. Beat each one on their own mountain.',
-  'title.new.ladder': 'New: the ladder. Every rider on a mountain, fastest first. See it in Medals.',
-  'title.new.streak': 'New: your streak. Ride every day to make it grow.',
-  'title.new.spareDay': 'New: a spare day. It keeps your streak if you miss a day.',
-  'title.new.album': { zero: 'New: the album. A sticker for each thing you find.', one: 'New: the album. A sticker for each thing you find. You have 1 sticker.', other: 'New: the album. A sticker for each thing you find. You have {n} stickers.' },
-  'title.new.stars': 'New: stars. Each mountain has goals, and each goal is a star. See them in Medals.',
-  'title.new.almanac': 'New: level rewards. See what each level gives you.',
-  'title.new.cup': 'New: the Cup. One mountain all week, the same for everyone.',
-  'title.new.league': 'New: the league. Ride the Cup to join. The top 4 move up each week.',
-  'title.new.trial': 'New: the Trial. A new rule each week, with its own medal.',
   'title.new.hours': 'New: {mountain} {phrase}. Pick it under Ride.',
   'title.new.hoursAny': 'New: a mountain at another hour. Pick it under Ride.',
   /** A Daily's mountain, inside a sentence. */
   'title.greet.daily': 'today’s mountain',
   'title.new.mirror': 'New: mirrored. The same mountain, turned around. Switch it on under Ride.',
-  'title.new.longNight': 'New: the Long Night. Mountains back to back, in one run.',
   'title.new.sled': 'New: the {name}, in the garage.',
 } as const satisfies Deck;
 

@@ -10,6 +10,7 @@ import { SettleOnce, Story, runMedal } from './sequence';
 import { setTodayPicture } from './todayui';
 import { nb } from './words';
 import { adNote, adTag } from './adui';
+import { tbo } from './deck/boot';
 import { tr as trAd } from './deck/platform';
 import { tr } from './deck/results';
 import { medalWord } from './deck/names';
@@ -127,6 +128,18 @@ export class Results {
     }
     this.story?.play();
     this.focusDefault();
+  }
+
+  /** The one button says it is loading (the world still compiles): the run starts by itself once it can. */
+  wait(): void {
+    const verb = this.el.querySelector<HTMLElement>('.gs9-go-v');
+    if (verb) {
+      verb.textContent = tbo('boot.wait');
+      const go = verb.closest('button');
+      go?.setAttribute('aria-label', tbo('boot.wait'));
+      go?.setAttribute('aria-busy', 'true');
+    }
+    this.el.querySelector('.gs9-go-why')?.remove();
   }
 
   update(m: ResultsModel): void {
@@ -408,7 +421,7 @@ function runBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, acts: RunActs): v
   const rows = m.stages?.rows ?? [];
   // (A stage by the name its card gave it on the way down, "Mirror Lake".)
   rows.forEach((s, i) => list.append(lap(names[i] ?? m.verdict?.rows[i]?.name ?? s.name, s.seconds, s.medal, s.best)));
-  if (fin && !m.stageOnly) list.append(lap(tr('results.run.whole'), fin.seconds, m.trial ? 0 : runMedal(m), fin.bestTime, ' is-whole'));
+  if (fin && !m.guardLine) list.append(lap(tr('results.run.whole'), fin.seconds, runMedal(m), fin.bestTime, ' is-whole'));
   if (list.childElementCount > 0) body.append(list);
   if (!fin) body.append(h('p', 'gs9-det-p', tr('results.run.wreck', { what: m.crashCause || tr('results.crash.other'), m: metres(m.distance) })));
   // (Where the time went: the stage with the most to find, and what cost it there.)

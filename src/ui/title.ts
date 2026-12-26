@@ -1,11 +1,11 @@
-import type { MedalSet, MountainCard, ScreenRect, TitleDoor, TitleModel, TitleTrial, UIHandlers } from './contract';
+import type { MedalSet, MountainCard, ScreenRect, TitleDoor, TitleModel, UIHandlers } from './contract';
 import type { InputMode } from '../game/input';
 import { oldLinkLine } from '../game/challenge';
 import { clock } from '../game/standing';
-import { btn, h, kbd, type Kid, Layer, padBtn, sr, type Ctx } from './dom';
+import { btn, h, kbd, type Kid, Layer, padBtn, type Ctx } from './dom';
 import { metres } from './fmt';
 import { icon, type IconName } from './icons';
-import { b9, ico9, medalDisc, ordinal9, sheetGivesBack, sheetOpen } from './kit9';
+import { b9, ico9, ordinal9, sheetGivesBack, sheetOpen } from './kit9';
 import { EASE_OUT, play, reduced } from './motion';
 import { posterUrl } from './posterpics';
 import { pushRect } from './rects';
@@ -17,7 +17,6 @@ import { calledName } from './deck/twelve';
 import { mountainLine, mountainName, mountainShort } from './deck/names';
 import { todayGo, todayLine, todayPill, todayRows, todayTries, todayVeil } from './todayui';
 import { goalRider, runGoalWords as goalWhy } from '../game/goals';
-import './trials.css';
 import './title.css';
 
 // The title (22 December 2026, DECISIONS 510): the mountain is the menu. The scene fills the screen; on it stand the
@@ -125,8 +124,6 @@ export function titleHead(m: TitleModel): { name: string; line: string } {
   if (m.challenge && (m.challenge.old || m.challenge.mountain) && !m.challenge.daily) return { name: m.mountains.find((x) => x.name === m.challenge?.mountain || shortName(x) === m.challenge?.mountain)?.id ? shortName(m.mountains.find((x) => x.name === m.challenge?.mountain || shortName(x) === m.challenge?.mountain)!) : m.challenge.mountain, line: '' };
   const day = dayOf(m);
   if (day) return { name: mountainShort(day.hill), line: todayLine(day) };
-  if (m.selected === 'cup') return { name: tt('title.cup'), line: w.why };
-  if (m.selected === 'trial') return { name: tt('title.trial'), line: w.why };
   const sel = m.mountains.find((x) => x.id === m.selected) ?? null;
   const name = sel ? shortName(sel) : mountainShort('pinecrest');
   const line = w.why;
@@ -481,7 +478,7 @@ export class Title {
     name.setAttribute('translate', 'no');
     this.lineEl = h('p', 'gs-tm-line');
     this.lineEl.setAttribute('aria-live', 'polite');
-    const over = m.challenge ? challengeBanner(m.challenge) : m.selected === 'trial' && m.trial ? trialPanel(m.trial) : null;
+    const over = m.challenge ? challengeBanner(m.challenge) : null;
     const day = dayOf(m);
     const extra = m.firstVisit ? null : day ? this.board(m) : this.ways(m);
     const words = h('div', 'gs-tm-words', over ? h('div', 'gs-tm-over', over) : null, name, this.lineEl, day ? todayTries(day) : null, extra);
@@ -540,7 +537,7 @@ export class Title {
       b.dataset.fk = way < 0 ? 'prev' : 'next';
       const r = reachIn(m);
       const best = to.card.bestTime ? tt(to.card.bestOld ? 'title.chip.bestOldAria' : 'title.chip.bestAria', { name: to.card.name, time: clock(to.card.bestTime) }) : to.card.name;
-      const place = placeWords(to.card, r);
+      const place = placeWords(to.card);
       b.setAttribute('aria-label', lock ? tt('title.chip.lockedAria', { name: to.card.name, how: lockWords(to.card, r) }) : `${best}${place ? `. ${place}` : ''}`);
       b.addEventListener('click', () => {
         if (lock) play(b, [{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 260 });
@@ -650,7 +647,7 @@ export class Title {
     const sp = m.spine ?? null;
     const n = sp?.flame.streak ?? 0;
     if (d === 'events' && sp && n >= 2) {
-      const aria = tt(reachIn(m).streak ? 'title.door.streakAria' : 'title.door.daysAria', { door: tt('title.today'), n });
+      const aria = tt('title.door.daysAria', { door: tt('title.today'), n });
       return tt(sp.flame.litToday ? 'title.door.ridden' : 'title.door.ride', { aria });
     }
     if (d === 'garage') return tt('title.door.giftsAria', { n: m.wallet });
@@ -760,11 +757,11 @@ export function lockWords(c: Pick<MountainCard, 'unlockText'>, r: Reach): string
   return l && 'twelve' in l && !r.twelve ? tt('title.lock.later') : c.unlockText;
 }
 
-/** Your place among a mountain's riders, for a reader: "3rd of 12 here", or "on its ladder" once the ladder is named. */
-export function placeWords(c: Pick<MountainCard, 'top' | 'rank' | 'rankOf'>, r: Reach): string {
-  if (c.top) return tt(r.ladder ? 'title.chip.topLadder' : 'title.chip.top');
+/** Your place among a mountain's riders, for a reader: "3rd of 12 here". */
+export function placeWords(c: Pick<MountainCard, 'top' | 'rank' | 'rankOf'>): string {
+  if (c.top) return tt('title.chip.top');
   if (typeof c.rank !== 'number') return '';
-  return tt(r.ladder ? 'title.chip.placeLadder' : 'title.chip.place', { place: ordinal9(c.rank), of: c.rankOf ?? c.rank });
+  return tt('title.chip.place', { place: ordinal9(c.rank), of: c.rankOf ?? c.rank });
 }
 
 /** Ride's words: the verb, and its reason (what this run is for), in this order: a friend's challenge; The Twelve's
@@ -786,15 +783,10 @@ export function titleRide(m: TitleModel): { verb: string; why: string; aria: str
     return { verb: ride, why: goal ?? first, aria: goal ? tt('title.ride.goalAria', { where: first, why: goal }) : tt('title.ride.aria', { where: first }), who: null };
   }
   if (raced) return { verb: tt('title.ride.accept'), why: raced.mountain, aria: tt('title.ride.acceptAria', { mountain: raced.mountain }), who: null };
-  if (m.selected === 'trial' && m.trial) return { verb: ride, why: tt('title.ride.trialWhy'), aria: tt('title.ride.trialAria', { name: m.trial.name, rule: m.trial.rule }), who: null };
   const day = dayOf(m);
   if (day) {
     const go = todayGo(day);
     return { verb: go.verb, why: go.why, aria: go.aria, who: null };
-  }
-  if (m.selected === 'cup') {
-    const b = m.cup?.best ?? 0;
-    return { verb: ride, why: b > 0 ? tt('title.ride.cupBest', { time: clock(b) }) : tt('title.ride.cupWhy'), aria: tt('title.ride.cupAria'), who: null };
   }
   const mirrored = !!m.mirror?.on;
   const hour = m.hour?.on ? m.hour : null;
@@ -860,30 +852,6 @@ export function medalDots(m: MedalSet, fresh: readonly number[] = [], quiet = fa
     row.setAttribute('aria-label', medalWords(m));
   }
   return row;
-}
-
-/**
- * Round 8, the trials lane: the Trial picked, over Ride. Round 9 (U4): one ink card in the round's language, every
- * figure with its word. Where it rides ("Mirrored Sakura Ridge in the Evening": no chip is picked while it is); its rule,
- * under the star; then the three targets as the medals they win ("Bronze 13, Silver 16,
- * Gold 18 perfects", each with its disc, a target already won struck through); then your best this week and the days
- * it has left. Until its field is in, the rule alone (nothing loading is shown).
- */
-function trialPanel(t: TitleTrial): HTMLElement {
-  // (Where it rides first: no chip is picked while the Trial is, so the card names the place and its twist.)
-  const where = h('p', 'gs9-trial-where', curly(t.name));
-  where.setAttribute('translate', 'no');
-  const box = h('div', 'gs9-trial', where, h('p', 'gs9-trial-rule', ico9('star'), h('span', '', curly(t.rule))));
-  if (t.targets) {
-    const goals = h('p', 'gs9-trial-goals');
-    t.targets.forEach((v, i) => {
-      const held = t.medal > i;
-      const goal = h('span', `gs9-trial-goal${held ? ' is-held' : ''}`, medalDisc(i + 1), h('span', 'gs9-num', i === 2 && t.unit ? tt('title.trial.goalUnit', { medal: MEDAL[i + 1], v, unit: t.unit }) : tt('title.trial.goal', { medal: MEDAL[i + 1], v })), held ? sr(tt('title.trial.held')) : null);
-      goals.append(goal);
-    });
-    box.append(goals, h('p', 'gs9-trial-left', t.best ? tt('title.trial.best', { best: t.best, left: t.left }) : tt('title.trial.left', { left: t.left })));
-  }
-  return box;
 }
 
 /** The speaker glyph struck out, in the icon family's 2 px round strokes. */

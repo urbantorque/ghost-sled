@@ -1,6 +1,5 @@
 import type { RewardCard } from './contract';
 import { tb } from './deck/books';
-import { tr } from './deck/results';
 
 // Round 9 (U1, U2): an Almanac reward named as a player would name the prize, for the title's quiet line, the
 // Progress room and the results' reward card. "Power-up: Snowball" reads "The Snowball power-up"; never "+1", never "Page 5". From prototypes/r9/words.ts (milestone 0).
@@ -29,14 +28,6 @@ export function prizesLine(list: ReadonlyArray<{ kind?: RewardCard['kind']; name
   if (words.length <= 1) return words[0] ?? '';
   return tb('books.prize.and', { list: words.slice(0, -1).join(', '), last: words[words.length - 1] });
 }
-
-/** What a newly opened system is, in one line: said once, on the results that open it and in its door's room. */
-export const SAYS: Readonly<Record<string, string>> = {
-  [tb('books.reward.contracts.name')]: tr('results.says.contracts'),
-  [tb('books.reward.album.name')]: tr('results.says.album'),
-  [tb('books.reward.longNight.name')]: tr('results.says.longNight'),
-  [tb('books.reward.trials.name')]: tr('results.says.trials'),
-};
 
 /** "0.4 s" and "85 m" never break between the number and the unit. */
 export const nb = (s: string): string => s.replace(/(\d) ([ms])\b/g, '$1 $2');

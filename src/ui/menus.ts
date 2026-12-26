@@ -1,5 +1,4 @@
-import type { AlbumModel, AlmanacModel, PauseRestart, SettingsModel, UIHandlers } from './contract';
-import type { RideMode } from './almanac';
+import type { PauseRestart, SettingsModel, UIHandlers } from './contract';
 import { curly } from './words';
 import { h, kbd, Layer, type Ctx } from './dom';
 import { b9, closeTopSheet, coverSheets, ico9, openSheet, sheetFrame, topSheet } from './kit9';
@@ -38,23 +37,12 @@ export { forgetSeatedPortraits, prewarmSledPortraits, setSledPortraits, type Sle
 export class Menus {
   readonly pause: Layer;
   readonly settings: Layer;
-  /** Round 8: the Almanac and the Spirit Album, one sheet with a tab each (almanac.ts draws them). */
-  readonly books: Layer;
   /** Round 9 (the shop lane): the garage as a place: its UI (garage.ts, loaded on demand) over the scene the app
    *  draws in the canvas. */
   readonly garage: Layer;
   private garageUi: GarageUI | null = null;
   private garageAct: ((a: GarageAct) => void) | null = null;
   private garageLoad: Promise<void> | null = null;
-  private readonly booksSheet: HTMLElement;
-  private readonly booksBody: HTMLElement;
-  private booksTab: 'almanac' | 'album' = 'almanac';
-  private lastAlmanac: AlmanacModel | null = null;
-  private lastAlbum: AlbumModel | null = null;
-  /** Round 9 (U4): the books' builders (books.ts), loaded when a book is first opened; an album page open over the
-   *  contents, and its close. */
-  private booksMod: Promise<typeof import('./books')> | null = null;
-  private bookPage: (() => void) | null = null;
   /** The pause card, and its Settings (focus comes back to it when settings close over the card). */
   private readonly pauseCard: HTMLElement;
   private readonly pauseSettings: HTMLButtonElement;
@@ -76,7 +64,7 @@ export class Menus {
   constructor(
     parent: HTMLElement,
     private readonly ctx: Ctx,
-    private readonly hd: UIHandlers,
+    hd: UIHandlers,
   ) {
     // Pause (round 9, U4): one sheet at the reading edge (the bottom on a phone). The word set like the wordmark, what
     // the run is for in one line, Resume (the one primary, its key on it), then Settings,
@@ -156,13 +144,6 @@ export class Menus {
     this.settings = new Layer(setWrap, 200);
     parent.append(setWrap);
 
-    // The books (round 8; round 9, U4: a sheet over the Progress room, with Back, its builders loaded on demand).
-    const bf = sheetFrame(ctx, { cls: 'gs9-books', title: '', close: tp('pause.back'), closeIcon: 'back', fk: 'close-books', onClose: () => this.closeSheet(this.books) });
-    this.booksSheet = bf.el;
-    this.booksBody = bf.body;
-    const booksWrap = h('div', 'gs9-layer', bf.el);
-    this.books = new Layer(booksWrap, 200);
-    parent.append(booksWrap);
 
     // The garage's place (round 9): no scrim, the scene is the picture.
     const garageWrap = h('div', 'gs-gar-layer');
@@ -214,11 +195,11 @@ export class Menus {
 
   /** True when the node is part of the pause overlay or one of the sheets. */
   contains(n: Node): boolean {
-    return this.pause.el.contains(n) || this.settings.el.contains(n) || this.books.el.contains(n) || this.garage.el.contains(n);
+    return this.pause.el.contains(n) || this.settings.el.contains(n) || this.garage.el.contains(n);
   }
 
   get anyOpen(): boolean {
-    return this.pause.open || this.settings.open || this.books.open || this.garage.open;
+    return this.pause.open || this.settings.open || this.garage.open;
   }
 
   /** The pause card stands with no menu over it (its Settings, the books, the garage). */
@@ -229,7 +210,6 @@ export class Menus {
   /** The open menu surface on top (settings over the books over the garage over pause), or null. */
   get topEl(): HTMLElement | null {
     if (this.settings.open) return this.settings.el;
-    if (this.books.open) return this.books.el;
     if (this.garage.open) return this.garage.el;
     if (this.pause.open) return this.pause.el;
     return null;
@@ -300,11 +280,9 @@ export class Menus {
 
   /** Closes the sheets (Settings, the books). Pause and results are closed by their own calls. */
   closeMenus(): void {
-    const was = this.settings.open || this.books.open;
+    const was = this.settings.open;
     if (this.garage.open) this.closeGarage();
-    this.closeBookPage();
     this.settings.hide();
-    this.books.hide();
     this.uncover();
     this.onChange();
     if (was && !this.pause.open) this.restore();
@@ -321,18 +299,13 @@ export class Menus {
     }
     // (The garage's place, the shop lane's layer, sits under settings and the books and over the round 6 sheet, as
     // topEl has it; its own close hands focus back to the door, silent as its Back and Escape are.)
-    if (this.garage.open && !this.settings.open && !this.books.open) {
+    if (this.garage.open && !this.settings.open) {
       this.closeGarage();
       return true;
     }
-    const top = this.settings.open ? this.settings : this.books.open ? this.books : null;
+    const top = this.settings.open ? this.settings : null;
     if (!top) return false;
     this.ctx.sound('back');
-    // (Round 9, U4: an album page open over its contents goes first.)
-    if (top === this.books && this.bookPage) {
-      this.closeBookPage();
-      return true;
-    }
     this.closeSheet(top);
     return true;
   }
@@ -359,14 +332,13 @@ export class Menus {
   }
 
   private closeSheet(l: Layer): void {
-    if (l === this.books) this.closeBookPage();
     const none = l === this.settings && this.returnFocus === null;
     l.hide();
     this.uncover();
     this.onChange();
     // (Settings over the pause card give focus back to its Settings.)
     if (l === this.settings && this.pause.open) this.pauseSettings.focus({ preventScroll: true });
-    else if (!this.settings.open && !this.books.open) {
+    else if (!this.settings.open) {
       this.restore();
       if (none) this.giveDefault();
     }
@@ -376,77 +348,7 @@ export class Menus {
    *  room under the books or settings). */
   private uncover(): void {
     if (!this.settings.open) this.pauseCard.classList.remove('is-covered');
-    if (!this.settings.open && !this.books.open) coverSheets(false);
-  }
-
-  /** The Almanac (round 8; round 9, U4: this month's chapter and the fifty ranks as rows), opened at the rank the bar
-   *  fills toward. */
-  showAlmanac(m: AlmanacModel): void {
-    this.lastAlmanac = m;
-    this.booksTab = 'almanac';
-    this.renderBooks();
-  }
-
-  /** The Spirit Album (round 8; round 9, U4: its contents, a page a row; a page opens over them). */
-  showAlbum(m: AlbumModel): void {
-    this.lastAlbum = m;
-    this.booksTab = 'album';
-    this.renderBooks();
-  }
-
-  /** Round 9 (U4): one book at a time, each from its own button in the Progress room (the round 8 sheet had a tab for
-   *  each). Its builders load on the first open; a book already up takes its new model in place. */
-  private renderBooks(): void {
-    void (this.booksMod ??= import('./books')).then((bk) => {
-      const tab = this.booksTab;
-      const a = this.lastAlmanac;
-      const al = this.lastAlbum;
-      const name = tab === 'almanac' ? bk.tb('books.almanac.title') : bk.tb('books.album.title');
-      const head = this.booksSheet.querySelector<HTMLElement>('.gs9-sheet-h');
-      if (head) head.textContent = name;
-      this.booksSheet.setAttribute('aria-label', name);
-      this.closeBookPage();
-      // (The modes lane: an opened rank's Ride, for a mirror, the Long Night or the Trial.)
-      const ride = this.hd.onRideMode ? (mode: RideMode) => this.hd.onRideMode?.(mode) : undefined;
-      const body = tab === 'almanac' && a ? bk.almanacBody(a, this.ctx, ride) : tab === 'album' && al ? bk.albumContents(al, this.ctx, (id, from) => this.openBookPage(bk, id, from)) : h('div');
-      this.booksBody.replaceChildren(body);
-      const fresh = this.books.show();
-      if (fresh) this.rememberFocus();
-      this.onChange();
-      if (fresh) {
-        coverSheets(true);
-        head?.focus({ preventScroll: true });
-      }
-      // The Almanac opens at the rank being filled toward (a third of the way down); the Album at its top.
-      const next = tab === 'almanac' ? body.querySelector<HTMLElement>('[data-next]') : null;
-      const sc = this.booksBody;
-      sc.scrollTop = 0;
-      if (next) sc.scrollTop = Math.max(0, next.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight / 3);
-    });
-  }
-
-  /** An album page over the contents: its own sheet with Back, focus back on its row as it closes. */
-  private openBookPage(bk: typeof import('./books'), id: string, from: HTMLElement): void {
-    const sec = this.lastAlbum?.sections.find((s) => s.id === id);
-    if (!sec || this.bookPage) return;
-    let shut = (): void => {};
-    const v = sheetFrame(this.ctx, { cls: 'gs9-books is-page', title: sec.name, close: bk.tb('books.album.back'), closeIcon: 'back', fk: 'close-page', onClose: () => shut() });
-    v.el.querySelector('.gs9-sheet-h')?.setAttribute('translate', 'no');
-    v.body.append(bk.albumPage(sec, this.lastAlbum?.reach));
-    this.books.el.append(v.el);
-    this.booksSheet.classList.add('is-covered');
-    shut = openSheet(v.el, from, [this.booksSheet], () => {
-      v.el.remove();
-      this.booksSheet.classList.remove('is-covered');
-      this.bookPage = null;
-    });
-    this.bookPage = shut;
-  }
-
-  private closeBookPage(): void {
-    const p = this.bookPage;
-    this.bookPage = null;
-    p?.();
+    if (!this.settings.open) coverSheets(false);
   }
 
   private rememberFocus(): void {

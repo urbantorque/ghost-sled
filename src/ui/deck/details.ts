@@ -16,7 +16,6 @@ export const DETAILS = {
   // (Round 11, first2: the last stage's card is the finish's, so its name was never on screen: "Old Town Run, a stage I
   // never saw named".)
   'details.stage.last': 'the last stretch',
-  'details.goals.all': 'You met all three of today’s goals.',
   // The game layer's lines, by what they count (game/rank.ts): what each part of a run paid, and what it gave.
   // ("Level" for a page: a page is the level after it, a fresh save being level 1.)
   'details.tick.finished': 'Finished',
@@ -26,7 +25,6 @@ export const DETAILS = {
   'details.tick.tricks': { one: '1 trick', other: '{n} tricks' },
   'details.tick.challenges': { one: '1 challenge', other: '{n} challenges' },
   'details.tick.races': { one: '1 race won', other: '{n} races won' },
-  'details.tick.charm': 'A new power-up',
   'details.tick.missions': { one: '1 mission', other: '{n} missions' },
   'details.tick.rungs': { one: '1 place up the ladder', other: '{n} places up the ladder' },
   'details.tick.medals': 'Medals',
@@ -36,16 +34,11 @@ export const DETAILS = {
   'details.tick.duel': 'A race with The Twelve',
   'details.tick.best': 'A new best time',
   'details.tick.page': 'Level {n}',
-  'details.tick.goals': 'Today’s goals',
   'details.tick.day': 'Day {n} of riding',
-  'details.tick.league': 'League: {place}',
   'details.tick.firstOfDay': 'Your first run today',
-  'details.grant.fitted': 'Your {name}: runners and deck fitted',
-  'details.grant.back': 'You had the {name} already: {n} gifts back',
   'details.gain.streak': { one: 'Day 1 of riding', other: '{n} days in a row' },
   'details.gain.saved': '{n} days in a row: your spare day saved it',
   'details.gain.spare': 'You earned a spare day',
-  'details.gain.league': 'League: {place} in division {div}',
   'details.gain.month': '{name}: reward {n}',
   // The ladder and the medals, as the results' hooks and Details say them (game/ladder.ts). The ladder is named from
   // run 11 (game/reached.ts): these lines show only where the ladder is reached.
@@ -60,8 +53,6 @@ export const DETAILS = {
   'details.climb.beatMore': 'You beat {name} and {n} more.',
   'details.climb.both': '{who} {one}.',
   'details.climb.one': '{one}.',
-  'details.climb.rung': '{gap} from {name} and {place} place.',
-  'details.climb.gold': '{gap} from gold in stage {n}.',
 } as const satisfies Deck;
 
 export const td = deckOf(DETAILS);

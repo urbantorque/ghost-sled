@@ -64,18 +64,15 @@ export const CHARM_IDS: Readonly<Record<string, number>> = {
  *  six you can feel in the place of twenty-four to unlock). */
 export const STARTER_CHARMS: readonly string[] = ['feather', 'bark', 'kite', 'star', 'bell', 'paper'];
 
-export type Feature = 'contracts' | 'album' | 'rival' | 'longNight' | 'trials';
 
 export type Reward =
   | { kind: 'charm'; charm: string }
   | { kind: 'gate'; gates: 2 | 3 }
-  | { kind: 'feature'; feature: Feature }
   | { kind: 'mirror'; mountain: string }
   | { kind: 'hour'; mountain: string }
   | { kind: 'flourish'; trick: string }
   | { kind: 'title'; title: string }
   | { kind: 'gifts'; gifts: number }
-  | { kind: 'legs'; legs: number }
   /** A mountain opened to ride (Lanternfall, for a rider still short of eleven of The Twelve). */
   | { kind: 'open'; mountain: string };
 
@@ -151,10 +148,6 @@ export const ALMANAC: readonly Page[] = (
   ] as Reward[][]
 ).map((rewards, i) => ({ n: i + 1, rewards }));
 
-/** The steps the systems that left the ladder opened on. A save past one still has what it opened (a Trial's link rides,
- *  the Long Night keeps its best), and nothing on a screen counts toward them. */
-const FEATURE_STEP: Readonly<Record<Feature, number>> = { contracts: 2, album: 3, rival: 6, longNight: 10, trials: 35 };
-const LEGS_STEPS: ReadonlyArray<readonly [step: number, legs: number]> = [[10, 3], [22, 6], [33, 10]];
 
 /** Pages opened (claimed) on a save. */
 export function pagesOpened(d: Pick<SaveData, 'rank'>): number {
@@ -180,10 +173,6 @@ export function almanacPool(d: Pick<SaveData, 'rank'>): number {
 export function almanacGates(d: Pick<SaveData, 'rank'>): 1 | 2 | 3 {
   const n = pagesOpened(d);
   return n >= 4 ? 3 : n >= 1 ? 2 : 1;
-}
-
-export function featureOpen(d: Pick<SaveData, 'rank'>, feature: Feature): boolean {
-  return pagesOpened(d) >= FEATURE_STEP[feature];
 }
 
 /** A mirror opens on its page, or once every one of The Twelve who calls that mountain home has fallen in a duel:
@@ -265,12 +254,6 @@ export function hourOpen(d: Pick<SaveData, 'rank'>, mountain: string): boolean {
   return rewardsOpened(d).some((r) => r.kind === 'hour' && r.mountain === mountain) && (ADDED_HOURS[mountain] === undefined || told(d, `hour:${mountain}`));
 }
 
-/** The Long Night's legs open (0 before page 10). */
-export function legsOpen(d: Pick<SaveData, 'rank'>): number {
-  const n = pagesOpened(d);
-  return LEGS_STEPS.reduce((a, [step, legs]) => (n >= step ? legs : a), 0);
-}
-
 /** Titles earned, the Almanac's and the chapters'. */
 export function titlesEarned(d: Pick<SaveData, 'rank' | 'chapters'>): string[] {
   const out = rewardsOpened(d).filter((r): r is Extract<Reward, { kind: 'title' }> => r.kind === 'title').map((r) => r.title);
@@ -289,8 +272,6 @@ export function rewardName(r: Reward): string {
       return tb('books.reward.charm.name', { name: charmName(r.charm) });
     case 'gate':
       return tb(r.gates === 2 ? 'books.reward.gate2.name' : 'books.reward.gate3.name');
-    case 'feature':
-      return tb(`books.reward.${r.feature}.name` as const);
     case 'mirror':
       return tb('books.reward.mirror.name', { mountain: mountainName(r.mountain) });
     case 'hour': {
@@ -303,8 +284,6 @@ export function rewardName(r: Reward): string {
       return tb('books.reward.title.name', { name: titleName(r.title) });
     case 'gifts':
       return tb('books.reward.gifts.name', { n: r.gifts });
-    case 'legs':
-      return r.legs >= 10 ? tb('books.reward.allLegs.name') : tb('books.reward.legs.name', { n: r.legs });
     case 'open':
       return tb('books.reward.open.name', { name: mountainName(r.mountain) });
   }

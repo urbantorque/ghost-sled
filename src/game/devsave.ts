@@ -1,4 +1,3 @@
-import { weekOfDay } from './cup';
 import { SAVE_KEY } from './save';
 import { dailyKey } from '../sim/mountains';
 
@@ -21,7 +20,6 @@ export interface Fixture {
 }
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
-const WEEK = /^(\d{4})-W(\d{2})$/;
 const MONTH = /^(\d{4})-(\d{2})$/;
 
 const dayNum = (k: string): number => {
@@ -30,27 +28,16 @@ const dayNum = (k: string): number => {
 };
 const fromNum = (n: number): string => dailyKey(new Date(n * 86400000));
 
-/** The Monday of an ISO week key, as a day number. */
-function mondayNum(week: string): number {
-  const p = WEEK.exec(week)!;
-  const jan4 = Date.UTC(Number(p[1]), 0, 4) / 86400000;
-  const dow = (new Date(jan4 * 86400000).getUTCDay() + 6) % 7;
-  return jan4 - dow + 7 * (Number(p[2]) - 1);
-}
-
 /** Moves every date a save holds from the day it was last played (`from`) to `to`: days by the days between them,
- *  ISO weeks by the weeks between their weeks, and chapter months by the months between. The Daily's, the Cup's and a
- *  Trial's bests and grudges ('daily:<day>', 'cup:<week>', 'trial:<week>') are dropped, since their records ride
- *  the old day's course; the day's medal, streak and best figure (save.daily, save.cup, save.league) are kept. */
+ *  and chapter months by the months between. The Daily's bests and grudges ('daily:<day>') are dropped, since their
+ *  records ride the old day's course; the day's medal, streak and best figure (save.daily) are kept. */
 export function shiftSave(save: Record<string, unknown>, from: string, to: string): Record<string, unknown> {
   if (!DAY.test(from) || !DAY.test(to)) return save;
   const s = JSON.parse(JSON.stringify(save)) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
   const dd = dayNum(to) - dayNum(from);
-  const dw = Math.round((mondayNum(weekOfDay(to)) - mondayNum(weekOfDay(from))) / 7);
   const ym = (k: string): number => Number(k.slice(0, 4)) * 12 + Number(k.slice(5, 7)) - 1;
   const dm = ym(to) - ym(from);
   const day = (k: unknown): unknown => (typeof k === 'string' && DAY.test(k) ? fromNum(dayNum(k) + dd) : k);
-  const week = (k: unknown): unknown => (typeof k === 'string' && WEEK.test(k) ? weekOfDay(fromNum(mondayNum(k) + 7 * dw)) : k);
   const month = (k: string): string => {
     if (!MONTH.test(k)) return k;
     const n = ym(k) + dm;
@@ -72,21 +59,13 @@ export function shiftSave(save: Record<string, unknown>, from: string, to: strin
     s.daily.key = day(s.daily.key);
     s.daily.last = day(s.daily.last);
   }
-  if (s.cup) s.cup.key = week(s.cup.key);
   if (s.flame) s.flame.last = day(s.flame.last);
-  if (s.contracts) s.contracts.day = day(s.contracts.day);
   if (s.missions?.swapDay) s.missions.swapDay = day(s.missions.swapDay);
-  if (s.league) {
-    s.league.week = week(s.league.week);
-    if (s.league.last) s.league.last.week = week(s.league.last.week);
-  }
-  if (s.trials) s.trials = rekey(s.trials, (k) => week(k) as string);
   if (s.chapters) s.chapters = rekey(s.chapters, month);
   if (Array.isArray(s.recent))
     for (const r of s.recent) {
       if (typeof r?.k !== 'string') continue;
       if (r.k.startsWith('daily:')) r.k = `daily:${day(r.k.slice(6))}`;
-      else if (r.k.startsWith('cup:') || r.k.startsWith('trial:')) r.k = r.k.replace(/:(.*)$/, (_: string, w: string) => `:${week(w)}`);
     }
   return s;
 }

@@ -41,9 +41,6 @@ export const NAMES = {
   'mountain.daily': 'Today’s Race',
   'mountain.daily.short': 'Today’s Race',
   'mountain.daily.line': 'A new mountain every day',
-  'mountain.cup': 'Weekly Cup',
-  'mountain.cup.short': 'Weekly Cup',
-  'mountain.cup.line': 'One mountain all week',
   /** A named mountain ridden turned around (the word list's "mirrored"). */
   'mountain.mirrored': '{name}, mirrored',
 
@@ -753,7 +750,7 @@ export function mountainShort(id: string): string {
  *  short name as Ride's button says it, a "The" kept ("The Old Run"), and mirrored said. Null on a Daily or a Cup,
  *  which their own words name. */
 export function mountainOn(id: string, mirrored: boolean): string | null {
-  if (id === 'daily' || id === 'cup') return null;
+  if (id === 'daily') return null;
   const name = /^The /.test(mountainName(id)) ? mountainName(id) : mountainShort(id);
   return mirrored ? nm('mountain.mirrored', { name }) : name;
 }

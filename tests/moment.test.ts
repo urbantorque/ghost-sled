@@ -73,11 +73,6 @@ describe('the kind of ending', () => {
     expect(resultsMoment(model({ ...withTime(150, { newBest: true, bestTime: null }), ghosts: [] })).line).toBe('Your first finish here');
   });
 
-  it("a short first run is worth its first stage's medal", () => {
-    const m = model({ ...withTime(55), stageOnly: true, stages: { rows: [{ name: 'Stage 1', seconds: 55, medal: 1, best: null }] } as unknown as ResultsModel['stages'] });
-    expect(resultsMoment(m).medal).toBe(1);
-  });
-
   it('a wreck leads with how far it got, and says how it ended and how far from the line in one sentence', () => {
     const mo = resultsMoment(model({ finish: null, distance: 2140, crashCause: 'Hugged a tree' }));
     expect(mo).toMatchObject({ kind: 'wreck', figure: '2,140 m', time: null, line: 'Hugged a tree, 2,360 m from the line' });
@@ -123,11 +118,6 @@ describe('the sentence', () => {
     const mo = resultsMoment(model({ ...withTime(146, { medal: 3 }), raceLine: { text: 'Daily: Silver. Gold at 2:21.4.', tone: 'event' } }));
     expect(mo).toMatchObject({ kind: 'podium', figure: '3rd', medal: 2 });
     expect(mo.line).toMatch(/^Silver in 2:26\.0, /);
-  });
-
-  it('a Trial leads with its own figure, lit by its medal', () => {
-    const mo = resultsMoment(model({ trial: { medal: 2, line: 'Trial: Silver. Gold at 19.', figure: '17', unit: 'perfects', word: 'Silver in the Trial', fact: '17 perfects, 2 short of gold' } }));
-    expect(mo).toMatchObject({ kind: 'podium', figure: '17 perfects', medal: 2, line: 'Silver in the Trial' });
   });
 
   it('carries no em dash and no emoji in any of its words', () => {

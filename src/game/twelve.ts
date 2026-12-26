@@ -4,7 +4,7 @@ import { MOUNTAINS, type MountainDef } from '../sim/mountains';
 import { medalsAt, medalsToStep } from './medals';
 import type { FieldPick } from './field';
 import type { PoolGhostData } from './ghostdata';
-import { type Standing, aheadOf, clock, marginPhrase } from './standing';
+import { type Standing, aheadOf, marginPhrase } from './standing';
 import { GATES, gateOf, gateOn, groundOf } from './gates';
 import { type UnlockSave, openGate, openerOf, unlockMark } from './unlock';
 import { tt } from '../ui/deck/title';
@@ -96,10 +96,9 @@ export function ladderOrder(riders: readonly Rider[], time: (r: Rider) => number
  *  (TwelveSave.beaten holds roster keys), never by rung, so a save made on another order keeps everyone it beat. */
 export const TWELVE: readonly Rider[] = [...GATES.map((g) => riderByKey(g.rider)!), ...ladderOrder(ROSTER.filter((r) => !gateOf(r.key)))];
 
-/** A rider's time where they are raced, eased as they ride it there (gates.ts), or null with no finished record. */
+/** A rider's time down the whole mountain where they are raced, or null with no finished record. */
 export function groundTime(r: Rider): number | null {
-  const t = riderTimeOn(r, MOUNTAINS[groundOf(r)]?.id ?? '');
-  return t === null ? null : t * (gateOf(r.key)?.ease ?? 1);
+  return riderTimeOn(r, MOUNTAINS[groundOf(r)]?.id ?? '');
 }
 
 /** The rider whose duel closes the ladder. */
@@ -182,15 +181,9 @@ export function duelMountain(d: Duel): number {
   return d.kind === 'final' ? KING.home : groundOf(d.rider);
 }
 
-/** Runs a save rides before its first duel: the short first race (shortrun.ts) teaches the sled, and the second run,
- *  Pinecrest whole, is Bram's. */
-export const FIRST_DUEL_RUN = 1;
-
 /** The duel a run on this mountain is, or null: its guard's while they are unbeaten (gates.ts), else the next duel's where
- *  this is its ground; none in a save's first FIRST_DUEL_RUN runs (`runs`: runs ridden before this one; omitted, nothing
- *  waits). */
-export function duelOn(t: TwelveSave | undefined, mountain: number, open: (mountain: number) => boolean, runs?: number): Duel | null {
-  if (runs !== undefined && runs < FIRST_DUEL_RUN && !t?.beaten.length) return null;
+ *  this is its ground. From a save's very first run (DECISIONS 532): the first race is Bram's. */
+export function duelOn(t: TwelveSave | undefined, mountain: number, open: (mountain: number) => boolean): Duel | null {
   const guard = open(mountain) ? riderByKey(gateOn(MOUNTAINS[mountain]?.id ?? '')?.rider ?? '') : null;
   if (guard && !hasBeaten(t, guard.key)) return { kind: 'duel', rider: guard };
   const d = nextDuel(t, open);
@@ -290,16 +283,11 @@ export const CROWN_GIFTS = 200;
 
 const mountainName = (i: number): string => (MOUNTAINS[i] ? nameOf(MOUNTAINS[i].id) : '');
 
-/** The line as a duel starts: who, and the time to beat. Round 12 (R1): never a time slower than your own best there
- *  (`best`, seconds): "Beat 2:23.6" beside a best of 2:02.0 read as already done. A duel is won head to head, so that
- *  line says to finish ahead. */
-export function duelStartLine(duel: Duel, them: Standing | null, best: number | null = null): { text: string; sub: string } {
+/** The line as a duel starts: who to finish ahead of, and where. Never a time: they race you, not the clock. */
+export function duelStartLine(duel: Duel): { text: string; sub: string } {
   // (Round 10: the Twelve's deck. A duel is a race with one of The Twelve: "duel" is never said.)
   if (duel.kind === 'final') return { text: tw('twelve.start.final'), sub: tw('twelve.start.finalSub') };
-  const where = mountainName(groundOf(duel.rider));
-  const time = them?.time ?? null;
-  const beat = time !== null && !(best !== null && best > 0 && best <= time);
-  return { text: tw('twelve.start.race', { name: calledName(duel.rider.name) }), sub: beat && time !== null ? tw('twelve.start.beat', { time: clock(time), mountain: where }) : tw('twelve.start.ahead', { mountain: where }) };
+  return { text: tw('twelve.start.race', { name: calledName(duel.rider.name) }), sub: tw('twelve.start.ahead', { mountain: mountainName(groundOf(duel.rider)) }) };
 }
 
 /** How the ladder stands, in a sentence: "3 of 12 beaten", "The Twelve are beaten". */

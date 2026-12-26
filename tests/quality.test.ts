@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { RENDER_SCALES, ResolutionScaler, TierController, autoCeiling, climbCeiling, gpuClass, quantileOf } from '../src/game/quality';
+import { RENDER_SCALES, ResolutionScaler, TierController, autoCeiling, climbCeiling, gpuClass, quantileOf, tierMayStep, TIER_REST_MS } from '../src/game/quality';
 
 // The controller only reads document.hidden from the DOM.
 beforeAll(() => {
@@ -208,6 +208,28 @@ describe('TierController in a run', () => {
     d.inRun = false;
     d.frame(1 / 60);
     expect(d.tier).toBe('medium');
+  });
+
+  it('never compiles a tier between a finish and the next race, only on the title or on results left standing', () => {
+    expect(tierMayStep('title', 0, 0)).toBe(true);
+    expect(tierMayStep('run', 1e6, 0)).toBe(false);
+    expect(tierMayStep('results', 4000, 0)).toBe(false);
+    expect(tierMayStep('results', TIER_REST_MS, 0)).toBe(true);
+  });
+
+  it('puts a step back that a press caught mid-warm-up, and keeps it for the next rest', () => {
+    const c = new TierController('high');
+    c.inRun = true;
+    feed(c, Array.from({ length: 600 }, () => 33.3));
+    expect(c.pending).toBe('medium');
+    c.inRun = false;
+    c.frame(1 / 60);
+    expect(c.tier).toBe('medium');
+    c.undo();
+    expect([c.tier, c.pending]).toEqual(['high', 'medium']);
+    // (Once only: there is nothing before that to go back to.)
+    c.undo();
+    expect(c.tier).toBe('high');
   });
 
   it('drops a waiting step when the player picks a tier', () => {

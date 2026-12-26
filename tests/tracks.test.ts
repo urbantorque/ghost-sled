@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runBot } from '../src/bot/bot';
 import { courseFor } from '../src/sim/course';
-import { NARROW, NONE, RIDES, SLED, TRACK, WIDE, packGold, trackUnder, unpackGold } from '../src/sim/ghosttracks';
+import { HANDS, NARROW, NONE, RIDES, SHOVE, SLED, TRACK, WIDE, packGold, trackUnder, unpackGold } from '../src/sim/ghosttracks';
 import { packInput } from '../src/sim/input';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { isBigRecord, isTracksRecord, recordFromString, recordToString, replayRecord } from '../src/sim/replay';
@@ -117,6 +117,80 @@ describe('the record', () => {
       const s = replayRecord(recordFromString(g.record));
       expect([s.tick, s.score, s.s.finishTick], f).toEqual([g.ticks, g.score, g.finishTick]);
     }
+  });
+});
+
+describe('the rider’s hands (DECISIONS 532)', () => {
+  const m = MOUNTAINS[3];
+  const run = runBot(m.seed, chaos, { name: 'hands', seed: 5, skill: 0.8, sled: 0 }, 60 * 300, undefined, { window: true, core: 3, hands: true });
+
+  it('are in the record, beside the help and the gold, and replay to the same ride', () => {
+    const text = recordToString(run.record);
+    expect(recordFromString(text).tracks).toEqual({ hands: true });
+    expect(replayRecord(recordFromString(text)).hash()).toBe(run.sim.hash());
+    const both = recordFromString(recordToString({ ...run.record, tracks: { help: true, hands: true, gold: [1, 2, 1] } }));
+    expect([both.tracks!.help, both.tracks!.hands, [...both.tracks!.gold!].slice(0, 3)]).toEqual([true, true, [1, 2, 1]]);
+    // (A record without them is one, and rides as it did.)
+    expect(recordFromString(recordToString({ ...run.record, tracks: {} })).tracks).toEqual({});
+  });
+
+  it('a sled nobody rides runs down on the snow; one ridden does not, and nothing changes while it flies', () => {
+    const alone = ride(sim(m.seed, {}), () => packInput(4, false, false), 60 * 12);
+    const now = ride(sim(m.seed, { hands: true }), () => packInput(4, false, false), 60 * 12);
+    expect(now.s.z).toBeLessThan(alone.s.z - 5);
+    // In the air: the same flight, hands or none, to the tick it comes down.
+    const s = sim(m.seed, { hands: true });
+    let free = 0;
+    for (let t = 0; t < 60 * 30; t++) {
+      const was = s.s.speed;
+      const up = !s.s.grounded;
+      s.step(packInput(4, false, false));
+      if (up && !s.s.grounded && s.s.tumble === 0 && s.s.speed >= was - 0.2) free++;
+    }
+    expect(free).toBeGreaterThan(30);
+  });
+
+  it('pay a landing put down in a track, and more in the narrow one', () => {
+    expect(HANDS.narrow).toBeGreaterThan(TRACK.land.narrow);
+    expect(HANDS.wide).toBeGreaterThan(TRACK.land.wide);
+    expect(HANDS.narrow).toBeGreaterThan(HANDS.wide);
+  });
+});
+
+describe('nobody crawls (DECISIONS 535)', () => {
+  const c = courseFor(MOUNTAINS[0].seed, false, 3);
+  /** A sled set down at `z`, going `vz` down the course, and ridden straight. */
+  const from = (tracks: TracksConfig, z: number, vz: number, x = c.safeX(z)): Sim => {
+    const s = sim(MOUNTAINS[0].seed, tracks);
+    ride(s, () => packInput(4, false, false), 60);
+    const head = vz < 0 ? Math.PI : 0;
+    Object.assign(s.s, { x, z, y: c.ground(x, z), vx: 0, vz, speed: Math.abs(vz), heading: 0, velHeading: head, grounded: true, invuln: 60, ghost: 0 });
+    return s;
+  };
+
+  it('a sled stopped on the snow is riding again within two seconds, and sooner than it was', () => {
+    const now = ride(from({ hands: true }, 1500, 2), () => packInput(4, false, false), 120);
+    const was = ride(from({}, 1500, 2), () => packInput(4, false, false), 120);
+    expect(now.s.speed).toBeGreaterThan(SHOVE.under);
+    expect(now.s.z).toBeGreaterThan(was.s.z + 5);
+  });
+
+  it('a tree met head on in the grace after a save never sends it back up the hill', () => {
+    const solid = [6, 8, 10, 12, 14, 16].flatMap((k) => c.chunk(k).obstacles).filter((o) => !o.soft && o.x2 === o.x && o.z2 === o.z && o.h > 2);
+    let met = 0;
+    for (const o of solid.slice(0, 40)) {
+      const s = from({ hands: true }, o.z - 8, 20, o.x);
+      let back = false;
+      let hit = false;
+      for (let t = 0; t < 40; t++) {
+        s.step(packInput(4, false, false));
+        if (s.events.some((e) => e.type === 'bump')) hit = true;
+        if (hit && s.s.vz < 0) back = true;
+      }
+      if (hit) met++;
+      expect(back, `${o.kind} at ${o.z.toFixed(0)}`).toBe(false);
+    }
+    expect(met).toBeGreaterThan(3);
   });
 });
 

@@ -359,6 +359,8 @@ const LIFT_AVALANCHE_S = 8;
 /** The stomp metronome: downward crossings of timeToLand (s) and their ladder steps. */
 const TICK_AT = [0.6, 0.45, 0.3, 0.15];
 const TICK_STEP = [2, 3, 4, 5];
+const SHOULDER_M = 10;
+const SHOULDER_ASIDE_M = 7;
 /** The ghost choir: passed ghosts still riding this close behind you (m) sing, at most CHOIR_MAX. */
 const CHOIR_BEHIND = 150;
 const CHOIR_MAX = 3;
@@ -2293,7 +2295,8 @@ export class Director {
     this.push(p.beat, sim);
   }
 
-  /** Shoulder wind: the nearest live ghost closing on you from behind, within 6 m and 4 m aside. */
+  /** Shoulder wind: the nearest live ghost closing on you from behind, within SHOULDER_M and SHOULDER_ASIDE_M aside
+   *  (DECISIONS 533: from 6 and 4, so a leader hears the one whose light is on the snow, render/huntlight.ts). */
   private shoulder(f: DirectorFrame, sim: Sim): { amt: number; pan: number } | null {
     const s = sim.s;
     let best: GhostPose | null = null;
@@ -2302,14 +2305,14 @@ export class Director {
       const p = f.poses.get(t.entry.id);
       if (!p || p.done) continue;
       const back = this.rz - p.z;
-      if (back <= 0 || back >= 6 || Math.abs(p.x - s.x) >= 4) continue;
+      if (back <= 0 || back >= SHOULDER_M || Math.abs(p.x - s.x) >= SHOULDER_ASIDE_M) continue;
       if (back < bg) {
         bg = back;
         best = p;
       }
     }
     if (!best) return null;
-    const k = 1 - bg / 6;
+    const k = 1 - bg / SHOULDER_M;
     return { amt: k * k, pan: Math.max(-0.85, Math.min(0.85, (best.x - s.x) / 3)) };
   }
 

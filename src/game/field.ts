@@ -120,9 +120,9 @@ export const ANCHOR_DEFAULT = 150;
  *  (firstRoles): three riders quicker than it, so the podium is earned, and two slower, whom a beginner beats and a sled
  *  left alone does not (tests/r8bars.test.ts holds both). (Round 8 took it from a run that only steers; since the core
  *  ride, DECISIONS 504, that run is far slower and the pace is about a beginner's; Gablefall's was set again on the
- *  big walls' pools, DECISIONS 507, and all but Pinecrest's on the Ghost Tracks', DECISIONS 516.) The riders still read you (pacer.ts)
+ *  big walls' pools, DECISIONS 507, and all but Pinecrest's on the Ghost Tracks', DECISIONS 516; Pinecrest's, 138, once nobody crawled, DECISIONS 535.) The riders still read you (pacer.ts)
  *  until the last stage, which they ride on their own pace. A Daily or a Cup is shared and keeps ANCHOR_DEFAULT. */
-export const FIRST_RUN_PACE: Readonly<Record<string, number>> = { pinecrest: 138, frostfang: 126, ember: 124, sakura: 128, lanternfall: 118, oldrun: 80, gullhaven: 148, gablefall: 108 };
+export const FIRST_RUN_PACE: Readonly<Record<string, number>> = { pinecrest: 144, frostfang: 126, ember: 124, sakura: 128, lanternfall: 118, oldrun: 80, gullhaven: 148, gablefall: 108 };
 /** Predicted times the anchor reads per key (the most recent). */
 export const ANCHOR_RUNS = 5;
 /** One quick run pulls the next anchor to this multiple of it at most (anchorFor). */

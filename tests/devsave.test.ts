@@ -3,7 +3,6 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { type Fixture, fixtureStorage, shiftSave } from '../src/game/devsave';
 import { SAVE_KEY, SaveStore } from '../src/game/save';
-import { weekOfDay } from '../src/game/cup';
 import { chapterKey } from '../src/game/almanac';
 
 // Round 9, the truth lane: the save fixtures (scripts/playtest/fixtures, r9-fixtures.ts) and the dev switch that loads
@@ -59,9 +58,6 @@ describe('save fixtures', () => {
         expect(d.flame?.streak).toBe(src.flame.streak);
       }
       if (src.daily?.key === day) expect(d.daily.key).toBe(TODAY);
-      if (src.contracts?.day === day) expect(d.contracts?.day).toBe(TODAY);
-      if (src.cup?.key === weekOfDay(day)) expect(d.cup?.key).toBe(weekOfDay(TODAY));
-      if (src.league?.week === weekOfDay(day)) expect(d.league?.week).toBe(weekOfDay(TODAY));
       if (src.chapters?.[chapterKey(day)]) expect(d.chapters?.[chapterKey(TODAY)]).toEqual(src.chapters[chapterKey(day)]);
       // No Daily, Cup or Trial record of another day's course rides as today's.
       for (const k of Object.keys(d.best)) expect(/^(daily|cup|trial):/.test(k)).toBe(false);
@@ -86,31 +82,24 @@ describe('save fixtures', () => {
     expect(new SaveStore(real, 'Fallback', TODAY).data.runs).toBe(51);
   });
 
-  it('shiftSave moves days, ISO weeks and months across a year', () => {
+  it('shiftSave moves days and months across a year', () => {
     const s = shiftSave(
       {
         daily: { key: '2027-01-03', last: '2027-01-03' },
-        cup: { key: '2026-W53' },
         flame: { last: '2027-01-03' },
         contracts: { day: '2027-01-03' },
-        league: { week: '2026-W53', last: { week: '2026-W52' } },
-        trials: { '2026-W52': { medal: 2 } },
         chapters: { '2026-12': { xp: 1, claimed: 0 }, '2027-01': { xp: 2, claimed: 1 } },
         best: { 'daily:2027-01-03': { score: 1 }, pinecrest: { score: 2 } },
-        recent: [{ k: 'daily:2027-01-02' }, { k: 'cup:2026-W53' }],
+        recent: [{ k: 'daily:2027-01-02' }],
       },
       '2027-01-03',
       TODAY,
     ) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
     expect(s.daily).toEqual({ key: TODAY, last: TODAY });
-    expect(weekOfDay(TODAY)).toBe('2026-W48');
-    expect(s.cup.key).toBe('2026-W48');
     expect(s.flame.last).toBe(TODAY);
-    expect(s.league).toEqual({ week: '2026-W48', last: { week: '2026-W47' } });
-    expect(Object.keys(s.trials)).toEqual(['2026-W47']);
     expect(s.chapters).toEqual({ '2026-10': { xp: 1, claimed: 0 }, '2026-11': { xp: 2, claimed: 1 } });
     expect(Object.keys(s.best)).toEqual(['pinecrest']);
-    expect(s.recent.map((r: { k: string }) => r.k)).toEqual(['daily:2026-11-22', 'cup:2026-W48']);
+    expect(s.recent.map((r: { k: string }) => r.k)).toEqual(['daily:2026-11-22']);
   });
 
   it('the switch is dev only: app.ts reaches it behind import.meta.env.DEV, and the plugin only serves', () => {

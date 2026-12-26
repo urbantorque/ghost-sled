@@ -6,5 +6,6 @@
 // is drawn or a run starts.
 export { ChaosVisuals } from './chaos';
 export { CharmGates } from './charmgates';
+export { HuntLight } from './huntlight';
 export { LandingAid, stompWindowS } from './landing';
 export { SpiritFx } from './spirit';

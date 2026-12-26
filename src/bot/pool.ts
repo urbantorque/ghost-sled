@@ -79,7 +79,7 @@ const FAST_GAP_S = 0.5;
 
 /** Round 12 (the j1 lane): a run ridden is this many steps of a job's progress (PoolOptions.progress, trialfield.ts), and a
  *  ridden record read again one, so a step costs about the same either way: a ride cost two to three replays (in the
- *  page, two to two and a half), and both kinds slow alike on a slow CPU (scripts/r12/j1-steps.ts, notes/r12-j1.md).
+ *  page, two to two and a half), and both kinds slow alike on a slow CPU (notes/r12-j1.md).
  *  game/ghosts.ts jobShare reads a job's time left from the rate its steps have come at. */
 export const RIDE_STEPS = 2;
 

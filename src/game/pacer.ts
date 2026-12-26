@@ -179,7 +179,7 @@ export function idleOffset(left: number, z: number, finishZ: number): number {
 
 /** How far off the nearest rider ahead of you ever stands, and each one past it, metres; and the nearest behind. */
 export const PACK_AHEAD = 20;
-export const PACK_BEHIND = 14;
+export const PACK_BEHIND = 6;
 export const PACK_STEP = 6;
 /** The rates the pack may play its runs at: never a crawl when you fall, and quick enough to hold a strong rider. */
 export const PACK_MIN = 0.45;
@@ -193,6 +193,64 @@ export const PACK_AIR = 0.65;
 export function packGap(real: number, order: number): number {
   const far = (real > 0 ? PACK_AHEAD : PACK_BEHIND) + PACK_STEP * order;
   return Math.sign(real) * far * (1 - Math.exp(-Math.abs(real) / far));
+}
+
+// A guard (DECISIONS 532; gates.ts guardLead): one of The Twelve, raced head to head. They rode a fixed recording, and a race
+// with them was won or lost by ten to sixty seconds. Now they answer you, slowly enough that a good stretch goes past them
+// and a fall costs you the place, and never ride quicker than their own run: a better rider leaves them behind.
+
+/** Metres before the line where a guard stops answering you: the last stretch is ridden, not arranged. */
+export const GUARD_OPEN = 320;
+/** The slowest and the quickest a guard plays their own run, and how slowly they fly. (At 0.5 a beginner who rode into the trees
+ *  lost a first race by seven seconds; at this they lose it by two.) */
+export const GUARD_MIN = 0.35;
+export const GUARD_MAX = 1;
+export const GUARD_AIR = 0.65;
+/** The quickest a guard you have passed may come back at you, before the last stretch, and how far behind you that brings them,
+ *  metres (DECISIONS 533): to your shoulder. Past you they go only at their own run's pace. (Held to that pace throughout, Bram
+ *  was 200 m back with a third of a first race to go, and the leader rode on alone; let past you at this one, they beat a good
+ *  rider seven times in 26 where they had won once.) */
+export const GUARD_HUNT = 1.7;
+/** How quickly that builds (GUARD_SLEW is every other change's). */
+export const GUARD_HUNT_SLEW = 0.12;
+/** How far on they read where you will be (ticks): nearer than PACE_AIM, for four seconds on at the speed you have now falls
+ *  30 m short of a sled still gathering speed. */
+export const GUARD_HUNT_AIM = 90;
+export const GUARD_SHOULDER = 3;
+/** Metres before the last stretch where a guard sent into it further back than that lets go and drops to their place: a rider
+ *  they have beaten, or a new one, keeps the start they are owed (gates.ts guardLead). */
+export const GUARD_LETS_GO = 90;
+/** What the chase costs them: a guard brought back this many seconds or more rides the last stretch this much slower than their
+ *  own run, so the lead a better rider had earned is not taken from them at the line. */
+export const GUARD_SPENT_S = 2;
+export const GUARD_SPENT = 0.14;
+/** Most a guard's rate moves in one reading: half the pack's. */
+export const GUARD_SLEW = 0.02;
+/** How far a guard wanders either side of their place, metres, and over how long: the two of you swap it. */
+export const GUARD_WANDER = 9;
+export const GUARD_WANDER_LEN = 420;
+
+/** How far past their place a guard rides from a sled left alone (`leftAlone` 0 to 1), metres: they wait for a rider who falls,
+ *  never for one who is not riding. (Without it a sled nobody steered beat Bram by 0.6 s, and opened Frostfang.) */
+export const GUARD_IDLE = 90;
+
+/** Where a guard aims, metres off you, at z of a race ending at `finishZ`. */
+export function guardGap(lead: number, z: number, finishZ: number): number {
+  const left = Math.min(1, Math.max(0, (finishZ - GUARD_OPEN - z) / GUARD_WANDER_LEN));
+  return lead + GUARD_WANDER * left * Math.sin((2 * Math.PI * z) / GUARD_WANDER_LEN);
+}
+
+/** A guard's next rate: toward the one that puts them in their place (`want`), never quicker than their own run; or, behind
+ *  you, toward the one that brings them back to your shoulder (`hunt`). */
+export function guardRate(cur: number, want: number, hunt = 0): number {
+  if (hunt > Math.min(want, GUARD_MAX)) return Math.max(GUARD_MIN, Math.min(GUARD_HUNT, cur + Math.max(-GUARD_HUNT_SLEW, Math.min(GUARD_HUNT_SLEW, hunt - cur))));
+  return Math.max(GUARD_MIN, Math.min(GUARD_MAX, cur + Math.max(-GUARD_SLEW, Math.min(GUARD_SLEW, want - cur))));
+}
+
+/** The pace a guard rides the last stretch at: what they have averaged, or their own run's less what the chase cost them (`spent`,
+ *  the seconds they were brought back by). */
+export function guardLast(average: number, spent: number): number {
+  return Math.min(average, GUARD_MAX - GUARD_SPENT * Math.min(1, spent / GUARD_SPENT_S));
 }
 
 /** A real time (seconds) a rider who read you can be raced on, against your time or your pace to the line. */
@@ -251,47 +309,6 @@ export function slowMap(frames: Float32Array, samples: number, pace: number, end
     map[i + 1] = t;
   }
   return map;
-}
-
-/** One of a rider's slips, in its own ticks. */
-export interface Slip {
-  from: number;
-  to: number;
-}
-/** The stretch of its own run a slip is spread over, ticks. */
-const SLIP_LEN = 42;
-/** The shares of a run the slips stand between. */
-const SLIP_AT = [0.12, 0.86] as const;
-
-/** A rider who slips (gates.ts: after three losses to one of The Twelve): its clock as it was (`map`, or its steady pace),
- *  with `n` falls of `each` seconds let into it, on the ground, spread down the run. Presentation only: the record is as it
- *  was, and the rider still reaches the line, that much later. */
-export function slipMap(map: Float32Array | null, frames: Float32Array, samples: number, pace: number, end: number, n: number, each: number, seed: number): { map: Float32Array; slips: Slip[] } {
-  const last = Math.min(samples, Math.ceil(end / SAMPLE_EVERY));
-  const long = Math.max(2, Math.round(SLIP_LEN / SAMPLE_EVERY));
-  const down = (i: number): boolean => {
-    for (let k = i - 2; k < i + long * 3; k++) if (k < 0 || k >= last || (frames[k * FRAME_STRIDE + F_FLAGS] & FLAG_GROUNDED) === 0) return false;
-    return true;
-  };
-  const at: number[] = [];
-  for (let k = 0; k < n; k++) {
-    // (Where in its own share of the run: the same rider slips at the same places until it is beaten.)
-    const h = Math.imul((seed ^ ((k + 1) * 0x9e3779b1)) >>> 0, 0x85ebca6b) >>> 0;
-    const u = SLIP_AT[0] + ((k + 0.25 + (0.5 * h) / 4294967296) / n) * (SLIP_AT[1] - SLIP_AT[0]);
-    const want = Math.round(u * last);
-    let found = -1;
-    for (let d = 0; d < last / n / 2 && found < 0; d++) for (const i of [want + d, want - d]) if (found < 0 && down(i) && at.every((x) => Math.abs(x - i) > long * 4)) found = i;
-    if (found >= 0) at.push(found);
-  }
-  const out = new Float32Array(samples + 1);
-  // (Fewer places to fall than falls: each costs more, and the time is still the one asked for.)
-  const cost = at.length ? (each * 60 * n) / at.length : 0;
-  let more = 0;
-  for (let i = 0; i < samples; i++) {
-    for (const s of at) if (i >= s && i < s + long) more += (cost / long) * (1 - Math.cos((2 * Math.PI * (i - s + 0.5)) / long));
-    out[i + 1] = (map ? map[i + 1] : ((i + 1) * SAMPLE_EVERY) / pace) + more;
-  }
-  return { map: out, slips: at.sort((a, b) => a - b).map((s) => ({ from: s * SAMPLE_EVERY, to: (s + long) * SAMPLE_EVERY })) };
 }
 
 /** Its own tick at a tick of the race, on a slowMap. */

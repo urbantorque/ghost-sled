@@ -12,7 +12,7 @@ track ridden high on its banked glaze; Gullhaven, a sea cape where the wind over
 pops off its lip; Gablefall, a snowed-in hill town ridden down its roofs). Each mountain's three biggest places
 are set pieces, twenty-four in all on twenty-one different verbs (fly a ring line, hold a slide across a frozen lake, outrun a falling span, race a
 cable car, thread lantern gates, ring bells, carry a flame to the line), each with two or three variants
-picked by the run's seed, and a board of goals on each teaches it. Every mountain has its own produced
+picked by the run's seed. Every mountain has its own produced
 score in its own genre, sequenced to the run, and a garage, a sled-maker's workshop drawn by the game's own
 renderer, dresses the rider and builds up each sled. Every run rolls a little
 controlled chaos (a mood, maybe an event, now and then a legend), so no two runs feel the same. After the
@@ -43,17 +43,19 @@ Ride back up to speed within four seconds and it catches again; fall again while
 Hollow King's home.
 
 **The three new mountains (round 9).** Each has its own world, score, set pieces, legends, three home riders
-(never a duel: The Twelve stay twelve) and a garage set opened by its mastery board, and stays out of the Daily
-and the Cup. **The Old Run** (after Ember Peak) is a grand hotel's ice track: its walls carry a sled round each bend at
+(never a duel: The Twelve stay twelve) and a garage set of its own, and stays out of Today's Race.
+**The Old Run** (after Ember Peak) is a grand hotel's ice track: its walls carry a sled round each bend at
 the height its speed settles it, and the glaze high on the outside wall is the fast line, the slush in the floor
 the safe one. **Gullhaven** (after Sakura Ridge) runs along a sea cliff: at each of nine gullies the path swings inland round
 the gully's head, and a rider who pops off the corniced lip instead is held over the mouth by the sea wind and paid
 for the landing. **Gablefall** (after Frostfang) is a hill town so snowed in that its roofs are the way down: each roof a
 step under the last, the alleys hopped, the street below the slow way and its corner drifts the way back up. Each
-new mountain's other hour opens on an Almanac page of its own, and its mirror when its home riders are beaten.
+new mountain's other hour and its mirror open by its medals.
 
 **The ride.** A sled left alone is the slowest thing on the mountain. Turning from side to side, tucking, drifting,
-riding a wall and landing well build drive, and drive is speed. Every mountain has one great ramp (`src/sim/core.ts`,
+riding a wall and landing well build drive, and drive is speed. Let go of everything on the snow and it runs out in
+under a second; steer a landing down into a Ghost Track and it throws you on (`src/sim/ghosttracks.ts` HANDS, DECISIONS 532:
+five seconds with the hands off cost nothing 42% of the time before it, and 21% after). Every mountain has one great ramp (`src/sim/core.ts`,
 DECISIONS 504).
 
 **Big walls.** Nine stretches on the five main mountains bend hard between banks that stand up into walls about 13 m
@@ -64,8 +66,16 @@ slide off slow (`src/sim/pipes.ts`, DECISIONS 507).
 **The race.** From your second run on a mountain seven ghosts ride with you, spread from a little quicker than
 your best recent run to your slowest. Every one is a real record, riding in its real order; how far off the crowd is
 drawn is squeezed (`src/game/pacer.ts` packGap, DECISIONS 530), so a rider 200 m up the course is some 30 m ahead of you
-and in view. The rival at the gate, your own best, a friend and a grudge keep their true distance, so what opens a
-mountain is always a true race.
+and in view. Your own best, a friend and a grudge keep their true distance.
+
+**The guard.** Every mountain is opened by beating the rider who guards the one before it, head to head, over the first stage
+or two: about a minute. A guard rides beside you, waits for one who falls and never for one who is not riding, and is judged on
+the last 320 m. Pass them and they come after you, to your shoulder and no further, and pay for it at the end, so the better
+ride still wins (`src/game/gates.ts`, `src/game/pacer.ts` GUARD_*, DECISIONS 532 and 533).
+
+**The rider on your tail.** A chase camera cannot show who is behind you, so whoever is closest throws a red light past you over
+the snow, from the side they are on, stronger as they close, with their runners in your ear (`src/render/huntlight.ts`,
+DECISIONS 533).
 
 **The fairness promise.** Nothing stands within 5.5 m of the line where a sled cannot hold it: in a kicker's
 landing, for 80 m above a leap's lip, and through a mogul field and 30 m past it. What stands on a lake stands
@@ -93,25 +103,16 @@ to a marker 300 m on. A clean close pass steals a wisp. The pool's riders race, 
 one for the whole run, and a rider of The Twelve beaten is a gold. Bronze counts 1, silver 2, gold 3, and every medal
 counts toward the next thing you open: sleds, paints, hats, other hours, mirror mountains, and Lanternfall at 40. A
 mountain's garage set opens by its own medals (`src/game/medals.ts`, DECISIONS 512). Today's race gives medals each day.
-Gifts are the one currency, nothing bought wins a race, and there are no ads. Missions, contracts, the Cup, the Trials,
-the Long Night and the album still work and still pay, and a save that had opened them keeps them; no screen leads a new
-player to them.
+Gifts are the one currency and nothing bought wins a race. The Cup, the Trials, the Long Night, the contracts and the album
+were taken out (DECISIONS 532); a save that had used them keeps what it earned.
 
-**After The Twelve.** Mirror mountains turn a course left for right (picture, steering and sound). The Long Night
-rides whole mountains back to back, carrying the lantern, the get-ups and the last three power-ups from leg to leg.
+**After The Twelve.** Mirror mountains turn a course left for right (picture, steering and sound).
 Every mountain has a second hour to earn (Pinecrest at Dusk, Frostfang at Noon, Ember at Night, Sakura in the Evening,
 Lanternfall at First Light, the Old Run by Lamplight, Gullhaven at Moonrise, Gablefall at Evensong), picked
-under Ride. With eight mountains the Long Night is sixteen legs, the eight and then the eight mirrored.
+under Ride.
 
-**Trials.** Every week a twist on a named mountain, all eight by turns since
-the week of 21 December 2026, the same for everyone: mirrored, a mood, the other hour or an event, one family of power-ups,
-and what counts (the clock, the clock without a get-up, style points or perfect landings). Its bronze, silver and
-gold are set by the week's own field of riders; pick it on the Cup's card. Dev: `?debug&trials`,
-`?debug&week=2026-W50` (another week's Cup and Trial), `&demo=N` rides the Nth rider of the Trial's field.
-
-**Photos and the album.** The camera on the pause card, or Take a Photo in the results' Details, holds the run where it is: turn the
-lens round the rider, set the focal length and save a PNG, with or without a run card. The album's stickers are
-frames kept from the run that earned them.
+**Photos.** The camera on the pause card, or Take a Photo in the results' Details, holds the run where it is: turn the
+lens round the rider, set the focal length and save a PNG, with or without a run card.
 
 **Save Clip.** From the results, save your run's highlight reel as a short video (about fifteen seconds: the best
 moments, the game named on the first shot and your run's card on the last, with the game's sound) to share; tap it
@@ -204,8 +205,8 @@ stage line or the finish counts from the moment it crosses.
 
 A save's very first run is a short one: Pinecrest to its first stage line, 1,450 m, under the finish's own arch, with
 a field that waits for a rider who falls, one great ramp across the piste at 281 m that nobody can miss, a quicker
-get-up, and about five messages in all. The whole mountain is the second run, and finishing that opens the next
-(`src/game/shortrun.ts`, DECISIONS 498, 500 and 501; `?short` in a dev build, or with `?debug`, rides any run short).
+get-up, and about five messages in all. It is a real race against Bram, the first guard: beat him and Frostfang opens there and
+then (`src/game/shortrun.ts`, DECISIONS 498, 500, 501 and 532; `?short` in a dev build, or with `?debug`, rides any run short).
 
 Quality is Low, Medium, High or Ultra. The game picks one from the GPU's name and measured frame times and
 never picks Ultra by itself except on a GPU the browser names as discrete; anywhere else Ultra is a choice in
@@ -248,7 +249,7 @@ npm test
 | `platform` | Ad pacing, idempotent gameplay start/stop, invite links |
 | `migration` | A save and a link from an older sim lose nothing: replays move byte for byte to an archive, old bests show without blocking new ones, a grudge's tally survives, an old link is a target to beat |
 | `standing`, `finishflow`, `field` | Race order by time, the finish flow, and a field built around your pace |
-| `ladder`, `cup`, `rivalry`, `slowriders`, `pacer` | Ladder ranks and stage medals, the weekly Cup, the run's rival, and the paced riders that fill the slow end of the race, and the clocks of riders who read you |
+| `ladder`, `rivalry`, `slowriders`, `pacer`, `pack` | Ladder ranks and stage medals, the run's rival, the pack and the guards, and the paced riders that fill the slow end of the race, and the clocks of riders who read you |
 | `ground`, `setpieces`, `overlook`, `midground`, `palette`, `feel` | World rules: nothing stands in the run, no stretch stays bare past about 300 m, the forest stands on the ground it is drawn over, each mountain keeps its own light, and the speed curves reach the cap |
 | `moments` | Set pieces: three a named mountain, one a stage, each with its verb; no verb more than twice in the game; every variant can be won by the lab's pilots and none is a gift to a rider who does nothing; variants come up evenly; a legend on one later run in 8 to 15 and never a session's first, and the careful line rides every legend unhurt; a Daily's own; mastery stars are the verbs beaten (rides about 150 whole runs: about two minutes) |
 | `simfix` | A line is crossed on the tick the sled crosses it, falling or not; a botched landing is always said; the carried flame gutters and catches, and a fall never leaves it higher |
@@ -279,7 +280,7 @@ riding anything again.
 The slowest bots finish in about 2:30, so `src/game/slowriders.ts` fills the race down to 5:00 at load
 with real runs played at a slower pace. Re-run it whenever simulation behaviour
 changes (bump `SIM_VERSION` in `src/sim/sim.ts`, now 10; the ghost pool test fails on stale pools). The Daily
-Mountain's and the Cup's pools are generated at load by the same bot in a Web Worker, with two racers each.
+Mountain's pool is generated at load by the same bot in a Web Worker, with two racers each.
 
 ## Build the music
 
@@ -314,11 +315,11 @@ download is counted as every file outside `music/`, the title theme's packs, the
 course's desktop pack, since no music is fetched before the first frame and a course's pack only when it is
 picked.
 
-| | The check | Measured at the last merge | CrazyGames allows |
+| | The check | Measured on 27 December 2026 | CrazyGames allows |
 | --- | --- | --- | --- |
-| Whole build | at most 110 MB | 94.61 MB | 250 MB |
-| Files | at most 1,500 | 98 | 1,500 |
-| Initial download | at most 20 MB | 11.64 MB | 50 MB, and 20 MB for the mobile homepage |
+| Whole build | at most 110 MB | 95.91 MB | 250 MB |
+| Files | at most 1,500 | 170 | 1,500 |
+| Initial download | at most 20 MB | 12.93 MB | 50 MB, and 20 MB for the mobile homepage |
 
 (CrazyGames' figures are from docs.crazygames.com/requirements/technical, read 2026-11-12.) Upload the zip in
 the CrazyGames developer portal and enable "Progress Save" so the data module is active.
@@ -473,7 +474,7 @@ playwright-cli -s=gs run-code --filename=scripts/playtest/shots.js
 | --- | --- |
 | `places.js`, `sheets.sh` | Rides any mountain on the safe line at a set speed and shoots a list of distances, or every site of the kinds named; the contact sheets of every street, bridge, tunnel and finish |
 | `places-cost.js`, `cost-run.sh` | Draw calls, triangles and frame times riding through a place; compare two builds interleaved |
-| `review.js` | The player review's screens: a fresh title, a first run's results, the second run, the returning title, the shop, the Daily and the Cup |
+| `review.js` | The player review's screens: a fresh title, a first run's results, the second run, the returning title, the shop and the Daily |
 | `lantern.js` | A replayed or hands-off run, shot at every dash, ward and sky gate, at fixed distances and (`marquee: true`) as each set piece comes up and in its middle, with the lantern's counts |
 | `homeward.js` | Wrecks a run by holding one key, rides home as a spirit to the town and checks the card comes back unchanged |
 | `life.js` | The living background: rides to distances and shoots bursts, clips or a fixed lens at the crowds; with `find` it picks the nearest herd, fox on a rock, perched flock, sledding kid or drop-in ahead and shoots it frame-exact on a virtual clock as the rider comes |
@@ -1324,7 +1325,7 @@ and the initial download 11.95 MB of 20 (94.75, 103 and 11.78).
 | `src/ui` | DOM overlay screens |
 | `src/platform` | CrazyGames SDK v3 wrapper and local mock, and the game's side of the online service (`online.ts`) |
 | `server` | The small online service: short links and the Daily's board. Not deployed (`server/README.md`) |
-| `src/workers` | Workers: ghost replay and the daily pool, the title's thumbnails, the sound's samples |
+| `src/workers` | Workers: ghost replay and the daily pool, the sound's samples |
 | `scripts/music` | The offline renderer for the score (`npm run music`): instruments, effects, meters, and the pieces in `pieces/` |
 | `public/music` | The shipped score: one pack a piece, a tier and a format, and two decode probes (see `ASSETS.md`) |
 | `scripts/playtest` | Play-test, capture and measurement scripts |
@@ -1356,6 +1357,6 @@ mountain). In `src/render`: `light/` (each mountain's light and the chaos moods,
 `runpieces.ts` (the run's render pieces and the charm gates), `lowcuts.ts` (what Low skips under the ground),
 `gldeletes.ts` (a program deleted only once its link ends), `lanterngeo.ts` and `lanternplan.ts`.
 
-See `PLAN.md` for the architecture, `ART.md` for the art bible, `LISTENING.md` for the route to listen by,
+See `LAUNCH.md` for where it goes and how it earns, `PLAYTEST.md` for the test with ten strangers, `PLAN.md` for the architecture, `ART.md` for the art bible, `LISTENING.md` for the route to listen by,
 `ASSETS.md` for every shipped file and its licence position, and `DECISIONS.md` for every call made along the
 way.

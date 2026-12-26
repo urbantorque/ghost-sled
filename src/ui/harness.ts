@@ -3,9 +3,8 @@
 // URL params: s=<scenario> (see SCENARIOS), mode=keyboard|mouse|touch,
 // bg=alpine|blizzard|night|ember|powder|glass, bare=1 hides the control panel (for screenshots).
 
-import type { GhostKind, HudModel, MissionView, MountainCard, PrimaryButtonView, ResultsModel, ResultsSpine, RewardCard, SettingsModel, StickerCard, TitleModel, TitleSpine, TitleTwelve, TwelveRung, UIHandlers } from './contract';
-import { albumModel, almanacModel, rankBar, titleSpine } from '../game/spineview';
-import { albumCatalogue } from '../game/album';
+import type { GhostKind, HudModel, MissionView, MountainCard, PrimaryButtonView, ResultsModel, ResultsSpine, RewardCard, SettingsModel, TitleModel, TitleSpine, TitleTwelve, TwelveRung, UIHandlers } from './contract';
+import { rankBar, titleSpine } from '../game/spineview';
 import { chapterKey } from '../game/almanac';
 import { defaultSave, type SaveData } from '../game/save';
 import { TWELVE } from '../game/twelve';
@@ -151,7 +150,6 @@ function ladderTitle(over: Partial<TitleModel> = {}): Partial<TitleModel> {
     ),
     nextRung: 'Next: SparkleCedar, 2:11.4, 1.6 s up',
     daily: { key: '2026-10-24', best: 8420, ready: true, medal: 2, streak: 3 },
-    cup: { key: '2026-W45', week: 45, ready: true, mood: 'Blizzard', event: 'Yeti Crossing', best: 142.6, medal: 2 },
     ...over,
   };
 }
@@ -171,7 +169,7 @@ const STAGES: NonNullable<ResultsModel['stages']> = {
  * Round 8: the spine's part of the results (game/spineview.ts), built on the real Almanac: the bar from `xp0` to
  * `xp1`, the ticks that paid it, the cards opened, the stickers, the flame and the one button.
  */
-function spine(o: { xp0: number; xp1: number; opened?: RewardCard[]; stickers?: StickerCard[]; primary?: PrimaryButtonView; streak?: number }): ResultsSpine {
+function spine(o: { xp0: number; xp1: number; opened?: RewardCard[]; primary?: PrimaryButtonView; streak?: number }): ResultsSpine {
   const before = rankBar(o.xp0);
   const after = rankBar(o.xp1);
   const paid = o.xp1 - o.xp0;
@@ -188,17 +186,10 @@ function spine(o: { xp0: number; xp1: number; opened?: RewardCard[]; stickers?: 
     before,
     after,
     opened: o.opened ?? [],
-    stickers: o.stickers ?? [],
     flame: { lit: (o.streak ?? 0) > 0, streak: o.streak ?? 0, calendarDay: o.streak ?? 0, embered: false, emberEarned: false },
-    contracts: { met: [], bonus: false, form: null, today: [], formNext: null },
-    league: null,
     primary: o.primary ?? { kind: 'again', text: 'Ride Again', sub: after.next ? `Page ${after.page + 1}: ${after.next.map((r) => r.name).join(', ')}: ${after.need} to go` : null, aria: 'Ride Again' },
   };
 }
-const STICKERS: StickerCard[] = [
-  { id: 'p-mirror-lake', name: 'Mirror Lake, clean', mountain: 'pinecrest', group: 'variant', hint: '', frame: false },
-  { id: 'trick-crane', name: 'Crane Fold', mountain: '', group: 'trick', hint: '', frame: false },
-];
 const REMATCH: PrimaryButtonView = { kind: 'rematch', text: 'Rematch Ansel', sub: '1.2 s behind', aria: 'Rematch Ansel, 1.2 s behind, ride again' };
 
 /** A finish as the app sends it now, with the ladder and the stage table. */
@@ -239,7 +230,7 @@ const FIRST_LINE: Partial<ResultsModel> = {
   score: 4210,
   distance: 1566,
   finishZ: 1450,
-  stageOnly: true,
+  guardLine: true,
   runs: 1,
   finish: { seconds: 52.3, medal: 0, bestTime: null, newBest: false, splits: [] },
   crashCause: '',
@@ -378,21 +369,12 @@ const handlers: UIHandlers & UIMenuHandlers = {
     ui.showTitle(titleModel());
   },
   onDaily: () => log('onDaily'),
-  onCup: () => log('onCup'),
   onSettings: (s) => {
     settings = { ...settings, ...s };
     log(`onSettings(${JSON.stringify(s)})`);
   },
   onUiSound: () => undefined,
   onResultsBeat: (kind, i) => log(`onResultsBeat(${kind}, ${i})`),
-  onOpenAlmanac: () => {
-    log('onOpenAlmanac');
-    ui.showAlmanac(almanacModel(spineD, SPINE_DAY));
-  },
-  onOpenAlbum: () => {
-    log('onOpenAlbum');
-    ui.showAlbum(albumModel(spineD));
-  },
   onOpenSleds: () => log('onOpenSleds'),
   onOpenSettings: () => ui.showSettings(settings),
 };
@@ -441,18 +423,13 @@ function spineSave(o: { xp?: number; claimed?: number; stickers?: number; streak
   d.runs = 24;
   d.gifts = wallet;
   d.rank = { xp: o.xp ?? 2610, claimed: o.claimed ?? 5 };
-  const cat = albumCatalogue();
-  const got: Record<string, number> = {};
-  // Every third sticker of the first mountain and the tricks, as a few weeks of riding leave it.
-  cat.filter((s, i) => i % 3 === 0 || s.group === 'trick').slice(0, o.stickers ?? 22).forEach((s, i) => (got[s.id] = i + 1));
-  d.album = { got };
   d.flame = { last: o.lastDay ?? SPINE_DAY, streak: o.streak ?? 3, best: Math.max(5, o.streak ?? 3), ember: o.ember ?? 0, days: 9 };
   d.chapters = { [chapterKey(SPINE_DAY)]: { xp: o.chapterXp ?? 4200, claimed: 2 } };
   return d;
 }
 let spineD = spineSave();
 function titleSpineOf(d: SaveData): TitleSpine {
-  return titleSpine(d, SPINE_DAY, { week: '2026-W47', open: (m) => m === 'pinecrest' || m === 'frostfang' });
+  return titleSpine(d, SPINE_DAY);
 }
 
 function goTitle(over: Partial<TitleModel> = {}): void {
@@ -601,7 +578,6 @@ const SCENARIOS: Record<string, () => void> = {
   title: () => goTitle(),
   'title-first': () => goTitle({ firstVisit: true }),
   // A save's first run ends at the first stage's line (game/shortrun.ts): what the title says of it.
-  'title-short': () => goTitle({ firstVisit: true, goal: { kind: 'short' } as TitleModel['goal'] }),
   // The Twelve: the ladder open; nobody to duel yet; the King up; the last race; the crown.
   'title-twelve': () => {
     goTitle(ladderTitle());
@@ -615,8 +591,6 @@ const SCENARIOS: Record<string, () => void> = {
   'title-ladder': () => goTitle(ladderTitle()),
   // Round 9: the picker holding eight, three of them locked with what opens them.
   'title-eight': () => goTitle(eightTitle()),
-  'title-cup-waiting': () => goTitle(ladderTitle({ cup: { key: '2026-W45', week: 45, ready: false, mood: 'Blizzard', event: null, best: 0, medal: 0 } })),
-  'title-cup-picked': () => goTitle(ladderTitle({ selected: 'cup', nextRung: null, cup: { key: '2026-W45', week: 45, ready: true, mood: 'Glass Ice', event: 'Spirit Train', best: 0, medal: 0 } })),
   // The medal wall, opened.
   'title-medals': () => {
     goTitle(ladderTitle());
@@ -624,8 +598,6 @@ const SCENARIOS: Record<string, () => void> = {
   },
   'title-challenge': () => goTitle({ challenge: { name: 'Mika', score: 15420, mountain: 'Frostfang' } }),
   'title-challenge-closed': () => goTitle({ challenge: { name: 'Mika', score: 15420, mountain: '', daily: true } }),
-  'title-challenge-cup': () => goTitle({ selected: 'cup', challenge: { name: 'Mika', score: 15420, mountain: 'the Weekly Cup', distance: 4500, time: 171.4 } }),
-  'title-challenge-cup-waiting': () => goTitle({ selected: 'cup', challenge: { name: 'Mika', score: 15420, mountain: 'the Weekly Cup', distance: 4500, time: 171.4, waiting: true } }),
   'title-missions': () => {
     goTitle();
     window.setTimeout(() => (document.querySelector('[data-fk="missions"]') as HTMLElement | null)?.click(), 450);
@@ -1143,34 +1115,8 @@ const SCENARIOS: Record<string, () => void> = {
   // A first week: page 1, no album yet (it opens on page 3), the flame on day 1.
   'title-spine-early': () => {
     spineD = spineSave({ xp: 420, claimed: 1, stickers: 0, streak: 1 });
-    spineD.album = undefined;
     goTitle({ spine: titleSpineOf(spineD) });
   },
-  almanac: () => {
-    spineD = spineSave();
-    goTitle(ladderTitle({ spine: titleSpineOf(spineD) }));
-    handlers.onOpenAlmanac?.();
-  },
-  // Round 9 (U4): the Long Night once the three new mountains are in, sixteen legs (eight, then the same mirrored), on
-  // the eight-mountain title: its block in the Progress room, its depth, its Ride.
-  'night-sixteen': () => {
-    spineD = spineSave();
-    const sp = titleSpineOf(spineD);
-    goTitle({ ...eightTitle(), spine: { ...sp, longNight: { legs: 16, best: { legs: 11, z: 2340 } } } });
-    window.setTimeout(() => document.querySelector<HTMLElement>('[data-fk="door-progress"]')?.click(), 400);
-  },
-  // Round 9 (U4): the beat between two legs, deep in a sixteen-leg night (the twelfth leg, a mountain mirrored).
-  'night-beat-sixteen': () => {
-    goTitle(eightTitle());
-    ui.hideTitle();
-    void import('./nightbeat').then((nb) => nb.showNightBeat(document.body, { n: 12, of: 16, mountain: 'Gablefall', mirror: true, mood: 'Blizzard', event: 'Avalanche', lantern: 0.62, getUps: 2, charms: ['Kite String', 'Bark Skin'] }, false, () => log('night beat done')));
-  },
-  album: () => {
-    spineD = spineSave({ stickers: 40 });
-    goTitle(ladderTitle({ spine: titleSpineOf(spineD) }));
-    handlers.onOpenAlbum?.();
-  },
-
   // ------------------------------------------------------------ Round 8: the results as a sequence (sequence.ts)
   // Each plays its five seconds; a tap or a key lands it. ?view=details opens Details on any results scenario.
   // A first run: a page turned (0 to 1), its reward turned over, the button Ride Again with the next page as its line.
@@ -1191,14 +1137,14 @@ const SCENARIOS: Record<string, () => void> = {
       ...FINISH,
       unlockedMountains: [{ id: 'ember', name: 'Ember Peak', biome: 'volcanic', tagline: 'Ash snow over a lava glow' }],
       runAgainLabel: { text: 'Ride Again', aria: 'Ride Again' },
-      spine: spine({ xp0: 1900, xp1: 2400, opened: [...(rankBar(1900).next ?? []), { kind: 'gifts', name: '150 gifts', page: 5, chapter: null }], stickers: STICKERS, streak: 4 }),
+      spine: spine({ xp0: 1900, xp1: 2400, opened: [...(rankBar(1900).next ?? []), { kind: 'gifts', name: '150 gifts', page: 5, chapter: null }], streak: 4 }),
     }),
   // Two cards, no mountain: a page turned with its reward, and a sticker.
   'seq-cards': () =>
     showResults({
       ...FINISH,
       runAgainLabel: { text: 'Ride Again', aria: 'Ride Again' },
-      spine: spine({ xp0: 1500, xp1: 1700, opened: rankBar(1500).next ?? [], stickers: STICKERS.slice(0, 1), streak: 2 }),
+      spine: spine({ xp0: 1500, xp1: 1700, opened: rankBar(1500).next ?? [], streak: 2 }),
     }),
   // A wreck with both ad offers up and a mission 12 m short as the button.
   'seq-wreck': () =>

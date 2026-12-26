@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PoolGhostData } from '../src/game/ghostdata';
-import { type Board, RUNG_GIFTS, RUN_GIFTS, STAGES, STAGE_GIFTS, TOP_GIFTS, bestStanding, boardOf, climbMoment, decidedLine, goldHook, laps, medalsHeld, nextLine, rankLine, rungHook, settleClimb, spotOn, stageMedal, stageSeconds, stageThresholds } from '../src/game/ladder';
+import { type Board, RUNG_GIFTS, RUN_GIFTS, STAGES, STAGE_GIFTS, TOP_GIFTS, bestStanding, boardOf, climbMoment, decidedLine, laps, medalsHeld, nextLine, rankLine, settleClimb, spotOn, stageMedal, stageSeconds, stageThresholds } from '../src/game/ladder';
 import { type Climb, type SaveData, defaultSave } from '../src/game/save';
 import { courseFor } from '../src/sim/course';
 import { MOUNTAINS } from '../src/sim/mountains';
@@ -298,24 +298,6 @@ describe('the lines', () => {
   it('counts several new medals', () => {
     const o = settle(save(), { v: SIM_VERSION, rung: 3 }, finished(125), ticks(45, 45, 35), finished(125), finished(125));
     expect(climbMoment(o, 'Pinecrest', { stages: [2, 2, 3], run: 2 })).toBe('4\u00a0new medals.');
-  });
-
-  it('hooks a rung missed by under 2 s, and only then', () => {
-    const s = spotOn(board, finished(121.6));
-    expect(rungHook(s, finished(121.6))).toBe('1.6 s from Tess and 2nd\u00a0place.');
-    expect(rungHook(spotOn(board, finished(122)), finished(122))).toBeNull();
-    expect(rungHook(spotOn(board, finished(109)), finished(109))).toBeNull();
-    // This run was slower than your best: it still missed by what it missed by.
-    expect(rungHook(spotOn(board, finished(125)), finished(131))).toBeNull();
-    expect(rungHook(spotOn(board, fell(4000)), fell(4000))).toBeNull();
-  });
-
-  it('hooks the stage gold you came closest to, within a second, on a stage you lack it', () => {
-    const b = { stages: [STAGE_T, STAGE_T, STAGE_T] };
-    expect(goldHook(ticks(40.4, 40.8, 45), b, [0, 0, 0])).toBe('0.4 s from gold in stage 1.');
-    expect(goldHook(ticks(40.4, 40.8, 45), b, [3, 0, 0])).toBe('0.8 s from gold in stage 2.');
-    expect(goldHook(ticks(39, 42, 45), b, [0, 0, 0])).toBeNull();
-    expect(goldHook(ticks(39), { stages: [null, null, null] }, [0, 0, 0])).toBeNull();
   });
 
   it('says what decided it, in the stage that did', () => {

@@ -59,44 +59,7 @@ export interface MedalSet {
   run: number;
 }
 
-/** The weekly Cup on the title. best: your best time this week, seconds (0 for none). */
-/** Round 8, the trials lane: the week's Trial as the title shows it. Picked from the Cup's card (its two halves under
- *  Ride, the Cup or the Trial), it names its twist over Ride and the three targets a player can see before riding. */
-export interface TitleTrial {
-  week: number;
-  /** The named mountain it rides (its veil's air on the title). */
-  mountain: string;
-  /** "Mirrored Ember Peak in a Blizzard". */
-  name: string;
-  /** "Most perfect landings, survival charms only". */
-  rule: string;
-  /** Its field is in (the targets are read from it): it can be picked and ridden. */
-  ready: boolean;
-  /** Picked: Ride rides it. */
-  on: boolean;
-  /** The week's medal held (0 none, 1 bronze, 2 silver, 3 gold). */
-  medal: number;
-  /** Your best figure this week, bare ("2:03.4", "17", "182,410"; the rule names the measure), or null. */
-  best: string | null;
-  /** Bronze, silver and gold, bare as the best is, or null until the field is in; their unit ("points", "perfects", ''
-   *  on the clock); and the days the week has left ("4 days left", "Last day"). */
-  targets: [string, string, string] | null;
-  unit: string;
-  left: string;
-}
 
-export interface TitleCup {
-  key: string;
-  week: number;
-  ready: boolean;
-  /** The week's mood and event, as the reveal names them. */
-  mood: string;
-  event: string | null;
-  best: number;
-  medal: number;
-  /** The week's look, for its poster. */
-  biome?: MountainCard['biome'];
-}
 
 /** A signature rider as the screens draw one: the bust's hat and emblem, and the rider's own colour. */
 export interface RiderFace {
@@ -214,10 +177,6 @@ export interface TitleModel {
    *  how a line says it after the mountain ("at Night"), whether it is picked, and each hour's sky at the start (zenith
    *  and horizon, CSS colours) for the pick's swatches. Absent where there is none to pick. */
   hour?: { name: string; phrase: string; on: boolean; day: [string, string]; alt: [string, string] } | null;
-  /** The weekly Cup, when there is one to show. */
-  cup?: TitleCup | null;
-  /** Round 8, the trials lane: the week's Trial, once Trials are open (ridden from the Cup's card). */
-  trial?: TitleTrial | null;
   /** The Twelve: the campaign's card and ladder (absent on a first visit). */
   twelve?: TitleTwelve | null;
   /** Round 8: Rider Rank, the flame, contracts, the league, the chapter, the album and the one line of news. */
@@ -368,9 +327,8 @@ export interface ResultsModel {
   distance: number;
   /** Set when the run reached the line. Without it, the wreck's card. */
   finish?: ResultsFinish | null;
-  /** A save's short first run, over its line (game/shortrun.ts): a race won or lost at the first stage's end, and not the
-   *  mountain finished. The one button is the whole mountain's. */
-  stageOnly?: boolean;
+  /** A guard's race, over its line (game/gates.ts `line`): won or lost there, and no time for the whole mountain. */
+  guardLine?: boolean;
   /** The finish line, metres ("85 m short of the finish"). */
   finishZ?: number;
   best: number;
@@ -443,10 +401,6 @@ export interface ResultsModel {
   stages?: ResultsStages | null;
   /** The Twelve: this run was a duel or the last race, and how it went. */
   twelve?: ResultsTwelve | null;
-  /** Round 8, the trials lane: a Trial's run, its medal this run (0 none), the line that says which and how far from the
-   *  next (Details and the race line), and the moment's words under the place ("Silver in the Trial", null with no medal)
-   *  and its fact ("16 perfects, 2 short of gold"). */
-  trial?: { medal: number; line: string; figure: string | null; unit: string; word: string | null; fact: string | null } | null;
   /** Round 8: the spine's part of the results (the bar, what opened, the one button). */
   spine?: ResultsSpine | null;
   /** Round 10 (D1): the save's runs once this one has settled (1 on a first finish). The results name a system only
@@ -596,26 +550,18 @@ export interface UIHandlers {
   worldWarm?(): { warming: boolean; share: number };
   onDaily(): void;
   /** Select the weekly Cup. */
-  onCup?(): void;
   /** Round 10 (DECISIONS 428): a title room is opening, so the game can ask for what it shows (the Daily's room: the
    *  week's Cup's rivals, which otherwise wait for the session's first results). */
   onRoomOpen?(door: TitleDoor): void;
-  /** Round 8, the trials lane: pick the week's Trial (true) or its Cup (false), from the Cup's card under Ride. */
-  onTrial?(on: boolean): void;
   /** A beat of the results' story landed (ui/sequence.ts), for its sound: the card turns over, the one button comes
    *  forward. */
   onResultsBeat?(kind: 'card' | 'button', i: number): void;
   /** Round 9: a door's "New" was opened: its one line was read, and the next thing new may take the door. */
   onIntroSeen?(line: string): void;
-  /** Round 8: open the Almanac or the Spirit Album (the title's and the garage's way in). */
-  onOpenAlmanac?(): void;
-  onOpenAlbum?(): void;
-  /** Round 8, the modes lane: the title's mirror toggle for the picked mountain, and an Almanac page's Ride (a mirror
-   *  mountain, or the Long Night from its first leg). */
+  /** Round 8, the modes lane: the title's mirror toggle for the picked mountain. */
   onMirror?(on: boolean): void;
   /** Round 8, the hours lane: the title's pick of the day (false) or the picked mountain's other hour (true). */
   onHour?(on: boolean): void;
-  onRideMode?(mode: { kind: 'night' } | { kind: 'mirror'; mountain: string } | { kind: 'trial' }): void;
   /** Round 8 (the photo lane): photo mode, from pause or from the results while the scene stands. */
   onPhoto?(): void;
   /** Round 8, G11 (the share lane): the run's reel, cut short and saved as a video clip (absent where the browser
@@ -739,10 +685,9 @@ export interface GameUI {
    *  this run) at `speed` m/s. Inside 60 m its arches' tags win: a stage card waits for the gate, a pass line is not said. */
   archAhead?(m: number, speed: number): void;
   showResults(m: ResultsModel): void;
-  /** Round 8: the Almanac and the Spirit Album (the screens lane builds them; optional until it does). */
-  showAlmanac?(m: AlmanacModel): void;
-  showAlbum?(m: AlbumModel): void;
   updateResults(m: ResultsModel): void;
+  /** The button pressed while the world still compiles: it says it is loading until the run starts. */
+  resultsWait?(): void;
   hideResults(): void;
   /** missions: the run's live mission progress, shown on the pause card (at most 3 rows). restart: 'off' where a run
    *  cannot start again (a Long Night's leg), 'first' with focus on it (R pressed in the run). */
@@ -786,7 +731,7 @@ export interface GameUI {
 
 /** A reward as its card shows it: what it is and where it came from (an Almanac page, or a chapter's). */
 export interface RewardCard {
-  kind: 'charm' | 'gate' | 'feature' | 'mirror' | 'hour' | 'flourish' | 'title' | 'gifts' | 'legs' | 'open';
+  kind: 'charm' | 'gate' | 'mirror' | 'hour' | 'flourish' | 'title' | 'gifts' | 'open';
   name: string;
   page: number;
   /** The chapter's month key ('2026-12') for a chapter page, else null. */
@@ -817,18 +762,6 @@ export interface XpTickView {
   xp: number;
 }
 
-/** A sticker as its card shows it; `frame` when the save holds the run it came from (the reel can render it). */
-export interface StickerCard {
-  id: string;
-  name: string;
-  mountain: string;
-  group: string;
-  hint: string;
-  frame: boolean;
-  /** Round 8 (the photo lane): the frame kept from the run it happened in (an object URL), when one was kept. */
-  img?: string;
-}
-
 /** The results' one primary button (game/goals.ts primaryButton). */
 export interface PrimaryButtonView {
   kind: 'rematch' | 'duel' | 'daily' | 'home' | 'again';
@@ -838,16 +771,7 @@ export interface PrimaryButtonView {
   aria: string;
 }
 
-/** A contract's row. */
-export interface ContractView {
-  text: string;
-  /** A named mountain's id, 'daily' or 'any'. */
-  on: string;
-  done: boolean;
-  xp: number;
-}
-
-/** Keep the lantern lit: the title's flame and the seven-day calendar. */
+/** Days in a row with a run: the title's flame. */
 export interface FlameView {
   streak: number;
   litToday: boolean;
@@ -861,29 +785,6 @@ export interface FlameView {
   nextDay: number;
 }
 
-/** The Cup's league this week: your division, your place, the nineteen records (shown as records, never as live
- *  players) and how last week ended. */
-export interface LeagueView {
-  week: string;
-  division: number;
-  place: number | null;
-  rows: Array<{ name: string; time: number; you?: boolean }>;
-  last: { division: number; place: number | null; moved: number } | null;
-}
-
-/** This month's chapter: its pages and its set (on the garage's shelf for gifts too). */
-export interface ChapterView {
-  key: string;
-  name: string;
-  line: string;
-  page: number;
-  of: number;
-  into: number;
-  need: number;
-  /** Earlier chapters not finished, which XP goes to once this one is done. */
-  older: string[];
-}
-
 /** The spine's part of the results: the bar filling, what opened, the stickers, the flame, the contracts, the league
  *  and the one button. Each step of the sequence (V8, G5) reads one of these. */
 export interface ResultsSpine {
@@ -891,10 +792,7 @@ export interface ResultsSpine {
   before: RankBarView;
   after: RankBarView;
   opened: RewardCard[];
-  stickers: StickerCard[];
   flame: { lit: boolean; streak: number; calendarDay: number; embered: boolean; emberEarned: boolean };
-  contracts: { met: string[]; bonus: boolean; form: string | null; today: ContractView[]; formNext: ContractView | null };
-  league: { place: number | null; was: number | null; division: number } | null;
   primary: PrimaryButtonView;
 }
 
@@ -902,15 +800,7 @@ export interface ResultsSpine {
 export interface TitleSpine {
   bar: RankBarView;
   flame: FlameView;
-  contracts: ContractView[];
-  form: ContractView | null;
-  league: LeagueView | null;
-  chapter: ChapterView | null;
-  album: { got: number; of: number; byMountain: Record<string, { got: number; of: number }> } | null;
   /** One line of what is new today for a returning player, or null. */
-  whatsNew: string | null;
-  /** The Long Night's legs open and best depth, once it is open. */
-  longNight: { legs: number; best: { legs: number; z: number } | null } | null;
   mirrors: string[];
   hours: string[];
   titles: string[];
@@ -925,25 +815,4 @@ export type TitleDoor = 'events' | 'progress' | 'garage' | 'settings';
 export interface TitleIntro {
   door: TitleDoor;
   line: string;
-}
-
-/** The Almanac's screen: every page, its state and rewards. */
-export interface AlmanacModel {
-  bar: RankBarView;
-  pages: Array<{ n: number; state: 'opened' | 'turned' | 'next' | 'ahead'; rewards: RewardCard[] }>;
-  chapter: ChapterView | null;
-  /** Round 8, the modes lane: what the opened pages let you ride from here (only on the title): the Long Night (its
-   *  legs and your deepest night in words) and the mirrors open, by mountain id. */
-  modes?: { night: { legs: number; best: string | null } | null; mirrors: string[]; trial?: { name: string; rule: string } | null };
-  /** Round 10 (W3, game/reached.ts): what the book may name yet. Absent names everything. */
-  reach?: Reach;
-}
-
-/** The Spirit Album's screen: each mountain's stickers and the rest, held or a silhouette with where to find it. */
-export interface AlbumModel {
-  got: number;
-  of: number;
-  sections: Array<{ id: string; name: string; got: number; of: number; stickers: Array<StickerCard & { got: boolean }> }>;
-  /** Round 10 (W3, game/reached.ts): what the album may name yet. Absent names everything. */
-  reach?: Reach;
 }

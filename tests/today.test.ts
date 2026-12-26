@@ -172,6 +172,18 @@ describe('what the screens say', () => {
     expect(todayGo(at(none))).toMatchObject({ does: 'home', verb: 'Mountains' });
   });
 
+  it('says on every mountain what is left of the day, and when the next one comes', () => {
+    const d = save();
+    const pill = (h = 10): string => todayPill(at(d, h)).text.replace(/\u00A0/g, ' ');
+    expect(pill()).toMatch(/^Today\u2019s Race: /);
+    ridden(d, 132);
+    expect(pill()).toBe('Today\u2019s Race: 2 tries left');
+    ridden(d, null);
+    expect(pill()).toBe('Today\u2019s Race: 1 try left');
+    ridden(d, null);
+    expect(pill()).toBe('New hill in 14 hours');
+  });
+
   it('counts the hours in plain words', () => {
     expect(todayLine(at(save(), 23))).toMatch(/New hill in 1\u00A0hour\.$/);
     expect(todayLine(at(save(), 10))).toMatch(/New hill in 14\u00A0hours\.$/);

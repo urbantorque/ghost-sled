@@ -6,7 +6,6 @@ import { CHUNK_LEN, courseFor } from '../src/sim/course';
 import { rollForVariant } from '../src/sim/moments';
 import { MOUNTAINS, dailySeed } from '../src/sim/mountains';
 import { Sim, type SimConfig } from '../src/sim/sim';
-import { trialConfig, trialFor, trialMountain } from '../src/game/trial';
 import { HOLD_GATE_M, holdGateZ } from '../src/game/voice';
 import { APPROACH, FLIGHT, type Flown, PAST, PIECE_GAP, RIDES, SPAN, airOf, approachFor, flightShare, gateRides, groundAt, speedAt } from '../scripts/r12/gateground';
 
@@ -139,7 +138,7 @@ describe("round 12: the moved first gate's ground (the critics' n1 and n3; the r
   };
   const approachOf = (id: string): number => approachFor(speedAt(rides(id), FIRST_GATE_Z[id]));
 
-  it('every roll and every Trial sets the gate where FIRST_GATE_Z says, and the ground over its approach at speed is fair', () => {
+  it('every roll sets the gate where FIRST_GATE_Z says, and the ground over its approach at speed is fair', () => {
     const bad: string[] = [];
     for (const [id, want] of Object.entries(FIRST_GATE_Z)) {
       const course = courseFor(mountain(id).seed);
@@ -157,25 +156,11 @@ describe("round 12: the moved first gate's ground (the critics' n1 and n3; the r
       }
       for (const why of groundAt(course, want, a)) bad.push(`${id} ${want} m, from ${a} m above: ${why}`);
     }
-    // A Trial rides its mountain's own seed (trial.ts trialConfig) with a roll of its own, mirrored or not: the mirror is
-    // the picture's and the steering's, never the sim's (modes.ts). Every other mountain's Trial keeps 110 m (the critics'
-    // recheck2 d7: the merged form, every week).
-    const met = new Set<string>();
-    for (let w = 1; w <= 52; w++) {
-      const t = trialFor(`2027-W${String(w).padStart(2, '0')}`);
-      const want = FIRST_GATE_Z[trialMountain(t).id] ?? START_GATE_Z;
-      met.add(`${trialMountain(t).id} ${want}`);
-      const sim = new Sim(trialConfig(t, 0, true));
-      if (sim.charmGates[0].z !== want) bad.push(`Trial 2027-W${w} on ${trialMountain(t).id}: gate at ${sim.charmGates[0].z}`);
-    }
     expect(bad).toEqual([]);
-    expect(met).toContain('lanternfall 575');
-    expect([...met].filter((s) => s.endsWith(` ${START_GATE_Z}`)).length).toBeGreaterThan(1);
   }, 120_000);
 
-  it('a place set by hand is taken on every roll, variant and Trial of its mountain', () => {
+  it('a place set by hand is taken on every roll and variant of its mountain', () => {
     const bad: string[] = [];
-    let trials = 0;
     withPlace(() => {
       const course = courseFor(MOVED.seed);
       for (const [k, chaos] of ROLLS.entries()) {
@@ -184,15 +169,7 @@ describe("round 12: the moved first gate's ground (the critics' n1 and n3; the r
           if (sim.charmGates[0].z !== LAB.z) bad.push(`roll ${k} variant ${v}: gate at ${sim.charmGates[0].z}`);
         }
       }
-      for (let w = 1; w <= 52; w++) {
-        const t = trialFor(`2027-W${String(w).padStart(2, '0')}`);
-        if (trialMountain(t).id !== LAB.id) continue;
-        trials++;
-        const sim = new Sim(trialConfig(t, 0, true));
-        if (sim.charmGates[0].z !== LAB.z) bad.push(`Trial 2027-W${w}: gate at ${sim.charmGates[0].z}`);
-      }
     });
-    expect(trials).toBeGreaterThan(0);
     expect(bad).toEqual([]);
   }, 60_000);
 

@@ -491,15 +491,23 @@ describe("a first run's opener (field.ts FIRST_CLEAN_M, pacer.ts openerEnd): Pin
   });
 
   it("Pinecrest's opener is no longer the record that fell at 83 m; it was before the rule", () => {
-    // (22 December 2026, DECISIONS 504: read on the pools it was found on, now the fixtures.)
+    // (22 December 2026, DECISIONS 504: read on the pools it was found on, now the fixtures, and at the pace it was found at:
+    // 144 since DECISIONS 535.)
+    const paces = FIRST_RUN_PACE as Record<string, number>;
+    const now = paces.pinecrest;
     const pool = withSlowRiders((JSON.parse(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'pools-r12', 'pinecrest.json'), 'utf8')) as { ghosts: PoolGhostData[] }).ghosts, 'pinecrest');
     const pip = pool.find((g) => g.name === 'Pip Thistle');
     expect(pip?.falls?.[0]).toBe(83);
-    for (const seed of seeds) {
-      const out = pickField(first(pool, 'pinecrest', seed));
-      expect(out[out.length - 1].name, `${seed}`).not.toBe('Pip Thistle');
-      const blind = pickField(first(noFalls(pool), 'pinecrest', seed));
-      expect(blind[blind.length - 1].name, `${seed}`).toBe('Pip Thistle');
+    try {
+      for (const pace of [now, 138]) for (const seed of seeds) {
+        paces.pinecrest = pace;
+        const out = pickField(first(pool, 'pinecrest', seed));
+        expect(out[out.length - 1].name, `${seed}`).not.toBe('Pip Thistle');
+        const blind = pickField(first(noFalls(pool), 'pinecrest', seed));
+        if (pace === 138) expect(blind[blind.length - 1].name, `${seed}`).toBe('Pip Thistle');
+      }
+    } finally {
+      paces.pinecrest = now;
     }
   });
 
@@ -550,9 +558,9 @@ describe("a first run's opener (field.ts FIRST_CLEAN_M, pacer.ts openerEnd): Pin
   });
 
   // (The critic's second read, minor 3: the app gives a saved grudge and call their pace, on the bundled mountains only.)
-  it('the app paces a saved grudge and call on the eight bundled mountains, never a Daily, Cup or Trial rider', () => {
+  it('the app paces a saved grudge and call on the eight bundled mountains, never the rider of a Daily', () => {
     const app = readFileSync(join(process.cwd(), 'src', 'game', 'app.ts'), 'utf8');
-    expect(app.includes('const bundledPool = POOL_IDS.includes(this.mountain.id) && !this.trialHere();')).toBe(true);
+    expect(app.includes('const bundledPool = POOL_IDS.includes(this.mountain.id);')).toBe(true);
     expect(app.includes('if (bundledPool && grudge) paceFromSaved(grudge.record, grudge.time);')).toBe(true);
     expect(app.includes('if (bundledPool && call) paceFromSaved(call.record, call.time);')).toBe(true);
     expect(app.split('paceFromSaved(').length - 1).toBe(2);

@@ -225,7 +225,7 @@ const windowRule = (rate: number): Rule => ({
 /** The game's own rule as built (progress.ts bestPayFor, the guard persistRun calls): it prices as its rate's row. */
 const BUILT: Rule = {
   name: `built: progress.ts bestPayFor (${BEST_PAY_PER_S}/s from bronze to gold, Daily and Cup never)`,
-  pay: (p) => bestPayFor({ newTime: p.best, paid: 0, trial: false, night: false, key: p.r.key, before: p.before, time: p.time, medals: (p.r.medals as [number, number, number] | null) ?? null }),
+  pay: (p) => bestPayFor({ newTime: p.best, paid: 0, key: p.r.key, before: p.before, time: p.time, medals: (p.r.medals as [number, number, number] | null) ?? null }),
 };
 
 const RATES = [2, 1.75, 1.5, 1.25, 1];

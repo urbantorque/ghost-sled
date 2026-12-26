@@ -27,9 +27,10 @@ export interface RulesDev {
 
 /** A live run's rules, `runs` the save's runs before it: round 11's on every run (the ghosts' gift from run 1, the lamplit
  *  lines from run LINES_RUN) and the window beside them, the record's bits 28, 29 and 30 (DECISIONS 435, 454). `own` is
- *  this rider's part of the Ghost Tracks (DECISIONS 516): whether the sled is helped round, and the gold. */
+ *  this rider's part of the Ghost Tracks (DECISIONS 516): whether the sled is helped round, and the gold; the rider's hands
+ *  (DECISIONS 532) are on every live run. */
 export function liveRules(runs: number, dev: RulesDev = {}, own: TracksConfig = {}): Rules {
-  const r: Rules = { mech: { lines: runs + 1 >= LINES_RUN || dev.lamps === true }, window: true, core: true, big: true, tracks: own };
+  const r: Rules = { mech: { lines: runs + 1 >= LINES_RUN || dev.lamps === true }, window: true, core: true, big: true, tracks: { ...own, hands: true } };
   if (dev.r10) delete r.mech;
   if (!r.mech || dev.r11) delete r.window;
   if (!r.window || dev.r12) delete r.core;
@@ -45,12 +46,6 @@ export function recordRules(rec: Rules): Rules {
 
 /** The course those rules are ridden on (course.ts courseFor's third word). */
 export const courseRules = (r: Pick<SimConfig, 'core' | 'big' | 'tracks'>): CourseRules => (r.core === true && r.big === true ? (r.tracks ? 3 : 2) : r.core === true);
-
-/** What a Trial keeps of the run's rules when it hands the sim its own mountain, chaos and pool (trial.ts trialConfig):
- *  the player's round 11 rules and, beside them, the window, as the Trial's field rides it (trialfield.ts). */
-export function trialRules(live: Rules): Rules {
-  return recordRules(live);
-}
 
 /** Whether the field may start a showdown on this run (ghosts.ts rivalProbe's `duels`): not on a window run that is the
  *  save's first, whose lessons are not raced; on every other run, as before the window. */

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD_MAX_TICKS, boardGhosts, boardRecord, boardRefuses, checkRun, dailyChaos, riderNumber } from '../src/game/dailyboard';
-import { cupChaos } from '../src/game/cup';
 import { pickField } from '../src/game/field';
 import { Online, RIDER_KEY, keepMine, onlineFor, readMine, riderToken } from '../src/platform/online';
 import { runBot } from '../src/bot/bot';
@@ -116,7 +115,7 @@ describe('the Daily board', () => {
     expect(boardRefuses(finish, DAY)).toBeNull();
     expect(boardRefuses(finish, '2026-12-22')).toBe('race');
     expect(boardRefuses({ ...finish, sled: (finish.sled + 1) % 6 }, DAY)).toBe('race');
-    expect(boardRefuses({ ...finish, chaos: cupChaos('2026-W52') }, DAY)).toBe('race');
+    expect(boardRefuses({ ...finish, chaos: { ...finish.chaos, seed: finish.chaos.seed + 1 } }, DAY)).toBe('race');
     expect(boardRefuses({ ...finish, ticks: BOARD_MAX_TICKS + 1 }, DAY)).toBe('long');
     // (A run without the big walls rode another mountain: DECISIONS 507.)
     expect(boardRefuses({ ...finish, tracks: undefined }, DAY)).toBe('rules');

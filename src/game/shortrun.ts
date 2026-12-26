@@ -4,10 +4,12 @@ import { firstRunOf } from './charmpool';
 // The short first run (21 December 2026, the owner's word: "Shorten first run"). Pinecrest is 4,500 m, and a weak
 // rider's first go at it took five to six minutes: longer than most people give a game they have just opened. So a
 // save's very first run ends at the first stage line, 1,758 m down, with the finish the whole mountain has: the arch,
-// the confetti, a place among the ghosts at that line. The second run is the whole mountain.
+// the confetti, a place among the ghosts at that line.
 //
-// It is a race of its own and not Pinecrest finished: it opens no mountain, sets no best time, keeps no ghost of you and
-// elects no grudge, so run 2 is still the first time down (app.ts stageOnly, settle.ts settleRun's `short`).
+// It is Bram's race (DECISIONS 532, gates.ts): Bram's line is this one, so finishing ahead of them here opens the next
+// mountain and hands over their sled, as it does on any later run. (Until then this run opened nothing, and the next asked
+// for the same rider over the same snow, won already or not.) It is not Pinecrest finished: it sets no best time, keeps no
+// ghost of you and elects no grudge (app.ts stageOnly, settle.ts settleRun's `short`).
 //
 // It helps a beginner (sim.ts SimConfig.starter): the great ramp stands across the whole course at 295 m, where the plain
 // course has a small kicker most weak riders steer past, so everybody flies in their first 20 seconds, comes down on

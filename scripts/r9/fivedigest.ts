@@ -16,9 +16,6 @@ import { Rng } from '../../src/sim/prng';
 import { climaxOf, gateX, machineZ, momentPlays, pathX, planLegends, planMoments, rollForVariant } from '../../src/sim/moments';
 import { Sim } from '../../src/sim/sim';
 import { runBot } from '../../src/bot/bot';
-import { cupChaos } from '../../src/game/cup';
-import { legChaos } from '../../src/game/modes';
-import { trialFor } from '../../src/game/trial';
 import { classic, clumsy } from '../playtest/labpilots';
 
 /** The fairness suite's six Dailies (tests/fairness.test.ts DAILIES). */
@@ -130,8 +127,8 @@ export function courseFacts(seed: number): unknown {
   };
 }
 
-/** Every roll the game makes, as values: a run's chaos, its event's trigger, the Cup's and the Trial's weeks, a night's
- *  legs. */
+/** Every roll a run makes, as values: its chaos and its event's trigger. (DECISIONS 532: the Cup's and the Trial's weeks and
+ *  a night's legs were in it until those modes went.) */
 export function chaosFacts(): unknown {
   const rolls: unknown[] = [];
   for (let s = 0; s < 2000; s++) {
@@ -141,17 +138,7 @@ export function chaosFacts(): unknown {
       rolls.push([r.mood, r.event, r.seed, r.legend ?? 0, eventTriggerZ(r)]);
     }
   }
-  const weeks: string[] = [];
-  for (let w = 0; w < 60; w++) {
-    const y = 2026 + Math.floor(w / 30);
-    weeks.push(`${y}-W${String(1 + (w % 30) + (w >= 30 ? 10 : 0)).padStart(2, '0')}`);
-  }
-  const cups = weeks.map((k) => cupChaos(k));
-  // (Round 12, r1: the five's turn pinned, so EIGHT_FROM and EIGHT_START set at release never move this digest.)
-  const trials = weeks.map((k) => trialFor(k, null));
-  const legs: unknown[] = [];
-  for (let n = 0; n < 20; n++) for (let leg = 0; leg < 10; leg++) legs.push(legChaos((n * 40503 + 17) >>> 0, leg));
-  return { rolls, cups, trials, legs };
+  return { rolls };
 }
 
 /** tests/determinism.test.ts's busy scripted rider, copied as it stood at the base so it never moves: it follows the

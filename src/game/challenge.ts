@@ -1,7 +1,7 @@
 import { MOUNTAINS } from '../sim/mountains';
 import { type RunRecord, headerFromString, recordFromString } from '../sim/replay';
 import { SIM_VERSION } from '../sim/sim';
-import type { RideMountain } from './cup';
+import type { MountainDef } from '../sim/mountains';
 import { finishZOf, recordStanding } from './standing';
 import { tt } from '../ui/deck/title';
 import { mountainName } from '../ui/deck/names';
@@ -64,13 +64,12 @@ export interface LinkLine {
  * mountain, `at` where the run is raced (today.ts linkPlace; null for a week that has gone). Null once another mountain is picked, or the link's could not
  * be got ready, because the ride under that button would not be theirs.
  */
-export function linkLine(rec: Pick<RunRecord, 'name' | 'score' | 'distance' | 'seed' | 'ticks'>, at: Pick<RideMountain, 'id' | 'seed'> | null, riding: Pick<RideMountain, 'id' | 'seed'>, waiting = false): LinkLine | null {
+export function linkLine(rec: Pick<RunRecord, 'name' | 'score' | 'distance' | 'seed' | 'ticks'>, at: Pick<MountainDef, 'id' | 'seed'> | null, riding: Pick<MountainDef, 'id' | 'seed'>): LinkLine | null {
   const who = { name: rec.name, score: rec.score };
   // Another week's Cup: no mountain named, and no ghost can ride.
   if (!at) return { ...who, mountain: '', daily: true };
   if (at.id !== riding.id) return null;
   const run = { distance: rec.distance, time: recordStanding(rec).time };
-  if (at.id === 'cup') return { ...who, ...run, mountain: tt('title.challenge.cup'), waiting };
   return { ...who, ...run, mountain: mountainName(at.id) };
 }
 

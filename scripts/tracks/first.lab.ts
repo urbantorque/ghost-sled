@@ -13,9 +13,9 @@ it('lays a first race', async () => {
     for (const pace of paces) {
       M.field.FIRST_RUN_PACE[id] = pace;
       console.log(`${id}, laid round ${pace} s`);
-      for (const pilot of ['hands-off', 'line', 'clumsy-prompted', 'novice-prompted', 'mid']) {
+      for (const pilot of process.env.PILOTS?.split(',') ?? ['hands-off', 'line', 'clumsy-prompted', 'novice-prompted', 'mid']) {
         const row: string[] = [];
-        for (const seed of [1234, 1271, 1308, 7]) {
+        for (const seed of process.env.RIDES?.split(',').map(Number) ?? [1234, 1271, 1308, 7]) {
           const f = firstRun(M, pilot, seed, all.indexOf(id), true, whole ? {} : { short: true });
           const you = { time: f.time, distance: f.distance };
           const field = f.field.filter((q) => q.kind !== 'you');

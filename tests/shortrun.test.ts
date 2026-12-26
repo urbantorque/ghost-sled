@@ -2,13 +2,14 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { FLAG_GROUNDED, FRAME_STRIDE, F_FLAGS, F_Z, SAMPLE_EVERY } from '../src/game/ghostdata';
 import { GhostManager, realStanding, trackStanding, type GhostEntry } from '../src/game/ghosts';
+import { lineOf } from '../src/game/gates';
 import { runGoal, runGoalWords } from '../src/game/goals';
 import type { RunSummary } from '../src/game/missions';
 import { OPENER_MIN, PACE_MIN } from '../src/game/pacer';
 import { defaultSave } from '../src/game/save';
 import { settleRun } from '../src/game/settle';
 import { SHORT_STAGE, shortRun } from '../src/game/shortrun';
-import { mountainOpen } from '../src/game/twelve';
+import { duelOn, mountainOpen } from '../src/game/twelve';
 import { mergePiece } from '../src/render/landmarkKit';
 import { SitePlan, pieceCtx, siteAir } from '../src/render/landmarks';
 import { OverlookPlan } from '../src/render/overlook';
@@ -21,7 +22,7 @@ import { decodeLog } from '../src/sim/input';
 import { applyLogEvent, recordFromString, recordToString, simConfigOf, type RunRecord } from '../src/sim/replay';
 import { Sim } from '../src/sim/sim';
 import type { ResultsModel } from '../src/ui/contract';
-import { momentText, resultsMoment, storyButton, storyReward } from '../src/ui/sequence';
+import { momentText, resultsMoment, storyButton } from '../src/ui/sequence';
 import { titleRide } from '../src/ui/title';
 import { openGate } from '../src/game/unlock';
 
@@ -155,21 +156,21 @@ describe('what it is worth', () => {
     expect(opens(d)).toEqual(['pinecrest', 'frostfang']);
   });
 
-  it('its goal is the race, never the mountain it cannot open', () => {
+  it('is Bram’s race: its goal is to beat them, and what that opens (DECISIONS 532)', () => {
+    expect(duelOn(undefined, 0, () => true)).toMatchObject({ kind: 'duel', rider: { key: 'bram' } });
+    expect(lineOf('pinecrest', 'bram')).toBe(SHORT_STAGE);
     const i = { key: 'pinecrest', mi: 0, day: '2026-12-21', biome: 'alpine', board: null, friend: null, duel: null, final: false, called: null, rematch: null, grudge: null };
-    const g = runGoal(fresh(), { ...i, short: true })!;
-    expect(g.kind).toBe('short');
-    expect(runGoalWords(g)).toBe('A short first race to the line');
-    expect(runGoalWords(runGoal({ ...fresh(), runs: 1 }, i)!)).toBe('Beat Bram to open Frostfang');
+    const g = runGoal(fresh(), i)!;
+    expect(runGoalWords(g)).toBe('Beat Bram to open Frostfang');
     const t = titleRide({ firstVisit: true, selected: 'pinecrest', goal: g, mountains: [], twelve: null, daily: {}, missions: [] } as unknown as Parameters<typeof titleRide>[0]);
-    expect(t.why).toBe('A short first race to the line');
+    expect(t.why).toBe('Beat Bram to open Frostfang');
   });
 });
 
 describe('its results', () => {
   const ghost = (name: string, time: number) => ({ name, kind: 'pool' as const, score: 1, time, distance: 4560, passed: false });
   const model = (over: Partial<ResultsModel> = {}): ResultsModel => ({
-    score: 4000, distance: 1570, finishZ: LINE_Z, stageOnly: true, finish: { seconds: 52.3, medal: 0, splits: [], bestTime: null, newBest: false }, best: 4000, newBest: false, giftsEarned: 12, wallet: 12,
+    score: 4000, distance: 1570, finishZ: LINE_Z, guardLine: true, finish: { seconds: 52.3, medal: 0, splits: [], bestTime: null, newBest: false }, best: 4000, newBest: false, giftsEarned: 12, wallet: 12,
     ghosts: [ghost('Mika', 54), ghost('Rook', 55), ghost('Wren', 56)], ghostsPassed: 2, missions: [], crashCause: '', bestCombo: 0, perfects: 0, maxAir: 0, mountain: 'Pinecrest', where: 'Pinecrest', mood: '', canRevive: false, canDouble: false, doubled: false, canChallenge: false, unlocked: [], runs: 1,
     runAgainLabel: { text: 'The Full Run', aria: 'The full run of Pinecrest, down to the town' }, nextUnlock: { kind: 'mountain', name: 'Frostfang Glacier', biome: 'glacier', from: 'pinecrest' } as never, ...over,
   });
@@ -181,14 +182,11 @@ describe('its results', () => {
     expect(m.fact?.name).toBe('Mika');
   });
 
-  it('leads to the whole mountain and nowhere else', () => {
-    const b = storyButton(model());
-    expect(b.label).toBe('The Full Run');
-    expect(b.why).toBe('All the way to the town');
-    expect(b.aria.toLowerCase().startsWith(b.label.toLowerCase())).toBe(true);
-    expect(storyReward(model({ runs: 1 }))).toBeNull();
-    // (Bram rides the whole mountain next, and the button says where they are.)
-    expect(storyButton(model({ nextGoal: { kind: 'duel', key: 'pinecrest', name: 'Bram Oakhollow', id: 'frostfang', text: 'Frostfang' } as never }))).toMatchObject({ label: 'The Full Run', why: 'Bram is waiting at the top' });
+  it('won, leads to the sled and the mountain it won; lost, back to Bram', () => {
+    const rival = (over: object) => ({ name: 'Bram', full: 'Bram Oakhollow', duel: true, won: true, gap: -0.6, sled: null, ...over }) as unknown as NonNullable<ResultsModel['rival']>;
+    const FROST = { id: 'frostfang', name: 'Frostfang Glacier', tagline: 'Blue ice and wind' } as unknown as NonNullable<ResultsModel['unlockedMountains']>[number];
+    expect(storyButton(model({ unlockedMountains: [FROST], runAgainLabel: undefined, rival: rival({ sled: { id: 1, name: 'Tea Tray' } }) }))).toMatchObject({ label: 'Ride It', why: 'On Frostfang' });
+    expect(storyButton(model({ runAgainLabel: undefined, rival: rival({ won: false, gap: 1.2 }) }))).toMatchObject({ label: 'Again', why: 'Bram is waiting at the top' });
   });
 });
 

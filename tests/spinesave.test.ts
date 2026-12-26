@@ -3,7 +3,7 @@ import { xpToPage } from '../src/game/almanac';
 import { settleSpine, type SpineRun } from '../src/game/rank';
 import { SAVE_KEY, SaveStore, defaultSave } from '../src/game/save';
 import { SEED_PAGE_CAP } from '../src/game/spinesave';
-import { albumModel, almanacModel, resultsSpine, titleSpine } from '../src/game/spineview';
+import { resultsSpine } from '../src/game/spineview';
 import { FINISH_Z } from '../src/game/standing';
 import { SIM_VERSION } from '../src/sim/sim';
 
@@ -73,8 +73,6 @@ describe('a save from before the spine', () => {
     expect(d.archive?.climb?.pinecrest).toBeDefined();
     expect(d.rank).toEqual({ xp: 9000, claimed: 6 });
     expect(d.flame?.streak).toBe(4);
-    expect(d.album?.got['x:pinecrest']).toBe(3);
-    expect(d.league?.div).toBe(3);
   });
 });
 
@@ -85,15 +83,19 @@ describe('the spine round-trips and reads mangled values safely', () => {
     d.rank = { xp: 1200, claimed: 2 };
     d.title = 'Rider';
     d.chapters = { '2026-12': { xp: 1600, claimed: 1 } };
-    d.album = { got: { 'm:pinecrest:1': 2, 't:spin': 1 }, runs: { '2': 'rec' } };
     d.flame = { last: '2026-12-02', streak: 2, best: 2, ember: 0, days: 2 };
-    d.contracts = { day: TODAY, list: [{ id: 'a', on: 'daily', metric: 'finish', target: 1 }], done: 1, form: { id: 'form:0', on: 'any', metric: 'passes', target: 3 }, drawn: 1 };
-    d.league = { week: '2026-W49', div: 4, best: 140.2, place: 7 };
-    d.longNight = { legs: 2, z: 812 };
     d.recent = [{ k: 'pinecrest', t: 131.2, ss: [40, 45, 46], s: { ghostsPassed: 3, finished: true }, won: 1, tricks: 2, xp: 400 }];
     d.lit = ['pinecrest:0'];
     const s = new SaveStore(new MemStorage(d), 'Rider', TODAY);
-    for (const k of ['rank', 'title', 'chapters', 'album', 'flame', 'contracts', 'league', 'longNight', 'recent', 'lit'] as const) expect(s.data[k], k).toEqual(d[k]);
+    for (const k of ['rank', 'title', 'chapters', 'flame', 'recent', 'lit'] as const) expect(s.data[k], k).toEqual(d[k]);
+  });
+
+  it('hands on what an old save holds of the modes that are gone, untouched (DECISIONS 532)', () => {
+    const gone = { album: { got: { 'x:pinecrest': 3 } }, league: { week: '2026-W49', div: 3 }, longNight: { legs: 2, z: 812 }, cup: { key: '2026-W49', best: 140.5, medal: 2 }, trials: { '2026-W49': { medal: 2 } } };
+    const m = new MemStorage({ ...(defaultSave('Rider') as object), runs: 9, ...gone });
+    new SaveStore(m, 'Rider', TODAY).flush();
+    const raw = JSON.parse(m.getItem(SAVE_KEY)!);
+    expect(raw).toMatchObject(gone);
   });
 
   it('drops or clamps what it cannot read and keeps the rest', () => {
@@ -113,13 +115,8 @@ describe('the spine round-trips and reads mangled values safely', () => {
     const d = load(raw).data;
     expect(d.rank).toBeUndefined();
     expect(Object.keys(d.chapters ?? {})).toEqual(['2026-12']);
-    expect(d.album?.got).toEqual({ 't:spin': 4 });
     expect(d.flame?.last).toBe(TODAY);
     expect(d.flame?.ember).toBe(1);
-    expect(d.contracts?.list).toEqual([]);
-    expect(d.contracts?.done).toBe(7);
-    expect(d.league?.div).toBe(5);
-    expect(d.longNight).toBeUndefined();
     expect(d.recent).toHaveLength(1);
     expect(d.lit).toBeUndefined();
   });
@@ -127,40 +124,24 @@ describe('the spine round-trips and reads mangled values safely', () => {
 
 describe('the screens get plain models', () => {
   const run: SpineRun = {
-    key: 'pinecrest', mi: 0, mountainId: 'pinecrest', mirror: false, day: TODAY, week: '2026-W49',
+    key: 'pinecrest', mi: 0, mountainId: 'pinecrest', mirror: false, day: TODAY,
     sum: { mountain: 'pinecrest', biome: 'alpine', score: 9000, distance: FINISH_Z, gifts: 30, lights: 30, dashes: 3, phased: 0, skyGates: 0, wards: 0, perfects: 3, maxAirtime: 1.4, maxHalfTurns: 2, flips: 0, driftSeconds: 4, draftSeconds: 3, nearMisses: 4, bestCombo: 2000, maxSpeed: 34, smashes: 0, gates: 0, yetiHop: false, outranAvalanche: false, ghostsPassed: 4, grudgeBeaten: false, chaos: false, seconds: 130, finished: true, finishSeconds: 130, tumbles: 0, wallRides: 0, grinds: 0 },
-    time: 130, stageSeconds: [42, 44, 44], beaten: 3, passed: 4, tricks: [{ key: 'spin', fresh: true }], moments: [], showdownsWon: 0, charms: [], synergies: [], legend: 0, mood: 1, missions: [1, 1], rungs: 2, stageMedals: [], runMedal: 0, dayMedal: 0, stars: 4, duelWon: null, crowned: false, newBestTime: false, lostTo: { name: 'Old Wren', kind: 'rival', seconds: 0.4, metres: null }, board: null, open: ['pinecrest'], dailyReady: true, record: 'rec',
+    time: 130, stageSeconds: [42, 44, 44], beaten: 3, passed: 4, tricks: [{ key: 'spin', fresh: true }], moments: [], showdownsWon: 0, missions: [1, 1], rungs: 2, stageMedals: [], runMedal: 0, dayMedal: 0, stars: 4, duelWon: null, crowned: false, newBestTime: false, lostTo: { name: 'Old Wren', kind: 'rival', seconds: 0.4, metres: null }, board: null, open: ['pinecrest'], dailyReady: true,
   };
 
-  it('fills the results: the bar before and after, what opened, stickers with their frame, the one button', () => {
+  it('fills the results: the bar before and after, what opened, the one button', () => {
     // (Round 10: on the second run; a first finish is Ride Again with the next mountain as its reason, below.)
     const d = defaultSave('Rider');
     d.runs = 2;
     const o = settleSpine(d, run);
-    const m = resultsSpine(o, d, TODAY);
+    const m = resultsSpine(o, d);
     expect(m.after.xp).toBe(m.before.xp + o.xp);
     expect(m.opened.length).toBeGreaterThan(0);
-    expect(m.stickers.every((s) => s.frame)).toBe(true);
     expect(m.primary).toMatchObject({ kind: 'rematch', text: 'Rematch Old Wren' });
     expect(m.ticks.reduce((a, t) => a + t.xp, 0)).toBe(o.xp);
     const first = defaultSave('Rider');
     first.runs = 1;
-    expect(resultsSpine(settleSpine(first, run), first, TODAY).primary).toMatchObject({ kind: 'again', text: 'Again' });
+    expect(resultsSpine(settleSpine(first, run), first).primary).toMatchObject({ kind: 'again', text: 'Again' });
   });
 
-  it('fills the title, the Almanac and the album from a plain save', () => {
-    const d = defaultSave('Rider');
-    d.runs = 1;
-    settleSpine(d, run);
-    const t = titleSpine(d, TODAY, { week: '2026-W49', open: (m) => m === 'pinecrest' });
-    expect(t.bar.page).toBeGreaterThan(0);
-    expect(t.flame).toMatchObject({ litToday: true, streak: 1 });
-    expect(t.chapter?.name).toBe('Lantern Night');
-    const a = almanacModel(d, TODAY);
-    expect(a.pages).toHaveLength(50);
-    expect(a.pages[0].state).toBe('opened');
-    const al = albumModel(d);
-    expect(al.sections.find((s) => s.id === 'pinecrest')?.got).toBeGreaterThan(0);
-    expect(al.got).toBeLessThan(al.of);
-  });
 });

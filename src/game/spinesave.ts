@@ -5,7 +5,7 @@ import { PAGES, pageAt } from './almanac';
 // something, as `twelve` was added (round 7): an old save loads unchanged and writes back in its own shape until it
 // earns something new. A reader never throws: a value it cannot read is dropped and the rest kept.
 //
-// Kept apart from save.ts so the systems (rank.ts, flame.ts, contracts.ts, league.ts, album.ts) can share the
+// Kept apart from save.ts so the systems (rank.ts, flame.ts) can share the
 // shapes without importing the store.
 //
 // Pure: no DOM, render or audio imports.
@@ -32,14 +32,6 @@ export interface ChapterSave {
   claimed: number;
 }
 
-/** The Spirit Album: each sticker's id with the run (save.runs) it came on, and the records of the runs that earned
- *  them (the last ALBUM_RUNS such runs, by run number), for the sticker's frame. */
-export interface AlbumSave {
-  got: Record<string, number>;
-  runs?: Record<string, string>;
-}
-export const ALBUM_RUNS = 40;
-
 /** Keep the lantern lit: days in a row with a run, the best run of days, embers held (0 or 1), days ridden in all
  *  (the seven-day calendar's place), and the last day ridden. */
 export interface FlameSave {
@@ -48,46 +40,6 @@ export interface FlameSave {
   best: number;
   ember: number;
   days: number;
-}
-
-/** One contract: on a mountain key ('daily' for the day's Daily Mountain), a measure and a target. */
-export interface Contract {
-  id: string;
-  /** A named mountain's id, or 'daily'. */
-  on: string;
-  metric: ContractMetric;
-  target: number;
-}
-export type ContractMetric = 'finish' | 'passes' | 'perfects' | 'setPieces' | 'tricks' | 'lights' | 'nearMisses' | 'dashes' | 'stageGold' | 'time';
-
-/** Today's three contracts (done: a bit each), whether the bonus for all three is paid, and the standing form
- *  contract (re-drawn each time it is met; `drawn` counts how often, to rotate its measure). */
-export interface ContractsSave {
-  day: string;
-  list: Contract[];
-  done: number;
-  bonus?: boolean;
-  /** Contracts met today, and the refills drawn (round 8: contracts.ts CONTRACT_REFILLS). */
-  met?: number;
-  refills?: number;
-  form?: Contract;
-  drawn?: number;
-}
-
-/** The Cup's league: this week's division (1 top to 5), your best time this week and where it stands, and how last
- *  week ended. */
-export interface LeagueSave {
-  week: string;
-  div: number;
-  best?: number;
-  place?: number;
-  last?: { week: string; div: number; place: number | null; moved: number };
-}
-
-/** The Long Night's best depth: legs finished and metres into the next. */
-export interface LongNightSave {
-  legs: number;
-  z: number;
 }
 
 /** A recent run, as the next-run goals read it: its key, finish time, stage times, the summary's counts, set
@@ -133,22 +85,6 @@ export function readChapters(v: unknown): Record<string, ChapterSave> | null {
   return Object.keys(out).length ? out : null;
 }
 
-export function readAlbum(v: unknown, known: (id: string) => boolean): AlbumSave | null {
-  if (!isObj(v) || !isObj(v.got)) return null;
-  const got: Record<string, number> = {};
-  for (const [k, n] of Object.entries(v.got)) if (known(k)) got[k] = Math.floor(num(n, 0, 1e7) ?? 0);
-  if (!Object.keys(got).length) return null;
-  const out: AlbumSave = { got };
-  const rv = v.runs;
-  if (isObj(rv)) {
-    const runs: Record<string, string> = {};
-    const keys = Object.keys(rv).filter((k) => /^\d+$/.test(k) && typeof rv[k] === 'string').sort((a, b) => Number(b) - Number(a)).slice(0, ALBUM_RUNS);
-    for (const k of keys) runs[k] = rv[k] as string;
-    if (keys.length) out.runs = runs;
-  }
-  return out;
-}
-
 export function readFlame(v: unknown, today: string): FlameSave | null {
   if (!isObj(v)) return null;
   const last = day(v.last);
@@ -163,47 +99,6 @@ export function readFlame(v: unknown, today: string): FlameSave | null {
   };
   f.best = Math.max(f.best, f.streak);
   return f;
-}
-
-const METRICS: ReadonlySet<string> = new Set(['finish', 'passes', 'perfects', 'setPieces', 'tricks', 'lights', 'nearMisses', 'dashes', 'stageGold', 'time']);
-function readContract(v: unknown): Contract | null {
-  if (!isObj(v) || typeof v.id !== 'string' || typeof v.on !== 'string' || typeof v.metric !== 'string' || !METRICS.has(v.metric)) return null;
-  const target = num(v.target, 0, 1e6);
-  return target === null ? null : { id: v.id, on: v.on, metric: v.metric as ContractMetric, target };
-}
-
-export function readContracts(v: unknown): ContractsSave | null {
-  if (!isObj(v)) return null;
-  const list = Array.isArray(v.list) ? v.list.map(readContract).filter((c): c is Contract => c !== null).slice(0, 3) : [];
-  const form = readContract(v.form);
-  const out: ContractsSave = { day: day(v.day), list, done: Math.floor(num(v.done, 0, 7) ?? 0) };
-  if (v.bonus === true) out.bonus = true;
-  const met = num(v.met, 0, 99);
-  if (met) out.met = Math.floor(met);
-  const refills = num(v.refills, 0, 99);
-  if (refills) out.refills = Math.floor(refills);
-  if (form) out.form = form;
-  const drawn = num(v.drawn, 0, 1e6);
-  if (drawn) out.drawn = Math.floor(drawn);
-  return out.day || form ? out : null;
-}
-
-export function readLeague(v: unknown): LeagueSave | null {
-  if (!isObj(v) || typeof v.week !== 'string' || !/^\d{4}-W\d{2}$/.test(v.week)) return null;
-  const out: LeagueSave = { week: v.week, div: Math.round(num(v.div, 1, 5) ?? 5) };
-  const best = num(v.best, 0, 1e5);
-  if (best) out.best = best;
-  const place = num(v.place, 1, 20);
-  if (place) out.place = Math.round(place);
-  if (isObj(v.last) && typeof v.last.week === 'string') out.last = { week: v.last.week, div: Math.round(num(v.last.div, 1, 5) ?? 5), place: num(v.last.place, 1, 20), moved: Math.round(num(v.last.moved, -1, 1) ?? 0) };
-  return out;
-}
-
-export function readLongNight(v: unknown): LongNightSave | null {
-  if (!isObj(v)) return null;
-  const legs = Math.floor(num(v.legs, 0, 100) ?? 0);
-  const z = num(v.z, 0, 1e5) ?? 0;
-  return legs > 0 || z > 0 ? { legs, z } : null;
 }
 
 export function readRecent(v: unknown): RecentRun[] | null {

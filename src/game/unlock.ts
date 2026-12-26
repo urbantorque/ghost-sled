@@ -35,6 +35,13 @@ export function opensNext(id: string): MountainDef | null {
   return UNLOCK_ORDER.find((x) => openerOf(x)?.id === id) ?? null;
 }
 
+/** Where a visit starts: the mountain last picked, or the one its guard has since opened and nobody has ridden. (Beat Bram, close
+ *  the page, and the next visit opened on Pinecrest again; DECISIONS 534.) */
+export function startsAt(d: UnlockSave & { best: Record<string, unknown> }, picked: string): string {
+  const next = opensNext(picked);
+  return next && unlockMark(d) >= next.unlockGhosts && !d.best[next.id] ? next.id : picked;
+}
+
 /** The next mountain to open and the one whose guard to beat for it, or null once every one is open. */
 export function nextMountain(d: UnlockSave): { mountain: MountainDef; from: MountainDef } | null {
   const mark = unlockMark(d);

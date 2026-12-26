@@ -15,7 +15,7 @@ import { MOUNTAINS } from '../src/sim/mountains';
 // Round 12 (r1, brief item 8, DECISIONS 454 and 460): a new best time pays for the seconds it takes off inside its
 // course's window, bronze down to gold, BEST_PAY_PER_S a second, in whole gifts, as the credit it adds to the credit
 // its best held. These pin what the rule guarantees: a key's bests together never pay more than its window, however
-// they are spread; nothing on a Daily, a Cup, a Trial, a night's leg or a second settle. It does not
+// they are spread; nothing on a Daily or a second settle. It does not
 // guarantee a best out-pays every slower run (see the last block, and notes/r12-r1.md "A best's pay").
 
 /** A course's medals: bronze 150 s, silver 125, gold 110 (a window of 40 s). */
@@ -81,19 +81,17 @@ describe('a best pays for the time it takes off inside its course’s window', (
     expect(datedKey('cup:2026-W50')).toBe(true);
     expect(datedKey('pinecrest')).toBe(false);
     expect(datedKey('mirror:pinecrest')).toBe(false);
-    const o = { newTime: true, paid: 0, trial: false, night: false, before: undefined, time: 130, medals: M };
+    const o = { newTime: true, paid: 0, before: undefined, time: 130, medals: M };
     expect(bestPayFor({ ...o, key: 'daily:2026-12-11' })).toBe(0);
     expect(bestPayFor({ ...o, key: 'daily:2026-12-11', before: 140 })).toBe(0);
     expect(bestPayFor({ ...o, key: 'cup:2026-W50' })).toBe(0);
     expect(bestPayFor({ ...o, key: 'mirror:pinecrest' })).toBe(bestCredit(130, M));
   });
 
-  it('the game’s guard: once a run, never on a Trial or a night’s leg, only on a new best time', () => {
-    const o = { newTime: true, paid: 0, trial: false, night: false, key: 'pinecrest', before: 130, time: 120, medals: M };
+  it('the game’s guard: once a run, only on a new best time', () => {
+    const o = { newTime: true, paid: 0, key: 'pinecrest', before: 130, time: 120, medals: M };
     expect(bestPayFor(o)).toBe(bestCredit(120, M) - bestCredit(130, M));
     expect(bestPayFor({ ...o, paid: 7 })).toBe(0);
-    expect(bestPayFor({ ...o, trial: true })).toBe(0);
-    expect(bestPayFor({ ...o, night: true })).toBe(0);
     expect(bestPayFor({ ...o, newTime: false })).toBe(0);
     expect(bestPayFor({ ...o, before: undefined })).toBe(bestCredit(120, M));
   });

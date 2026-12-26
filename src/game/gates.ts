@@ -5,9 +5,10 @@ import { MOUNTAINS } from '../sim/mountains';
 // guard a mountain: beat Bram on Pinecrest and Frostfang opens. Five of them ride a sled you do not have, and it is yours
 // when they lose. Losing pays nothing and opens nothing; it says who won, by how much and where you lost it.
 //
-// Nobody is stuck for good. A guard rides a real recorded run, at a pace set for where it stands on the way: Bram, whom a
-// new player meets on their second run, the gentlest. After LOSSES_FREE losses the guard starts to slip: real mistakes,
-// each a fall you can see, which close the gap to your own best run here a share at a time, until SLIP_SHARE is whole.
+// Nobody is stuck for good, and nobody is raced out of sight (DECISIONS 532). A guard rides a real recorded run and races
+// you, not the clock: they hold close to you, never quicker than that run, until the last stretch, and then ride on at the
+// pace the race was ridden at (pacer.ts GUARD_OPEN). `guardLead` is where they go into it, and it gives a step each time they
+// beat you. Their race ends at a stage line (`line`), a minute or two down; the whole mountain, and its medals, come after.
 //
 // Pure: no DOM, render or audio imports.
 
@@ -16,25 +17,33 @@ export interface Gate {
   on: string;
   /** Its guard, by roster key. */
   rider: string;
-  /** The guard's time here, over its recorded run's. */
-  ease: number;
   /** The guard's sled is won with the gate (sim/sleds.ts id). */
   wins: boolean;
+  /** Steps already given (guardLead): the first guard races somebody who has never held the sled. */
+  eased?: number;
+  /** The stage line their race ends on (0 the first): the town at the bottom is for medals, once they are beaten. */
+  line: number;
 }
 
 /** In the order the mountains open (unlock.ts UNLOCK_ORDER). */
 export const GATES: readonly Gate[] = [
-  { on: 'pinecrest', rider: 'bram', ease: 1.17, wins: true },
-  { on: 'frostfang', rider: 'pip', ease: 1.12, wins: true },
-  { on: 'gablefall', rider: 'rosa', ease: 1.02, wins: true },
-  { on: 'ember', rider: 'suki', ease: 1.12, wins: false },
-  { on: 'oldrun', rider: 'wren', ease: 1, wins: false },
-  { on: 'sakura', rider: 'nessa', ease: 1.06, wins: true },
-  { on: 'gullhaven', rider: 'tavi', ease: 1.06, wins: true },
+  { on: 'pinecrest', rider: 'bram', wins: true, line: 0, eased: 5 },
+  { on: 'frostfang', rider: 'pip', wins: true, line: 1 },
+  { on: 'gablefall', rider: 'rosa', wins: true, line: 1 },
+  { on: 'ember', rider: 'suki', wins: false, line: 1 },
+  { on: 'oldrun', rider: 'wren', wins: false, line: 1 },
+  { on: 'sakura', rider: 'nessa', wins: true, line: 1 },
+  { on: 'gullhaven', rider: 'tavi', wins: true, line: 1 },
 ];
 
 export const gateOn = (mountain: string): Gate | null => GATES.find((g) => g.on === mountain) ?? null;
 export const gateOf = (rider: string): Gate | null => GATES.find((g) => g.rider === rider) ?? null;
+
+/** The stage line a race against this rider ends on here, or null: it goes to the town. */
+export const lineOf = (mountain: string, rider: string): number | null => {
+  const g = gateOn(mountain);
+  return g?.rider === rider ? g.line : null;
+};
 
 /** Where a rider is raced: the mountain they guard, else the one they call home (MOUNTAINS' index). */
 export function groundOf(r: Pick<Rider, 'key' | 'home'>): number {
@@ -58,45 +67,12 @@ export function holderOf(sled: number): { rider: Rider; on: string } | null {
   return null;
 }
 
-/** Losses to a rider before they start to slip. */
-export const LOSSES_FREE = 3;
-/** The share of the gap to your best run here that the slips give back, by losses from LOSSES_FREE on. */
-export const SLIP_SHARE = [0.4, 0.65, 0.88, 1] as const;
-/** Past that, a rider finishes this much behind your best run, a step more a loss. */
-export const SLIP_PAST = 0.012;
-/** What one slip costs, seconds, and the most a run holds. */
-export const SLIP_S = 3;
-export const SLIPS_MOST = 6;
-
-export interface RivalPace {
-  /** The time the rider finishes in, seconds. */
-  time: number;
-  /** The rate its record plays at before any slip. */
-  pace: number;
-  /** Seconds lost to slips. */
-  lost: number;
-}
-
-/**
- * How a rider of The Twelve rides against you: their recorded time here, eased for the gate they guard, then the slips
- * that `losses` have earned. `yours` is your best run here lately (seconds, a run that fell short read at its pace), or
- * null with none.
- */
-export function rivalPace(own: number, ease: number, losses: number, yours: number | null): RivalPace {
-  const base = own * ease;
-  const pace = 1 / ease;
-  const past = losses - LOSSES_FREE;
-  if (past < 0 || yours === null || !(yours > 0)) return { time: base, pace, lost: 0 };
-  const share = SLIP_SHARE[Math.min(past, SLIP_SHARE.length - 1)];
-  const target = yours * (1 + SLIP_PAST * Math.max(1, past - SLIP_SHARE.length + 2));
-  const lost = Math.max(0, (target - base) * share);
-  // (A slip under half a second is no slip anyone sees.)
-  return lost < 0.5 ? { time: base, pace, lost: 0 } : { time: base + lost, pace, lost };
-}
-
-/** How many falls a rider's lost seconds are, and what each costs. */
-export function slipsFor(lost: number): { n: number; each: number } {
-  if (lost <= 0) return { n: 0, each: 0 };
-  const n = Math.max(1, Math.min(SLIPS_MOST, Math.round(lost / SLIP_S)));
-  return { n, each: lost / n };
+/** Where a rider of The Twelve goes into the last stretch, metres off you (+ ahead), by the races they have beaten you in;
+ *  then LEAD_STEP further back a race. Bram starts five steps down: once guards hunt you (pacer.ts GUARD_HUNT) four kinds of
+ *  beginner beat them in 32 first races of 48 on the career lab, and lose the rest by one to three seconds. */
+export const LEADS = [12, 4, -4] as const;
+export const LEAD_STEP = 12;
+export function guardLead(losses: number, rider = ''): number {
+  const n = Math.max(0, losses) + (gateOf(rider)?.eased ?? 0);
+  return n < LEADS.length ? LEADS[n] : LEADS[LEADS.length - 1] - LEAD_STEP * (n - LEADS.length + 1);
 }

@@ -14,7 +14,7 @@ function model(over: Partial<ResultsModel> = {}): ResultsModel {
 }
 
 function spine(over: Partial<ResultsSpine> = {}): ResultsSpine {
-  return { ticks: [], before: rankBar(0), after: rankBar(0), opened: [], stickers: [], flame: { lit: false, streak: 1, calendarDay: 1, embered: false, emberEarned: false }, contracts: { met: [], bonus: false, form: null, today: [], formNext: null }, league: null, primary: { kind: 'again', text: 'Ride Again', sub: '', aria: 'Ride again' }, ...over };
+  return { ticks: [], before: rankBar(0), after: rankBar(0), opened: [], flame: { lit: false, streak: 1, calendarDay: 1, embered: false, emberEarned: false }, primary: { kind: 'again', text: 'Ride Again', sub: '', aria: 'Ride again' }, ...over };
 }
 
 const mission = (reward: number, justCompleted = true): MissionView => ({ text: 'Ride 800 m in one run', progress: 1, target: 1, done: true, justCompleted, reward } as MissionView);

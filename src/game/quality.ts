@@ -91,6 +91,16 @@ const HEADROOM_S = 6;
 /** The step into Ultra asks for the same headroom held twice as long. */
 const HEADROOM_ULTRA_S = 12;
 
+/** The results stand this long (ms) before a tier change may take them: each is some 4 s of compiling in a browser that has
+ *  not seen the tier, and a press of Ride waits for it (DECISIONS 532: the second race of every new player on a slow
+ *  machine started 4 s late). The resolution scaler answers the slow frames meanwhile. */
+export const TIER_REST_MS = 20000;
+
+/** Whether the tier may change now: on the boot and the title, and on results nobody is about to leave. Never in a run. */
+export function tierMayStep(phase: string, now: number, resultsAt: number): boolean {
+  return phase === 'title' || phase === 'boot' || (phase === 'results' && now - resultsAt >= TIER_REST_MS);
+}
+
 export class TierController {
   tier: Tier;
   /** Frame times (ms) over the last WINDOW seconds, oldest first, and the main-thread work (ms) of
@@ -161,6 +171,7 @@ export class TierController {
 
   private set(t: Tier): void {
     if (t === this.tier) return;
+    this.before = this.tier;
     this.tier = t;
     this.samples.length = 0;
     this.works.length = 0;
@@ -254,6 +265,21 @@ export class TierController {
     }
     this.failed.add(this.tier);
     this.set(ORDER[idx - 1]);
+  }
+
+  /** The tier the last step left, until it is put back. */
+  private before: Tier | null = null;
+
+  /** Puts back the tier the last step left and asks for the step again at the next safe point: a race asked for while the
+   *  new tier compiles starts at once on the old one, compiled already (app.ts runAgain). */
+  undo(): void {
+    const was = this.before;
+    const to = this.tier;
+    if (was === null || this.locked) return;
+    if (!this.failed.delete(was)) this.upgradesLeft++;
+    this.set(was);
+    this.before = null;
+    this.pending = to;
   }
 
   /** Takes the step that waited for the run to end, if any (a step down marks the tier left as failed; a step up

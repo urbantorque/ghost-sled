@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { xpToPage } from '../src/game/almanac';
-import { CONTRACT_REFILLS, type ContractRun, settleContracts } from '../src/game/contracts';
 import { FIRST_RUN_PACE, pickField, poolTime } from '../src/game/field';
 import { BOOST_SHOWS, HintCoach, LAND_SHOWS, LIP_SHOWS, type HintFrame } from '../src/game/hints';
 import { boardOf, settleClimb } from '../src/game/ladder';
@@ -69,26 +68,14 @@ describe('the rewards paced', () => {
 });
 
 function spine(p: Partial<SpineRun> = {}): SpineRun {
-  return { key: 'pinecrest', mi: 0, mountainId: 'pinecrest', mirror: false, day: DAY, week: '2026-W49', sum: sum(), time: 130, stageSeconds: [42, 44, 44], beaten: 3, passed: 4, tricks: [], moments: [], showdownsWon: 0, charms: [], synergies: [], legend: 0, mood: 0, missions: [], rungs: 0, stageMedals: [], runMedal: 0, dayMedal: 0, stars: 0, duelWon: null, crowned: false, newBestTime: false, lostTo: null, board: null, open: ['pinecrest'], dailyReady: false, ...p };
+  return { key: 'pinecrest', mi: 0, mountainId: 'pinecrest', mirror: false, day: DAY, sum: sum(), time: 130, stageSeconds: [42, 44, 44], beaten: 3, passed: 4, tricks: [], moments: [], showdownsWon: 0, missions: [], rungs: 0, stageMedals: [], runMedal: 0, dayMedal: 0, stars: 0, duelWon: null, crowned: false, newBestTime: false, lostTo: null, board: null, open: ['pinecrest'], dailyReady: false, ...p };
 }
 
-describe('the day refills, a duel won counts, the Daily keeps its time', () => {
-  const run: ContractRun = { key: 'pinecrest', finished: true, time: 120, passes: 9, perfects: 9, setPieces: 3, tricks: 5, lights: 60, nearMisses: 9, dashes: 9, stageGolds: 0 };
-
-  it('refills a contract met with a new one on that mountain, three times a day, and pays the bonus for three', () => {
-    let s = settleContracts(undefined, DAY, run, { seed: 4, open: ['pinecrest', 'frostfang'], recent: [], daily: true }).save;
-    const metFirst = s.met ?? 0;
-    expect(metFirst).toBeGreaterThan(0);
-    expect(s.refills).toBe(Math.min(CONTRACT_REFILLS, metFirst));
-    for (const c of s.list.filter((_, i) => !(s.done & (1 << i)))) if (c.id.includes(':r')) expect(c.on).toBe('pinecrest');
-    for (let k = 0; k < 4; k++) s = settleContracts(s, DAY, run, { seed: 4, open: ['pinecrest', 'frostfang'], recent: [], daily: true }).save;
-    expect(s.refills).toBe(CONTRACT_REFILLS);
-    expect(s.bonus).toBe(true);
-  });
+describe('a duel won counts, the Daily keeps its time', () => {
 
   it('pays a duel won clearly more than a duel lost, and the loss something', () => {
-    const won = xpTicks(spine({ duelWon: 'bram' }), { variants: 0, charms: 0 }).find((t) => t.source === 'duel')!.xp;
-    const lost = xpTicks(spine({ duelLost: true }), { variants: 0, charms: 0 }).find((t) => t.source === 'duel')!.xp;
+    const won = xpTicks(spine({ duelWon: 'bram' })).find((t) => t.source === 'duel')!.xp;
+    const lost = xpTicks(spine({ duelLost: true })).find((t) => t.source === 'duel')!.xp;
     expect(won).toBe(XP.duel);
     expect(lost).toBe(XP.duelLost);
     expect(won).toBeGreaterThanOrEqual(5 * lost);

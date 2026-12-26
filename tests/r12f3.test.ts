@@ -2,7 +2,6 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AWNING_HOLDS, Bot } from '../src/bot/bot';
-import { cupSeed } from '../src/game/cup';
 import { ChaosEvent, Mood } from '../src/sim/chaos';
 import { FIRST_GATE_Z, START_GATE_Z } from '../src/sim/charms';
 import { CHUNK_LEN, courseFor } from '../src/sim/course';
@@ -46,7 +45,7 @@ describe("the window's lines on Gablefall and the Old Run (mech.ts)", () => {
     expect(at(lampLines(old))).toEqual(['2:glaze:1:2259,2272,2285,2298,2311']);
   });
 
-  it("round 11's lines on the eight, three Dailies and a Cup are 283f274f's to the last digit of every lamp", () => {
+  it("round 11's lines on the eight, and three Dailies are 283f274f's to the last digit of every lamp", () => {
     // (Each digest is of JSON.stringify(lampLines(courseFor(seed))) on an export of 283f274f, before this lane: the
     // window adds a cache beside round 11's and never writes to it.)
     const before: Record<string, string> = {
@@ -61,10 +60,9 @@ describe("the window's lines on Gablefall and the Old Run (mech.ts)", () => {
       '2026-12-09': '82541af8',
       '2026-12-13': 'f99a13ea',
       '2027-01-01': '0c7daeb7',
-      '2026-W50': 'd8a93198',
     };
-    const seeds: [string, number][] = [...MOUNTAINS.map((m) => [m.id, m.seed] as [string, number]), ...['2026-12-09', '2026-12-13', '2027-01-01'].map((d) => [d, dailySeed(d)] as [string, number]), ['2026-W50', cupSeed('2026-W50')]];
-    expect(seeds.length).toBe(12);
+    const seeds: [string, number][] = [...MOUNTAINS.map((m) => [m.id, m.seed] as [string, number]), ...['2026-12-09', '2026-12-13', '2027-01-01'].map((d) => [d, dailySeed(d)] as [string, number])];
+    expect(seeds.length).toBe(11);
     for (const [k, seed] of seeds) {
       const c = courseFor(seed);
       // (Asked inside the window first, so a window line that leaked into round 11's cache would show.)
@@ -134,9 +132,9 @@ describe("the window's lines on Gablefall and the Old Run (mech.ts)", () => {
     }
   });
 
-  it('the five, Gullhaven, every Daily and a Cup hang the same lines inside the window as out of it', () => {
+  it('the five, Gullhaven and every Daily hang the same lines inside the window as out of it', () => {
     for (const m of MOUNTAINS) if (m.id !== 'gablefall' && m.id !== 'oldrun') expect(at(lampLines(courseFor(m.seed), 110, true)), m.id).toEqual(at(lampLines(courseFor(m.seed))));
-    for (const [k, seed] of [...['2026-12-09', '2026-12-13', '2027-01-01'].map((d) => [d, dailySeed(d)] as const), ['2026-W50', cupSeed('2026-W50')] as const]) {
+    for (const [k, seed] of [...['2026-12-09', '2026-12-13', '2027-01-01'].map((d) => [d, dailySeed(d)] as const)]) {
       const c = courseFor(seed);
       expect(at(lampLines(c, 110, true)), k).toEqual(at(lampLines(c)));
     }

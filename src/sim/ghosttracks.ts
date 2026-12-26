@@ -69,6 +69,18 @@ export const TRACK = {
 export const EDGE = { from: -2.6, drag: 1.7, idle: 60 } as const;
 /** Let go and the nose comes round to straight down the hill at this rate, never to the course's own bend. */
 export const LET_GO = 1.1;
+/** The rider's hands (SimConfig.tracks.hands, DECISIONS 532): on the snow with nothing steered and nothing held for `after`
+ *  ticks, the drive a sled was ridden up to runs out at `fade` a second (core.ts DRIVE.fade is 0.13), and with none left it drags
+ *  `low` times as much; and loose snow, between
+ *  the tracks, drags this much more than it did. Never in the air, never in the first `after` ticks down from it, and never
+ *  for a jump: what the air holds instead is a reward, a landing steered down into a track takes `wide` or
+ *  `narrow` on top (m/s; one that only fell there keeps TRACK.land's 1 and 3, so no jump pays less than it did). scripts/tracks/free.ts measures it. */
+export const HANDS = { after: 45, fade: 1.2, low: 1.4, loose: 1.2, wide: 2.5, narrow: 6 } as const;
+/** Nobody crawls (the same rule bit, DECISIONS 535). A second tree met head on in a ward's grace threw the sled back up the hill,
+ *  and it rode on from a walk: 16 s lost in one place, with no fall. A glancing blow now leaves a sled going at least `down` m/s down
+ *  the course, through what it hit for `ghost` ticks; and on snow under `under` m/s, past the first `from` metres, the hill pulls
+ *  it on by `push` m/s² more. scripts/tracks/crawl.ts measures it. */
+export const SHOVE = { down: 9, ghost: 14, under: 13, push: 7, from: 200 } as const;
 /** Past this far up a big wall (m) the lip throws a sled off it, and what it keeps of its speed. */
 export const LIP = { at: PIPE.top - 1.8, over: 4, keep: 0.8, up: 3.5, across: 7, wobble: 24 } as const;
 

@@ -229,13 +229,13 @@ describe('item 1: Details and the title’s rooms give focus back only to an ope
     let calls = 0;
     for (const f of ['menus.ts', 'rooms.ts']) {
       const src = readFileSync(new URL(`../src/ui/${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-      // (How to Ride, the album page, a view in a room: four arguments, the default.)
+      // (How to Ride, a view in a room: four arguments, the default.)
       for (const m of src.matchAll(/shut = openSheet\(([\s\S]*?)\n {4}\}\);/g)) {
         calls++;
         expect(m[1]).not.toMatch(/give|GivesBack/);
       }
     }
-    expect(calls).toBe(3);
+    expect(calls).toBe(2);
   });
 
   // (The critic's M1: the title's room opens after its module loads; a redraw of the title meanwhile swaps the door for

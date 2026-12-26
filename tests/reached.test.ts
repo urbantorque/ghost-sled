@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { xpToPage } from '../src/game/almanac';
-import { PICKER_ALL_RUN, UNSAID, shownMountains, SYSTEMS, dueNow, introOf, noteReached, reachAt, reachOf } from '../src/game/reached';
+import { PICKER_ALL_RUN, shownMountains, SYSTEMS, dueNow, introOf, noteReached, reachAt, reachOf } from '../src/game/reached';
 import { SAVE_KEY, SaveStore, defaultSave, type SaveData } from '../src/game/save';
 import { sentences, slop, words } from '../scripts/playtest/r10-plain';
 
@@ -34,34 +34,34 @@ describe('what a screen may name', () => {
 
 describe('each system said once', () => {
   it('says the Daily and The Twelve as run 3 is reached, and only what the save holds', () => {
-    expect(dueNow(save(2, 1), TODAY)).toEqual(['daily', 'twelve']);
+    expect(dueNow(save(2, 1))).toEqual(['daily', 'twelve']);
     // (The hours come with the first medals.)
-    expect(dueNow(save(2, 2), TODAY)).toEqual(['daily', 'twelve', 'hours']);
-    expect(dueNow(save(1, 3), TODAY)).toEqual([]);
+    expect(dueNow(save(2, 2))).toEqual(['daily', 'twelve', 'hours']);
+    expect(dueNow(save(1, 3))).toEqual([]);
   });
 
   it('marks what it said, so a second title says nothing, and no run brings more', () => {
     const d = save(2, 2);
-    expect(noteReached(d, TODAY)).toHaveLength(3);
+    expect(noteReached(d)).toHaveLength(3);
     expect(d.reached).toEqual(['daily', 'twelve', 'hours']);
-    expect(noteReached(d, TODAY)).toEqual([]);
-    for (d.runs of [10, 12, 20, 60]) expect(noteReached(d, TODAY), `run ${d.runs}`).toEqual([]);
+    expect(noteReached(d)).toEqual([]);
+    for (d.runs of [10, 12, 20, 60]) expect(noteReached(d), `run ${d.runs}`).toEqual([]);
   });
 
   it('never tells an old save what it already knows', () => {
     // (A save from before round 10, 50 runs in, has no list: everything named on the run before is read as said.)
-    expect(dueNow(save(50, 30), TODAY)).toEqual([]);
+    expect(dueNow(save(50, 30))).toEqual([]);
     const d = save(50, 30);
-    noteReached(d, TODAY);
+    noteReached(d);
     expect([...(d.reached ?? [])].sort()).toEqual([...NAMED_LATE].sort());
   });
 
   it('waits for a system the save does not hold yet, and says it once it opens', () => {
     const d = save(12, 1);
-    noteReached(d, TODAY);
+    noteReached(d);
     expect(d.reached).not.toContain('hours');
     d.rank = { xp: xpToPage(2), claimed: 2 };
-    expect(noteReached(d, TODAY)).toEqual(['hours']);
+    expect(noteReached(d)).toEqual(['hours']);
   });
 
   it('says each one in one plain line on its door', () => {
@@ -90,11 +90,8 @@ describe('the list in the save', () => {
 });
 
 describe('the screens ask the reach', () => {
-  it('names a level prize only once its system is named, and otherwise the level', async () => {
+  it('says a level prize in its own words', async () => {
     const { prizeWords } = await import('../src/ui/deck/books');
-    const album = { kind: 'feature', name: 'The Spirit Album' };
-    expect(prizeWords(album, reachAt(2), true)).toBeNull();
-    expect(prizeWords(album, reachAt(60), true)).toBeNull();
     expect(prizeWords({ kind: 'gate', name: 'A second power-up' }, reachAt(1), true)).toBe('a second power-up each run');
     expect(prizeWords({ kind: 'charm', name: 'Power-up: Ghost Grapple' }, reachAt(1))).toBe('The Ghost Grapple power-up');
   });
@@ -105,9 +102,9 @@ describe('the screens ask the reach', () => {
     const lf = { unlockText: 'Win 12 more medals or beat 11 more of The Twelve to unlock' };
     expect(lockWords(lf, reachAt(2))).toBe('Opens later in the game');
     expect(lockWords(lf, reachAt(3))).toBe('Win 12 more medals or beat 11 more of The Twelve to unlock');
-    expect(placeWords({ rank: 3, rankOf: 12 }, reachAt(5))).toBe('3rd\u00a0of\u00a012\u00a0here');
+    expect(placeWords({ rank: 3, rankOf: 12 })).toBe('3rd\u00a0of\u00a012\u00a0here');
     // (Medals are the ladder: a place is a place, on every run.)
-    expect(placeWords({ rank: 3, rankOf: 12 }, reachAt(60))).toBe('3rd\u00a0of\u00a012\u00a0here');
+    expect(placeWords({ rank: 3, rankOf: 12 })).toBe('3rd\u00a0of\u00a012\u00a0here');
   });
 });
 
@@ -125,8 +122,4 @@ describe('the first titles (the greenlight review: cut, do not add)', () => {
     expect(shownMountains(order, 2, 'sakura').map((c) => c.id)).toEqual(['pinecrest', 'frostfang', 'gablefall', 'sakura']);
   });
 
-  it('say only what there is to ride: a count of what you have is named in its room, with no line', () => {
-    for (const s of UNSAID) expect(SYSTEMS).toContain(s);
-    for (const s of ['daily', 'twelve', 'cup', 'trial', 'longNight'] as const) expect(UNSAID).not.toContain(s);
-  });
 });

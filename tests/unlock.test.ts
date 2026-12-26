@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ROSTER, riderByKey } from '../src/bot/roster';
-import { GATES, LOSSES_FREE, gateOf, gateOn, groundOf, holderOf, rivalPace, sledWonFrom, slipsFor } from '../src/game/gates';
+import { GATES, gateOf, gateOn, groundOf, guardLead, holderOf, lineOf, sledWonFrom } from '../src/game/gates';
+import { courseFor } from '../src/sim/course';
 import { defaultSave, merge, type SaveData } from '../src/game/save';
 import { TWELVE, duelOn, groundTime, lockText, mountainOpen, openFor, settleTwelve } from '../src/game/twelve';
-import { nextMountain, openGate, openerOf, opensNext, unlockMark, UNLOCK_ORDER, type UnlockSave } from '../src/game/unlock';
+import { nextMountain, openGate, openerOf, opensNext, startsAt, unlockMark, UNLOCK_ORDER, type UnlockSave } from '../src/game/unlock';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { SLEDS } from '../src/sim/sleds';
 
@@ -20,6 +21,20 @@ const old = (over: Partial<SaveData>): string => {
   if (over.opened !== undefined) d.opened = over.opened;
   return JSON.stringify(d);
 };
+
+describe('where a visit starts', () => {
+  it('is the mountain just won, until it has been ridden, and otherwise the one last picked', () => {
+    const d = defaultSave('You');
+    expect(startsAt(d, 'pinecrest')).toBe('pinecrest');
+    openGate(d, 'pinecrest');
+    const next = opensNext('pinecrest')!.id;
+    expect(startsAt(d, 'pinecrest')).toBe(next);
+    expect(startsAt(d, next)).toBe(next);
+    d.best[next] = best(120) as SaveData['best'][string];
+    expect(startsAt(d, 'pinecrest')).toBe('pinecrest');
+    expect(startsAt(d, 'lanternfall')).toBe('lanternfall');
+  });
+});
 
 describe('the seven guards', () => {
   it('stand one on every mountain but the finale, in the order they open, and are of The Twelve', () => {
@@ -49,9 +64,7 @@ describe('the seven guards', () => {
   it('are who a run there is against until they fall, whoever else is next', () => {
     const every = (): boolean => true;
     for (const g of GATES) expect(duelOn({ beaten: [] }, MOUNTAINS.findIndex((m) => m.id === g.on), every)).toMatchObject({ kind: 'duel', rider: { key: g.rider } });
-    // (The short first run races nobody; the second is Bram's.)
-    expect(duelOn(undefined, 0, every, 0)).toBeNull();
-    expect(duelOn(undefined, 0, every, 1)).toMatchObject({ rider: { key: 'bram' } });
+    expect(duelOn(undefined, 0, every)).toMatchObject({ rider: { key: 'bram' } });
   });
 });
 
@@ -94,35 +107,26 @@ describe('a gate', () => {
   });
 });
 
-describe('a guard who keeps winning', () => {
-  it('rides their own pace for the first three losses, then slips, and never quicker again', () => {
-    const own = 120;
-    const flat = rivalPace(own, 1.1, 0, 170);
-    expect(flat).toEqual({ time: 132, pace: 1 / 1.1, lost: 0 });
-    let was = flat.time;
-    for (let losses = 0; losses < 12; losses++) {
-      const p = rivalPace(own, 1.1, losses, 170);
-      if (losses < LOSSES_FREE) expect(p.lost).toBe(0);
-      else expect(p.lost).toBeGreaterThan(0);
-      expect(p.time).toBeGreaterThanOrEqual(was);
-      was = p.time;
-    }
-    // (By the seventh loss they finish behind your own best run here.)
-    expect(rivalPace(own, 1.1, 6, 170).time).toBeGreaterThan(170);
+describe('a guard races you, not the clock', () => {
+  it('goes into the last stretch in front of you, and a step further back each time they beat you', () => {
+    expect(guardLead(0)).toBeGreaterThan(0);
+    for (let losses = 0; losses < 9; losses++) expect(guardLead(losses + 1)).toBeLessThan(guardLead(losses));
+    // (Behind you by the third race: nobody is stuck.)
+    expect(guardLead(2)).toBeLessThan(0);
+    expect(guardLead(8)).toBeLessThan(-40);
+    // (The first guard is met by somebody who has never held the sled: Bram starts five steps down.)
+    expect(guardLead(0, 'bram')).toBe(guardLead(5));
+    expect(guardLead(0, 'pip')).toBe(guardLead(0));
   });
 
-  it('gives nothing back to a player already quicker, or with no run to read', () => {
-    expect(rivalPace(120, 1.1, 9, 125).lost).toBe(0);
-    expect(rivalPace(120, 1.1, 9, null).lost).toBe(0);
-  });
-
-  it('loses the time in falls you can see, and none when there is nothing to lose', () => {
-    expect(slipsFor(0)).toEqual({ n: 0, each: 0 });
-    for (const lost of [0.6, 4, 9, 40]) {
-      const s = slipsFor(lost);
-      expect(s.n).toBeGreaterThanOrEqual(1);
-      expect(s.n * s.each).toBeCloseTo(lost, 6);
+  it('ends short of the town on every guarded mountain, and only against its guard', () => {
+    for (const g of GATES) {
+      const m = MOUNTAINS.find((x) => x.id === g.on)!;
+      expect(g.line).toBeLessThan(courseFor(m.seed, false).stages.length - 1);
+      expect(lineOf(g.on, g.rider)).toBe(g.line);
     }
+    expect(lineOf('pinecrest', 'pip')).toBeNull();
+    expect(lineOf('lanternfall', 'bram')).toBeNull();
     expect(gateOf('bram')?.on).toBe('pinecrest');
     expect(gateOn('lanternfall')).toBeNull();
   });

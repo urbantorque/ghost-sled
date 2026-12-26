@@ -1,24 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { ALMANAC, LANTERNFALL_PAGE, CHAPTERS, CHARM_IDS, PAGES, STARTER_CHARMS, almanacGates, almanacPool, chapterKey, chapterRewards, mirrorOpen, pageAt, pageCost, xpToPage } from '../src/game/almanac';
-import { albumCatalogue, albumCompletion, awardStickers, stickersFor, type AlbumRun } from '../src/game/album';
-import { drawContracts, drawForm, meets, settleContracts, type ContractRun } from '../src/game/contracts';
 import { CALENDAR_XP, flameNow, lightDay } from '../src/game/flame';
 import { isItem, isOrnament, scarfById, trailById } from '../src/game/garage';
 import { nextGoals, primaryButton, type NextGoal } from '../src/game/goals';
-import { DIVISIONS, LEAGUE_SIZE, leagueField, leagueNow, nextDivision, settleLeague } from '../src/game/league';
 import { LANTERNS, litByTown, litIn, readLit } from '../src/game/lanterns';
 import { SWAP_AFTER, applyRun, newMissionState, swapMission, swappable, type RunSummary } from '../src/game/missions';
-import { LEGS, legChaos, legStep, mirrorSteer, settleLongNight } from '../src/game/modes';
 import { OPENER_LEAD, OPENER_MIN, OPENER_STEADY, openerOf, openerRate } from '../src/game/pacer';
 import { isPaint, paintById } from '../src/game/paints';
 import { XP, nextPage, settleSpine, xpTicks, type SpineRun } from '../src/game/rank';
 import { defaultSave, type SaveData } from '../src/game/save';
 import { CORE_POOL } from '../src/sim/core';
 import { FINISH_Z } from '../src/game/standing';
-import { FIRST_DUEL_RUN, KING, TWELVE, duelMountain, duelOn, mountainOpen, nextDuel } from '../src/game/twelve';
+import { KING, TWELVE, duelMountain, duelOn, mountainOpen, nextDuel } from '../src/game/twelve';
 import { MOUNTAINS } from '../src/sim/mountains';
-import type { RecentRun } from '../src/game/spinesave';
-import { ChaosEvent, Mood } from '../src/sim/chaos';
 
 // Round 8's spine (milestone 3): Rider Rank and the Almanac, the flame, contracts, leagues, the album, the next-run
 // goals and the one button, the Long Night and mirrors, the Lantern Row, the first minute's opener, the mission swap
@@ -31,7 +25,7 @@ function sum(over: Partial<RunSummary> = {}): RunSummary {
 }
 
 function spineRun(over: Partial<SpineRun> = {}): SpineRun {
-  return { key: 'pinecrest', mi: 0, mountainId: 'pinecrest', mirror: false, day: DAY, week: '2026-W49', sum: sum(), time: 130, stageSeconds: [42, 44, 44], beaten: 3, passed: 4, tricks: [{ key: 'spin', fresh: true }], moments: [{ key: 'firstdrop', variant: 0, won: true }], showdownsWon: 0, charms: [], synergies: [], legend: 0, mood: 0, missions: [], rungs: 0, stageMedals: [], runMedal: 0, dayMedal: 0, stars: 0, duelWon: null, crowned: false, newBestTime: false, lostTo: null, board: null, open: ['pinecrest'], dailyReady: false, ...over };
+  return { key: 'pinecrest', mi: 0, mountainId: 'pinecrest', mirror: false, day: DAY, sum: sum(), time: 130, stageSeconds: [42, 44, 44], beaten: 3, passed: 4, tricks: [{ key: 'spin', fresh: true }], moments: [{ key: 'firstdrop', variant: 0, won: true }], showdownsWon: 0, missions: [], rungs: 0, stageMedals: [], runMedal: 0, dayMedal: 0, stars: 0, duelWon: null, crowned: false, newBestTime: false, lostTo: null, board: null, open: ['pinecrest'], dailyReady: false, ...over };
 }
 
 function save(): SaveData {
@@ -133,15 +127,14 @@ describe('the Almanac', () => {
 
 describe('Rider Rank', () => {
   it('pays every source of the table', () => {
-    const t = xpTicks(spineRun({ missions: [1, 2], rungs: 3, stageMedals: [3], runMedal: 1, stars: 2, duelWon: 'bram', newBestTime: true, showdownsWon: 1 }), { variants: 1, charms: 1 });
+    const t = xpTicks(spineRun({ missions: [1, 2], rungs: 3, stageMedals: [3], runMedal: 1, stars: 2, duelWon: 'bram', newBestTime: true, showdownsWon: 1 }));
     const by = Object.fromEntries(t.map((k) => [k.source, k.xp]));
     expect(by.ride).toBe(XP.ride + 3 * XP.stage + XP.finish);
     expect(by.place).toBe(24);
     expect(by.mission).toBe(100);
     expect(by.medal).toBe(40 + 30);
     expect(by.duel).toBe(XP.duel);
-    expect(by.charm).toBe(XP.charmNew);
-    expect(by.setPiece).toBe(XP.setPiece + XP.variantNew);
+    expect(by.setPiece).toBe(XP.setPiece);
   });
 
   it('settles a run once: a second settle of the same run (a revive) changes nothing more', () => {
@@ -195,66 +188,6 @@ describe('keep the lantern lit', () => {
   });
 });
 
-describe('contracts', () => {
-  const recent: RecentRun[] = [1, 2, 3].map((i) => ({ k: 'pinecrest', t: 130 + i, ss: [], s: { ghostsPassed: 4, perfects: 3, lights: 25, nearMisses: 4, dashes: 3, finished: true }, won: 1, tricks: 2, xp: 300 }));
-  const run: ContractRun = { key: 'pinecrest', finished: true, time: 129, passes: 5, perfects: 3, setPieces: 1, tricks: 2, lights: 30, nearMisses: 4, dashes: 3, stageGolds: 0 };
-
-  it('draws the same three for a day and a seed, one on the Daily and each within your form', () => {
-    const a = drawContracts(DAY, 7, ['pinecrest', 'frostfang'], recent);
-    expect(a).toEqual(drawContracts(DAY, 7, ['pinecrest', 'frostfang'], recent));
-    expect(a).toHaveLength(3);
-    expect(a[0].on).toBe('daily');
-    // A run at about the recent median meets each of them.
-    for (const c of a.slice(1)) expect(meets({ ...c, on: 'any' }, run), c.metric).toBe(true);
-  });
-
-  it('meets a form contract a recent run already met, and draws the next', () => {
-    const form = drawForm(0, recent);
-    expect(meets(form, run)).toBe(true);
-    const o = settleContracts({ day: '', list: [], done: 0, form }, DAY, run, { seed: 1, open: ['pinecrest'], recent, daily: false });
-    expect(o.formMet).not.toBeNull();
-    expect(o.save.drawn).toBe(1);
-    expect(o.save.form?.id).toBe('form:1');
-  });
-});
-
-describe('the Cup league', () => {
-  const pool = Array.from({ length: 40 }, (_, i) => ({ name: `R${i}`, score: 1, distance: FINISH_Z, ticks: 9000, finishTick: (110 + i * 4) * 60, sled: 0, mood: 0, event: 0, record: '' }));
-
-  it('lays nineteen records a division, quickest at division 1', () => {
-    expect(leagueField(pool, 1)).toHaveLength(LEAGUE_SIZE - 1);
-    expect(leagueField(pool, 1)[0].time).toBeLessThan(leagueField(pool, DIVISIONS)[0].time);
-  });
-
-  it('promotes the top four, relegates the bottom four, and holds a week not ridden', () => {
-    expect(nextDivision(3, 2)).toEqual({ div: 2, moved: -1 });
-    expect(nextDivision(3, 18)).toEqual({ div: 4, moved: 1 });
-    expect(nextDivision(3, null)).toEqual({ div: 3, moved: 0 });
-    const s = settleLeague(undefined, '2026-W49', 100, pool).save;
-    expect(s.place).toBe(1);
-    expect(leagueNow(s, '2026-W50').div).toBe(4);
-  });
-});
-
-describe('the Spirit Album', () => {
-  const run: AlbumRun = { mountain: 'pinecrest', mirror: false, finished: true, time: 100, mood: Mood.Blizzard, legend: 1, moments: [], tricks: ['spin'], duelWon: null, charms: ['owl'], synergies: [], nightLegs: 2 };
-
-  it('has one id a sticker, every one a mountain or a group', () => {
-    const ids = albumCatalogue().map((s) => s.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(albumCompletion(undefined).byMountain.lanternfall.of).toBeGreaterThan(10);
-  });
-
-  it('awards a sticker once', () => {
-    const got = stickersFor(undefined, run);
-    expect(got).toContain('m:pinecrest:1');
-    expect(got).toContain('n:2');
-    const a = awardStickers(undefined, got, 5, 'rec');
-    expect(stickersFor(a, run)).toEqual([]);
-    expect(a?.runs?.['5']).toBe('rec');
-  });
-});
-
 describe('the next run', () => {
   const g = (kind: NextGoal['kind'], reachable: boolean, gap = 0.1): NextGoal => ({ kind, text: kind, short: '', reachable, gap, names: [kind] });
 
@@ -273,23 +206,6 @@ describe('the next run', () => {
     settleSpine(d, spineRun());
     const goals = nextGoals(d, { key: 'pinecrest', mi: 0, day: DAY, board: null, lostTo: null, duelWon: false, dailyReady: false });
     expect(goals.some((x) => x.reachable)).toBe(true);
-  });
-});
-
-describe('the long night and the mirrors', () => {
-  // (Round 9: sixteen legs once the three new mountains are all registered, in the ladder's order, Lanternfall the finale
-  // of each half: DECISIONS 394, answer 6.)
-  it('rides sixteen whole mountains, chaos rising each leg', () => {
-    expect(LEGS).toHaveLength(16);
-    expect(LEGS.map((l) => l.mountain).slice(0, 8)).toEqual(['pinecrest', 'frostfang', 'gablefall', 'ember', 'oldrun', 'sakura', 'gullhaven', 'lanternfall']);
-    expect(LEGS[15]).toEqual({ mountain: 'lanternfall', mirror: true });
-    expect(legStep(0)).toBe(0);
-    expect(legChaos(5, 0)).toMatchObject({ mood: Mood.None, event: ChaosEvent.None });
-    expect(legChaos(5, 1).mood).not.toBe(Mood.None);
-    expect(legChaos(5, 4).event).not.toBe(ChaosEvent.None);
-    expect(settleLongNight({ legs: 2, z: 100 }, 2, 50).newBest).toBe(false);
-    expect(settleLongNight({ legs: 2, z: 100 }, 3, 0).newBest).toBe(true);
-    expect(mirrorSteer(1)).toBe(7);
   });
 });
 
@@ -322,11 +238,9 @@ describe('the first minute and the missions', () => {
     expect(OPENER_LEAD).toBeGreaterThan(0);
   });
 
-  it('waits for the third run before the first duel', () => {
+  it('has its first duel on the very first run of a save', () => {
     const open = (): boolean => true;
     const m = duelMountain(nextDuel(undefined, open)!);
-    expect(duelOn(undefined, m, open, 0)).toBeNull();
-    expect(duelOn(undefined, m, open, FIRST_DUEL_RUN)).not.toBeNull();
     expect(duelOn(undefined, m, open)).not.toBeNull();
   });
 

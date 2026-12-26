@@ -163,7 +163,7 @@ export class Run {
   /** What the rival rules decided, for the director (drainRivals). */
   readonly rivalPending: Array<{ tick: number; e: RivalEvent }> = [];
   paused = false;
-  /** Called after every sim step with the sim as it stands (round 8, the trials lane: a Trial's tally, trial.ts). */
+  /** Called after every sim step with the sim as it stands (the race's gap log and today's squares). */
   onStep: ((sim: Sim) => void) | null = null;
   /** Log tokens to apply at the start of the next tick (a revive, a showdown won, a wisp stolen). */
   private readonly tokens: LogEvent[] = [];

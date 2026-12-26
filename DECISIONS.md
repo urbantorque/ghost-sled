@@ -8867,3 +8867,69 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        a press of Ride It All waits for it with nothing said (runAgain). Three live starts: 4.1 s and 4.6 s, each in a
        new browser, and 0.3 s in one already warm. On the title the same wait has its veil.
      - *Not seen:* a real phone, Safari, Firefox, sound.
+532. **A new director's pass: one home, fewer systems, two bets** (27 December 2026). One session, on the branch `ten-strangers`.
+     Not merged, not published.
+     - *Before, out of 10, on five races of the published build in a new browser with an empty save, a casual scripted rider:*
+       first minute 6, controls 6, challenge 3, racing 4, reasons to return 4, clarity 6, look 8, performance 6, ready to earn 5.
+       Sound not scored: not heard. A guard won by 28, 13 and 20 s; the longest time with nobody in sight was 14 to 27 s in
+       every race; in front, a rider showed 1 to 4% of the time in the first four; race 2 could start 6.3 s after the press.
+     - *The home: CrazyGames.* The case, the others and what would change it are in LAUNCH.md. The ads, saves and package for it
+       were already built.
+     - *Race 2 late, mended:* a slow first race had the picture setting drop a tier on the results, and every material compiled
+       again while a press waited. The tier now rests 20 s on the results first, and a press puts a waiting change back
+       (`quality.ts` TIER_REST_MS, undo). Pressed at 2.5 s: 6,297 ms before, 335 now; at 10 s, 582. *Still open:* a press in the
+       few seconds after the 20 s, as the change lands, waits 3.4 s. The button says Loading.
+     - *Cut:* the Trials, the Long Night, the Cup and its league, the daily and form contracts, the album and its frames, the
+       Almanac's book of levels, the chapters, the worker that rode their fields, and the results' line about keeping your
+       days in a row. 31 files gone. A save that had used them keeps its gifts and what it won. *Left:* the missions, which pay
+       gifts and are never shown; the garage's prices count on them.
+     - **Bet 1, guards you can nearly beat.** *Problem:* the race that opens a mountain ran two minutes and was lost by 15 s.
+       *Change:* a guard's race ends at a stage line, they hold close and ride their own pace over the last 320 m, and Bram's is
+       a save's first race. *It fails if* fewer than 60% of guard races finish within 5 s, or good riders stop winning.
+       *Result, career lab, clumsy, novice and mid pilots:* within 5 s 12, 60 and 26% before, 87, 98 and 92% after; the middle
+       gap 15.8, 3.8 and 11.4 s before, 2.4, 1.3 and 1.2 after; the mid pilot wins 35 of 37. **Kept.**
+     - **Bet 2, the rider's hands.** *Problem:* letting go of everything for five seconds cost nothing 42% of the time.
+       *Change:* on the snow with the hands off, drive runs out in a second and the sled drags; a landing steered into a Ghost
+       Track pays more (`ghosttracks.ts` HANDS). Nothing in the air, and no jump pays less than it did. *It fails if* letting go
+       is free more than 25% of the time. *Result:* free 623 of 1,497 before, 21% after. **Kept.** The rule is a bit in the
+       record: every older record replays as it was ridden.
+     - *GUARD_IDLE:* a guard waits for a rider who falls and not for one who has let go, so a sled left alone is still last.
+533. **Bet 3, the leader is hunted** (27 December 2026).
+     - *Problem:* in front, the race disappeared: a guard once passed fell 170 to 200 m back. *Change:* they come back, to your
+       shoulder and no further, and pay for it over the last stretch (`pacer.ts` GUARD_HUNT and its neighbours); whoever is
+       closest behind throws a red light past you on the snow (`render/huntlight.ts`), with their runners heard from farther.
+       *It fails if* a rider is seen or felt under 60% of the time you lead, or better riders stop clearly winning.
+     - *Tried and removed:* pulling the lens back in front. A chaser rides behind the lens whatever it does: 0 to 7%.
+     - *Tried and changed:* a guard let past the leader at the hunting pace beat a good rider seven times in 26.
+     - *A guard waits longer for a rider in trouble* (GUARD_MIN 0.35, from 0.5): a beginner in the trees lost by seven seconds.
+     - *Felt means:* the light at a third of its strength or more, with a quarter of it in the picture. A script counted it.
+       Whether a person reads it as a rider is row F of PLAYTEST.md. It is faint on Frostfang by day.
+     - *Result, career lab:* a rider within 14 m behind while you lead, 36, 43 and 52% before, 78, 90 and 86% after (clumsy, novice, mid).
+       *In the browser, five races from an empty save:* seen or felt 98, 74, 69, 100 and 100% of the time in front. A rider was
+       seen 1 to 4% of it in four of the five before, and there was no light. Mid wins 25 gates of 26 first try, novice 8 of 21,
+       clumsy 9 of 23. **Kept.**
+     - *The risk in it:* a guard waits so well that a rider 110 m down, after a fall, won by 0.3 s. It may read as let win.
+534. **A reason to come back that is true** (27 December 2026).
+     - Beat a guard and close the page, and the next visit opened on the old mountain. It opens on the new one until you have
+       ridden it (`unlock.ts` startsAt).
+     - Today's Race read the same all day, ridden or not. Its button now says a new hill to somebody who rode the last one, the
+       tries left, or the hours to the next.
+     - The results no longer say to ride "to keep your 3 days in a row". A day missed is not a loss.
+     - While the next race loads, the button's spoken name says so too.
+535. **Nobody crawls** (27 December 2026). Found on the after-rides: 16 s at a walk in one place, with no fall. The published build
+     has it as well (14 s in its second race).
+     - *Why:* a lantern saves you from a tree, and a second tree met head on in the grace after it counted as a glancing blow,
+       which threw the sled back up the mountain.
+     - *Now* (`ghosttracks.ts` SHOVE, the same bit in the record as 532's): a blow leaves you going down the course, and on snow
+       under 13 m/s the hill pulls you on. A race with a spell of two seconds or more at a walk: 6 of 120 before, 1 after.
+     - *The bar held, not moved:* a beginner's whole Pinecrest came 3 s quicker and one place lower, 5th, as the riders read them.
+       Its field is laid round 144 s, from 138, and the middle beginner is 4th again.
+     - *After, same five races, same rider, the finished build:* 1 lost by 1.1 s, 2 won by 1.7, then Pip by 4.7, 4.6 and 1.0. The
+       longest time with nobody seen or felt 2, 5, 11, 5 and 5 s. At a walk 1 s in all. No console error. Race 4's 5 s wait is
+       CrazyGames' own test ad, which plays only on a local address.
+     - *After, out of 10, as harshly:* first minute 7, controls 6, challenge 6, racing 7, reasons to return 5, clarity 7, look 8,
+       performance 7, ready to earn 6. Sound still not scored.
+     - **Not solved:** half of every race is still in the air (50 to 64%), where there is little to decide. Nobody outside the
+       project is known to have played it: PLAYTEST.md is now a test of ten strangers with numbers for go, change and stop.
+     - *Checked:* tsc clean; the whole suite, 3,343 passed and the one expected fail; 95.91 MB whole, 170 files, 12.93 MB at first.
+     - *Not seen:* a real phone, Safari, Firefox, sound.

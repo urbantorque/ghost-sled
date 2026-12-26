@@ -1,14 +1,12 @@
-import { weekOfDay } from './cup';
 import { MissionState, missionDef, missionSlots, newMissionState, topUp, unlockedBiomes } from './missions';
 import { type MasteryRecord, readMastery } from './mastery';
 import { type TwelveSave, readTwelve } from './twelve';
 import { type ShelfId, freeItem, isItem, isOrnament } from './garage';
 import { SLED_SHOP, type TrackSave, readTracks } from './tracks';
 import { isPaint } from './paints';
-import { type AlbumSave, type ChapterSave, type ContractsSave, type FlameSave, type LeagueSave, type LongNightSave, type RankSave, type RecentRun, readAlbum, readChapters, readContracts, readFlame, readLeague, readLongNight, readRank, readRecent, seedXp } from './spinesave';
+import { type ChapterSave, type FlameSave, type RankSave, type RecentRun, readChapters, readFlame, readRank, readRecent, seedXp } from './spinesave';
 import { xpToPage } from './almanac';
 import { readLit } from './lanterns';
-import { type TrialSave, readTrials } from './trial';
 import { MOUNTAINS, dailyKey } from '../sim/mountains';
 import { type DayBefore, type DayTries, type FriendRun, loadToday } from './today';
 import { hashString } from '../sim/prng';
@@ -189,8 +187,6 @@ export interface SaveData {
   archive?: Archive;
   /** Your Climb on each named mountain, by its id. */
   climb?: Record<string, Climb>;
-  /** This week's Cup, in the Daily's shape: best is a finish time in seconds, medal the week's best. */
-  cup?: DailyRecord;
   /** Each named mountain's mastery board, what you hold of it (mastery.ts). Kept across a clean break:
    *  the gates, set pieces and riders are each mountain's own. */
   mastery?: Record<string, MasteryRecord>;
@@ -211,25 +207,17 @@ export interface SaveData {
    *  across a clean break: a rider beaten stays beaten whatever the pools are re-ridden to. */
   twelve?: TwelveSave;
   /** The spine (round 8, spinesave.ts): Rider Rank and the Almanac's pages opened, the title worn, the monthly
-   *  chapters, the Spirit Album, the flame, today's contracts, the Cup's league, the Long Night's best depth and the
-   *  last few runs as the next-run goals read them. Each written only once it holds something. */
+   *  chapters, the flame and the last few runs as the next-run goals read them. Each written only once it holds something. */
   rank?: RankSave;
   title?: string;
   chapters?: Record<string, ChapterSave>;
-  album?: AlbumSave;
   flame?: FlameSave;
-  contracts?: ContractsSave;
-  league?: LeagueSave;
-  longNight?: LongNightSave;
   recent?: RecentRun[];
   /** The Lantern Row's lanterns lit with gifts (lanterns.ts), by id. */
   lit?: string[];
   /** Round 8, the hours lane: the named mountains ridden at their other hour (palette.ts ALT_HOURS), by id, as the
    *  title last picked them; a look only, nothing reaches the sim, a record or a ghost. Written only when one is picked. */
   hours?: string[];
-  /** Round 8, the trials lane: each week's Trial ridden, by its ISO week: the medal held (never lowered) and the best
-   *  figure on its measure (trial.ts). The latest year kept; written only once a Trial has been ridden. */
-  trials?: Record<string, TrialSave>;
   /** Round 9, the shop lane: each sled's track (tracks.ts), by its key: the stage lines ridden on it and the tiers
    *  fitted. Written only once a sled has ridden a line. */
   tracks?: Record<string, TrackSave>;
@@ -499,12 +487,6 @@ function loadClimb(p: unknown, archive: Archive): Record<string, Climb> {
   return out;
 }
 
-/** This week's Cup record, or nothing: last week's goes the way the Daily's old entries go. */
-function loadCup(p: unknown, week: string): DailyRecord | null {
-  if (!isObj(p) || p.key !== week) return null;
-  return { ...(p as object), key: week, best: isNum(p.best) && p.best > 0 ? p.best : 0, medal: medalNum(p.medal) };
-}
-
 function loadRunList(p: unknown): Record<string, number[]> {
   const out: Record<string, number[]> = {};
   if (!isObj(p)) return out;
@@ -549,16 +531,13 @@ function loadMissions(p: unknown, fallback: MissionState, name: string, mark: nu
   return s;
 }
 
-/** Drops Daily Mountain entries ('daily:<day>') other than today's, and Cup and Trial entries ('cup:<week>',
- *  'trial:<week>') other than this week's, from best, grudge and the run lists. The archive is never pruned. (A week's
- *  Trial medal lives in `trials`, which keeps a year.) */
+/** Drops Daily Mountain entries ('daily:<day>') other than today's, and those of the weekly races there were until
+ *  DECISIONS 532 ('cup:<week>', 'trial:<week>'), from best, grudge and the run lists. The archive is never pruned. */
 export function pruneDaily(d: SaveData, today: string): void {
   const keep = `daily:${today}`;
-  const week = `cup:${weekOfDay(today)}`;
-  const trial = `trial:${weekOfDay(today)}`;
   const prune = (rec: Record<string, unknown> | undefined): void => {
     if (!rec) return;
-    for (const k of Object.keys(rec)) if ((k.startsWith('daily:') && k !== keep) || (k.startsWith('cup:') && k !== week) || (k.startsWith('trial:') && k !== trial)) delete rec[k];
+    for (const k of Object.keys(rec)) if ((k.startsWith('daily:') && k !== keep) || k.startsWith('cup:') || k.startsWith('trial:')) delete rec[k];
   };
   prune(d.best);
   prune(d.grudge);
@@ -636,9 +615,6 @@ export function merge(base: SaveData, p: Partial<SaveData>, today: string): Save
   if (p.gates !== 1) for (const m of MOUNTAINS) if ((best[m.id]?.time ?? 0) > 0 && !climb[m.id]?.medal) climb[m.id] = { ...(climb[m.id] ?? { v: SIM_VERSION }), medal: 1 };
   if (Object.keys(climb).length > 0) d.climb = climb;
   else delete d.climb;
-  const cup = loadCup(p.cup, weekOfDay(today));
-  if (cup) d.cup = cup;
-  else delete d.cup;
   // Paints: known ids only.
   const owned = Array.isArray(p.paints) ? (p.paints as unknown[]).filter((x): x is string => isPaint(x)) : [];
   if (owned.length) d.paints = owned;
@@ -682,9 +658,6 @@ export function merge(base: SaveData, p: Partial<SaveData>, today: string): Save
   const hours = readHours(p.hours);
   if (hours.length) d.hours = hours;
   else delete d.hours;
-  const trials = readTrials(p.trials);
-  if (trials) d.trials = trials;
-  else delete d.trials;
   loadShop(d, p);
   loadGold(d, p);
   loadIntros(d, p);
@@ -812,8 +785,7 @@ export function readHours(v: unknown): string[] {
   return out;
 }
 
-/** A sticker id as album.ts writes them: a kind, a colon, and its parts. */
-const STICKER_ID = /^(v|l|m|t|rv|c|s|x|n|w):[A-Za-z0-9:._-]+$/;
+
 
 /** The spine's fields, each through its reader (spinesave.ts) and written only when it holds something. A save from
  *  before the spine that has ridden is seeded once with what it has earned (seedXp). */
@@ -832,11 +804,7 @@ function loadSpine(d: SaveData, p: Partial<SaveData>, today: string): void {
   set('rank', rank);
   set('title', typeof p.title === 'string' && p.title.length > 0 && p.title.length <= 40 ? p.title : null);
   set('chapters', readChapters(p.chapters));
-  set('album', readAlbum(p.album, (id) => STICKER_ID.test(id)));
   set('flame', readFlame(p.flame, today));
-  set('contracts', readContracts(p.contracts));
-  set('league', readLeague(p.league));
-  set('longNight', readLongNight(p.longNight));
   set('recent', readRecent(p.recent));
   set('lit', readLit(p.lit));
 }

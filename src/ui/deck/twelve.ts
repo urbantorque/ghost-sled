@@ -30,7 +30,6 @@ export const TWELVE_DECK = {
 
   // ---- a race with one of The Twelve: its start card, and the results' line after it
   'twelve.start.race': 'Beat {name}',
-  'twelve.start.beat': 'Beat {time} on {mountain}',
   'twelve.start.ahead': 'Finish ahead on {mountain}',
   'twelve.start.final': 'The last race',
   'twelve.start.finalSub': 'All twelve ride. Finish ahead of every one.',

@@ -7,9 +7,7 @@ import { isCoreRecord, isTracksRecord } from '../sim/replay';
 import { greatLift } from './shortrun';
 import type { GhostKind } from '../ui/contract';
 import type { GhostRole } from './beats';
-import { AIR_RATE, OPENER_HEAD, OPENER_AIR, OPENER_MIN, IDLE_MAX, PACE_MAX, PACE_MIN, openerEnd, openerLead, openerOf, openerRate, PACE_AIM, PACE_EVERY, PACE_FROM, easeSpeed, idleOffset, ownOnMap, paceRate, playedOnMap, PACE_OPEN, PACK_AIR, PACK_MAX, PACK_MIN, packGap, reading, type Slip, slipMap, slowMap, stringOffset } from './pacer';
-import { slipsFor } from './gates';
-import { hashString } from '../sim/prng';
+import { AIR_RATE, OPENER_HEAD, OPENER_AIR, OPENER_MIN, IDLE_MAX, PACE_MAX, PACE_MIN, openerEnd, openerLead, openerOf, openerRate, PACE_AIM, PACE_EVERY, PACE_FROM, easeSpeed, idleOffset, ownOnMap, paceRate, playedOnMap, PACE_OPEN, GUARD_AIR, GUARD_HUNT_AIM, GUARD_LETS_GO, GUARD_SHOULDER, guardLast, GUARD_IDLE, GUARD_OPEN, guardGap, guardRate, PACK_AIR, PACK_MAX, PACK_MIN, packGap, reading, slowMap, stringOffset } from './pacer';
 import { FINISH_Z, type Standing } from './standing';
 import {
   F_AIRPITCH,
@@ -31,9 +29,7 @@ import {
   FLAG_GROUNDED,
   unpackTrick,
   FRAME_STRIDE,
-  PoolGhostData,
   SAMPLE_EVERY,
-  type TrialTallyData,
   WorkerIn,
   WorkerOut,
 } from './ghostdata';
@@ -58,9 +54,8 @@ export interface GhostEntry {
   reads?: boolean;
   /** It rides in the pack: in its real place, drawn in to where you can see it (pacer.ts packGap). */
   pack?: boolean;
-  /** One of The Twelve you race head to head (gates.ts rivalPace): the rate its record plays at, and the seconds its slips
-   *  give back. */
-  duel?: { pace: number; lost: number };
+  /** One of The Twelve you race head to head (pacer.ts guardGap): where they go into the last stretch, metres off you. */
+  duel?: { lead: number };
   /** Whether its record rode the core ride's ramps (read once, ramped). */
   core?: boolean;
   /** And whether it rode the course as it stands now, its big walls where they are (read once, walled). */
@@ -98,8 +93,6 @@ export interface GhostTrack {
   swingEnd: number;
   /** A slow rider's race tick at each sample, flying near true speed (pacer.ts slowMap), else null. */
   map: Float32Array | null;
-  /** Where it slips, in its own ticks (pacer.ts slipMap). */
-  slips: readonly Slip[];
   /** Set once a rider reading you has been read: its clock from then on. */
   warp: Warp | null;
   /** Every clock it has ridden on, in order (from, at, rate: three numbers a reading), and the surge it had
@@ -110,6 +103,8 @@ export interface GhostTrack {
   power: number;
   /** The rate a rider reading you rides at, under the air's. */
   rate: number;
+  /** A guard's: the seconds it has been brought back at you by, this run (pacer.ts guardLast). */
+  spent?: number;
   own: OwnRun | null;
   /** The same of every rider: `own` is this one, for a rider whose clock is moved. */
   read: OwnRun | null;
@@ -171,50 +166,9 @@ export function trackStanding(t: Pick<GhostTrack, 'finishTick' | 'distance'>): S
 }
 
 /** A track's real run, whatever it rode against you. A rider reading you finishes where your race took it,
- *  which your results show, but a grudge or a rematch rides this. */
-export function realStanding(t: Pick<GhostTrack, 'own' | 'pace' | 'finishTick' | 'distance'>): Standing {
-  return t.own ? { time: t.own.finishTick >= 0 ? t.own.finishTick / t.pace / 60 : null, distance: t.distance } : trackStanding(t);
-}
-
-let nextReq = 1;
-
-/** Round 12 (the g1 lane, G3): how long the results hold the bot jobs (ms) after they come up: none. The jobs run from
- *  the results' first frame, in the bots' kept worker, on every way into the results (a run's end, the reel's, the ride
- *  home's). G3 first held them 2.1 s (the story's button beat, ui/sequence.ts STORY_TIMING.BUTTON_MS, and a frame) to
- *  keep the story's first seconds clear; no frame figure showed that gain (the results' first half second was 50 ms on
- *  both builds), and its cost was measured: the Cup's rivals 1.3 s later on mains (batch 10b), and on battery the
- *  fields starved, a job begun at every results and ended by the next run before it finished (batch 14). With f2's
- *  window the jobs are 37% longer and the title no longer finishes the Daily's before Ride, so a 3 s stay would have
- *  left a held job about 1 s (the main lane's call at round-12's merge; notes/r12-g1.md). The constant and jobsWait stay
- *  the knob. (r1's settle signal, the story's "button" beat, starts nothing here. A finish's wait, b1's 3 or 4.5 s,
- *  comes before the results and holds the jobs as a run does.) */
-export const JOBS_AFTER_RESULTS_MS = 0;
-
-/** Round 12 (the g1 lane, G3): whether the bot jobs wait (GhostManager.holdJobs), by the phase and the time: they run on
- *  the boot and the title, and on the results from JOBS_AFTER_RESULTS_MS after the results came up (`resultsAt`, a
- *  frame's time: at once while it is 0); a run, the reel and the ride home hold them (round 11's rule,
- *  notes/r11-perf.md 3a and 3f). */
-export function jobsWait(phase: string, now: number, resultsAt: number): boolean {
-  if (phase === 'title' || phase === 'boot') return false;
-  return !(phase === 'results' && now - resultsAt >= JOBS_AFTER_RESULTS_MS);
-}
-
-/** Round 12 (DECISIONS 454, f2): the rules every bot job's riders ride: the window (the record's bit 30) beside round
- *  11's rules with their lines. The player rides the window too (windowrules.ts liveRules), but the lines only from run
- *  6, and not at all on the dev server's ?r11rules or ?r10rules, which this constant does not follow: a field before run
- *  6 rides lines its player does not have (notes/r12-f2.md, "The fields' lamplit lines"). */
-export const JOB_WINDOW = true;
-/** And the course those riders ride: the Ghost Tracks' (sim/ghosttracks.ts). */
-const JOB_RULES = 3;
-
-/** A Daily's or a Cup's pool job, as the worker is asked it: with the rules its riders ride (ghostdata.ts WorkerIn). */
-export function poolAsk(reqId: number, seed: number, count: number, salt: number, budgetRuns?: number, maxTicks?: number): Extract<WorkerIn, { type: 'pool' }> {
-  return { type: 'pool', reqId, seed, count, salt, budgetRuns, maxTicks, window: JOB_WINDOW, core: JOB_RULES };
-}
-
-/** The week's Trial field job, with the rules its riders ride. */
-export function trialAsk(reqId: number, week: string, maxTicks?: number): Extract<WorkerIn, { type: 'trial' }> {
-  return { type: 'trial', reqId, week, maxTicks, window: JOB_WINDOW, core: JOB_RULES };
+ *  which your results show, but a grudge or a rematch rides this. (One of The Twelve is raced as they rode against you.) */
+export function realStanding(t: Pick<GhostTrack, 'own' | 'pace' | 'finishTick' | 'distance'> & { entry?: GhostEntry }): Standing {
+  return t.own && !t.entry?.duel ? { time: t.own.finishTick >= 0 ? t.own.finishTick / t.pace / 60 : null, distance: t.distance } : trackStanding(t);
 }
 
 /** A pack rider's surge, as a share of its run: over three swings that is about 17% either side of its
@@ -249,111 +203,9 @@ export function unclock(t: Clocked, at: number): number {
   return Math.round((lo + hi) / 2);
 }
 
-/** Round 11 (the smooth1 lane): a bot job (GhostManager.botJob). Round 12 (the g1 lane, G3): its message, made for its
- *  request (`reqId` 0 while not posted to the bots' worker), how it reads the worker's answers (true once it was
- *  answered, and settled), and how it fails. (The j1 lane: and how far it has got in the worker it was posted to.) */
-interface BotJob extends JobPace {
-  ask: (reqId: number) => WorkerIn;
-  reqId: number;
-  take: (m: WorkerOut) => boolean;
-  fail: () => void;
-}
-
-/** Round 12 (the j1 lane): how far a bot job has got in the worker it was posted to, as the page has heard it. `posted`
- *  is when it was posted (performance.now(), ms); `done` of `of` the steps its worker last told (0 of 0 until it first
- *  tells); `told` each word, its steps done and the time its worker told it on the worker's own clock (ms; only the
- *  differences are read); `heard` when the page heard its first word and its last, on the page's clock (0 before). */
-export interface JobPace {
-  posted: number;
-  done: number;
-  of: number;
-  told: [number, number][];
-  heard: [number, number];
-}
-
-/** Round 12 (the j1 lane, DECISIONS 473): the share of its time a bot job has run from which a run's start lets it
- *  finish beside the run (GhostManager.holdJobs), its field kept as if it had finished on the results; under it the job
- *  is ended, as before, and begun again at the next results. */
-export const JOB_KEPT_FROM = 0.5;
-
-/** Round 12 (the j1 lane, its critic's j1): the share of its steps a job must have told to be let finish, whatever its
- *  time reads, so a misread never leaves more than 70% of a job beside a run. Half a job's time came with 31 to 51% of
- *  its steps told (33 whole jobs at 1x, 4x and 6x, notes/r12-j1.md): at 30% the floor ends none of them at half. */
-export const JOB_KEPT_STEPS = 0.3;
-
-/** Round 12 (the j1 lane, its critic's j1): a job's own time, with stalls left out (a worker frozen by an app switch, a
- *  frozen tab or a sleeping laptop, while the page's clock runs on). Each stretch of it counts at most what its steps
- *  would take at the job's rate now, times JOB_STRETCH: the stretch between two words by the steps between them, the
- *  stretch since its last word as JOB_QUIET_STEPS (a ride is two), the stretch from its post to its first word as
- *  JOB_START_STEPS. On this laptop (notes/r12-j1.md, 1715 words of 78 jobs at 1x, 4x and 6x) a stretch between two
- *  words on the worker's clock was at most 3.3 times its steps at the rate (99% under 1.7); the last word at a hold was
- *  at most 1.5 rides old; a new worker's first word, on a busy page, came at most 10.9 rides after its post. */
-export const JOB_STRETCH = 4;
-export const JOB_QUIET_STEPS = 2 * JOB_STRETCH;
-export const JOB_START_STEPS = 32;
-
-/** A job silent this long (its words' steps at its rate now, and this many ms at least) is stalled: under half, so a run's
- *  start ends it and the next results begin it again, as before the lane. On this laptop the page heard a job's words at
- *  most 3.9 rides apart (7.7 steps, 1.2 s, a long frame at 4x; 99% under 1.5 rides): twenty steps is ten rides, more
- *  than twice that; and 2 s holds it on a fast worker beside a page whose frame runs long. */
-export const JOB_STALL_STEPS = 20;
-export const JOB_STALL_MS = 2000;
-
-/** Round 12 (the j1 lane): the share of its time a bot job in flight has run, from its own progress on this device: the
- *  time it has run, against that and the time its steps not yet told would take at the rate it tells them now, over the
- *  later half of its steps told (a step a ride or a replay, bot/pool.ts RIDE_STEPS). Its worker's start and its first
- *  rides' set-up and warm-up are time it has run, but no part of the rate: on a slow CPU a new worker's first ride took
- *  three of its later ones, and a rate from its first word read a job at half its time as 39 to 45%; over the later
- *  half, 47 to 49% (notes/r12-j1.md). No constant and no other job's time: a slow CPU tells its steps slowly, and its
- *  time left is as long. The rate is the worker's own (its times in its words), so a page too busy to hear each word as
- *  it comes reads it right. The time it has run is the page's since its post, but with stalls left out (JOB_STRETCH),
- *  and a job silent too long is stalled and counts 0 (JOB_STALL_STEPS). A job told fewer than two words, or whose
- *  words' times cannot time its rate (a clock coarser than its steps), has no rate yet and counts 0; one that has told
- *  its last step, 1. A replay costs about half a ride or less (two steps a ride), so the time left errs long if at all. */
-export function jobShare(j: JobPace, now: number): number {
-  if (j.of <= 0) return 0;
-  if (j.done >= j.of) return 1;
-  const w = j.told;
-  const n = w.length;
-  if (n < 2) return 0;
-  const [done, lastAt] = w[n - 1];
-  // (From its first word at half its steps told so far, or the word before its last.)
-  let k = 0;
-  while (k < n - 2 && w[k][0] * 2 < done) k++;
-  const [from, fromAt] = w[k];
-  // (A clock clamped coarser than its steps can read a stretch of them as no time: no rate, not "no time left".)
-  if (done <= from || lastAt <= fromAt) return 0;
-  const step = (lastAt - fromAt) / (done - from);
-  const quiet = Math.max(0, now - j.heard[1]);
-  if (quiet > Math.max(JOB_STALL_STEPS * step, JOB_STALL_MS)) return 0;
-  let ran = Math.min(j.heard[0] - j.posted, JOB_START_STEPS * step) + Math.min(quiet, JOB_QUIET_STEPS * step);
-  for (let i = 1; i < n; i++) ran += Math.min(w[i][1] - w[i - 1][1], JOB_STRETCH * step * (w[i][0] - w[i - 1][0]));
-  // (Words the page heard late, behind a long frame, would count their wait twice: never more than the page's own time.)
-  ran = Math.min(ran, now - j.posted);
-  const left = (j.of - done) * step;
-  return ran > 0 ? ran / (ran + left) : 0;
-}
-
-/** Whether a job a run finds in flight is let finish: from half its time (jobShare, JOB_KEPT_FROM) with 30% of its steps
- *  told (JOB_KEPT_STEPS). So at most half a job rides beside the run, and usually less; and were its time misread, never
- *  more than 70% of it. */
-export function jobKept(j: JobPace, now: number): boolean {
-  return j.of > 0 && j.done >= JOB_KEPT_STEPS * j.of && jobShare(j, now) >= JOB_KEPT_FROM;
-}
-
-/** Round 12 (the j1 lane): whether a run's start may let a job past half finish (jobKept), by the save's runs before
- *  it: on every run but a fresh save's first. Per save, not per session: a save's results offer the Daily only from its
- *  third run (goals.ts DAILY_FROM_RUNS), so the title's Daily finished beside a fresh save's run 1 is no field it could
- *  ride next, and that ride keeps every core. A returning save's first ride of a session does carry a title's job past
- *  half: that is what gives a quick title "Today's Daily" on run 2 (the main lane's call, notes/r12-j1.md). */
-export function jobsMayFinish(runs: number): boolean {
-  return runs > 0;
-}
-
 export class GhostManager {
   tracks: GhostTrack[] = [];
   private worker: Worker | null = null;
-  private poolWaiters = new Map<number, (g: PoolGhostData[]) => void>();
   private generation = 0;
   /** Reading your pace (pacer.ts): the next reading's tick, your place and speed at the last one. */
   private paceAt = PACE_FROM;
@@ -363,6 +215,7 @@ export class GhostManager {
   private readers = 0;
   /** Any rider of this field rides in the pack. */
   private packed = false;
+  private guarded = false;
   /** Your quickest reading this run (the opener sees you slow against it, pacer.ts openerLead). */
   private openerPeak = 0;
   /** How far the sled has been left to itself, 0 to 1 (pacer.ts leftAlone): the riders reading it ride on. Set a frame. */
@@ -378,13 +231,6 @@ export class GhostManager {
    *  lifted over it as you are (shortrun.ts greatLift). Null on every other run. */
   great: Ramp | null = null;
   onReady: (() => void) | null = null;
-  /** Round 11 (the smooth1 lane): the bot jobs (the Daily's, the Cup's and the Trial's riders) not yet answered, and
-   *  whether a run holds them (holdJobs). Round 12 (the g1 lane, G3): in the order asked, all in one worker of their own
-   *  (`bots`), made once and kept while it idles, so the results no longer start a worker a job. */
-  private readonly jobs: BotJob[] = [];
-  private jobsHeld = false;
-  private bots: Worker | null = null;
-
   constructor() {
     try {
       this.worker = new Worker(new URL('../workers/ghost.worker.ts', import.meta.url), { type: 'module' });
@@ -408,8 +254,6 @@ export class GhostManager {
       t.samples = m.samples;
       const end = m.finishTick >= 0 ? m.finishTick : m.ticks;
       t.map = slowMap(m.frames, m.samples, t.pace, end);
-      const lost = t.entry.duel ? slipsFor(t.entry.duel.lost) : null;
-      if (lost?.n) ({ map: t.map, slips: t.slips } = slipMap(t.map, m.frames, m.samples, t.pace, end, lost.n, lost.each, hashString(t.entry.name)));
       t.swingEnd = Math.round(end / t.pace);
       if (t.entry.kind === 'pool' && t.entry.role) t.swing = PACK_SWING * t.swingEnd * (t.entry.id % 2 === 0 ? 1 : -1);
       const at = (tick: number): number => (tick < 0 ? tick : unclock(t, tick));
@@ -420,7 +264,7 @@ export class GhostManager {
       t.distance = m.distance;
       t.tricks = t.pace === 1 && t.swing === 0 ? m.tricks : m.tricks.map((v, i) => (i % 4 === 0 ? at(v) : v));
       t.read = { ticks: m.ticks, crashTick: m.crashTick, finishTick: m.finishTick, stageTicks: m.stageTicks, tricks: m.tricks };
-      if (t.entry.reads || t.entry.pack) t.own = t.read;
+      if (t.entry.reads || t.entry.pack || t.entry.duel) t.own = t.read;
       // (Round 8, the first pass: a first run's opener left the line a moment before you, pacer.ts OPENER_HEAD.)
       if (t.entry.reads && this.tracks.filter((k) => k.entry.reads).indexOf(t) === openerOf(this.readers)) {
         t.warp = { from: 0, at: OPENER_HEAD, rate: t.rate };
@@ -431,18 +275,10 @@ export class GhostManager {
       }
       t.ready = m.samples > 0;
       if (this.tracks.every((k) => k.ready)) this.onReady?.();
-    } else if (m.type === 'pool') {
-      this.poolWaiters.get(m.reqId)?.(m.ghosts);
-      this.poolWaiters.delete(m.reqId);
     } else if (m.type === 'error') {
-      if (m.id < 0) {
-        this.poolWaiters.get(-m.id)?.([]);
-        this.poolWaiters.delete(-m.id);
-      } else {
-        const t = this.tracks.find((k) => k.entry.id === m.id);
-        if (t) this.tracks.splice(this.tracks.indexOf(t), 1);
-        console.warn('[ghosts] replay failed', m.message);
-      }
+      const t = this.tracks.find((k) => k.entry.id === m.id);
+      if (t) this.tracks.splice(this.tracks.indexOf(t), 1);
+      console.warn('[ghosts] replay failed', m.message);
     }
   }
 
@@ -451,14 +287,13 @@ export class GhostManager {
     this.generation++;
     this.tracks = entries.map((e, i) => ({
       entry: { ...e, id: this.generation * 1000 + i },
-      pace: e.duel?.pace ?? paceOf(e.record),
-      slips: [],
+      pace: paceOf(e.record),
       swing: 0,
       swingEnd: 0,
       map: null,
       warp: null,
       power: -1,
-      rate: e.duel?.pace ?? paceOf(e.record),
+      rate: paceOf(e.record),
       own: null,
       read: null,
       ready: false,
@@ -481,6 +316,7 @@ export class GhostManager {
     this.paceV = 0;
     this.readers = this.tracks.filter((t) => t.entry.reads).length;
     this.packed = this.tracks.some((t) => t.entry.pack);
+    this.guarded = this.tracks.some((t) => t.entry.duel);
     this.openerPeak = 0;
     this.leftAlone = 0;
     const msg: WorkerIn = { type: 'replay', jobs: this.tracks.map((t) => ({ id: t.entry.id, record: t.entry.record })) };
@@ -507,137 +343,6 @@ export class GhostManager {
     let n = 1;
     for (const t of this.tracks) if (t.ready || t.frames === null) n++;
     return n;
-  }
-
-  /** Round 8, the trials lane: the week's Trial field (trialfield.ts) in its own short-lived worker, as the Cup's pool
-   *  is: its riders, and each one's tally for the medal's targets. Empty when the worker fails. */
-  generateTrial(week: string, maxTicks?: number): Promise<{ ghosts: PoolGhostData[]; tallies: TrialTallyData[] }> {
-    return new Promise((resolve) => {
-      const none = { ghosts: [], tallies: [] };
-      this.botJob(
-        (reqId): WorkerIn => trialAsk(reqId, week, maxTicks),
-        (m, reqId) => (m.type === 'trial' && m.reqId === reqId ? { ghosts: m.ghosts, tallies: m.tallies } : m.type === 'error' && m.id === -reqId ? none : undefined),
-        none,
-        resolve,
-      );
-    });
-  }
-
-  /**
-   * Round 11 (the smooth1 lane): a bot job, started now, or once the run that holds the jobs is over (holdJobs). `ask`
-   * makes its message, `answer` reads the worker's (undefined: not its answer), `fail` is what a worker that fails
-   * gives. Round 12 (the g1 lane, G3): every job in one worker of the bots' own (so a race's replays never queue behind
-   * them), made at the first job and kept while it idles; its jobs are posted in the order asked and answered in turn.
-   * Until round 12 each job made a worker of its own, and every results screen made one again for each job a run had
-   * stopped (holdJobs): a worker's start a job.
-   */
-  private botJob<T>(ask: (reqId: number) => WorkerIn, answer: (m: WorkerOut, reqId: number) => T | undefined, fail: T, resolve: (v: T) => void): void {
-    const job: BotJob = { ask, reqId: 0, take: () => false, fail: () => undefined, posted: 0, done: 0, of: 0, told: [], heard: [0, 0] };
-    const settle = (v: T): void => {
-      const i = this.jobs.indexOf(job);
-      if (i >= 0) this.jobs.splice(i, 1);
-      resolve(v);
-    };
-    job.take = (m) => {
-      if (!job.reqId) return false;
-      const v = answer(m, job.reqId);
-      if (v === undefined) return false;
-      settle(v);
-      return true;
-    };
-    job.fail = () => settle(fail);
-    this.jobs.push(job);
-    if (!this.jobsHeld) this.postJobs();
-  }
-
-  /** The jobs not yet posted, posted in order to the bots' worker (made now if there is none). A worker that cannot be
-   *  made fails them all; one that fails fails the jobs posted to it, and the rest go to a new one. (Round 12, the j1
-   *  lane: one at a time, the next once the last is answered, so a job let finish beside a run has none queued behind it
-   *  in the worker. The jobs were mostly asked one after another already: the Cup's from the Daily's answer, the
-   *  Trial's from the Cup's.) */
-  private postJobs(): void {
-    if (!this.jobs.length || this.jobs.some((j) => j.reqId)) return;
-    let w = this.bots;
-    if (!w) {
-      try {
-        w = new Worker(new URL('../workers/ghost.worker.ts', import.meta.url), { type: 'module' });
-      } catch {
-        for (const job of this.jobs.slice()) job.fail();
-        return;
-      }
-      const made = w;
-      made.onmessage = (e: MessageEvent<WorkerOut>) => {
-        // (A worker this queue has ended answers nothing: its jobs are posted again, under new asks.)
-        if (this.bots !== made) return;
-        const m = e.data;
-        if (m.type === 'progress') {
-          const job = this.jobs.find((j) => j.reqId === m.reqId);
-          if (job) {
-            const t = performance.now();
-            if (!job.told.length) job.heard[0] = t;
-            job.heard[1] = t;
-            job.done = m.done;
-            job.of = m.of;
-            job.told.push([m.done, m.at]);
-          }
-          return;
-        }
-        for (const job of this.jobs) {
-          if (!job.take(m)) continue;
-          // (The next job goes now, unless a run holds them: one let finish beside a run starts none after it.)
-          if (!this.jobsHeld) this.postJobs();
-          break;
-        }
-      };
-      made.onerror = () => {
-        made.terminate();
-        if (this.bots !== made) return;
-        this.bots = null;
-        for (const job of this.jobs.filter((j) => j.reqId)) job.fail();
-        if (!this.jobsHeld) this.postJobs();
-      };
-      this.bots = w;
-    }
-    const job = this.jobs[0];
-    job.reqId = nextReq++;
-    Object.assign(job, { posted: performance.now(), done: 0, of: 0, told: [], heard: [0, 0] });
-    w.postMessage(job.ask(job.reqId));
-  }
-
-  /**
-   * Round 11 (the smooth1 lane, notes/r11-perf.md 3a and 3f): the bot jobs never ride beside a run. A run that starts
-   * stops every job in flight (its worker ended, the job kept), and the title or the results start them again from the
-   * top: each is seconds of a core (2.7 s for the Daily's on this laptop when quiet, 56 s under load), and one beside a
-   * run's first seconds cost High 16 to 18 more missed vsyncs. A job has no point to pause at, so one stopped is begun
-   * again; it is made the same however often it is begun. Round 12 (the g1 lane, G3): the bots' worker is ended only
-   * with a job in it; an idle one is kept, so the next results post to it with no worker to start. (The j1 lane,
-   * DECISIONS 473: a job past half its time, jobKept, is let finish beside the run, in the kept worker, and settles as
-   * it would have on the results, its field the same; the next job waits for the results. On a slow CPU the jobs were
-   * ended at every Run Again and no field came between runs; on mains a quick title's Daily was ended a moment short.
-   * Its price is the rest of that job beside the run's start: notes/r12-j1.md.)
-   */
-  holdJobs(on: boolean, mayFinish = true): void {
-    if (on === this.jobsHeld) return;
-    this.jobsHeld = on;
-    if (!on) return this.postJobs();
-    const job = this.jobs.find((j) => j.reqId);
-    if (this.bots && job && !(mayFinish && jobKept(job, performance.now()))) {
-      this.bots.terminate();
-      this.bots = null;
-      for (const j of this.jobs) j.reqId = 0;
-    }
-  }
-
-  /** Runs the bot in its own short-lived worker so race replays are never queued behind it. */
-  generatePool(seed: number, count: number, salt: number, budgetRuns?: number, maxTicks?: number): Promise<PoolGhostData[]> {
-    return new Promise((resolve) => {
-      this.botJob(
-        (reqId): WorkerIn => poolAsk(reqId, seed, count, salt, budgetRuns, maxTicks),
-        (m, reqId) => (m.type === 'pool' && m.reqId === reqId ? m.ghosts : m.type === 'error' && m.id === -reqId ? [] : undefined),
-        [] as PoolGhostData[],
-        resolve,
-      );
-    });
   }
 
   /** Interpolated pose of a ghost at a (fractional) sim tick. */
@@ -682,10 +387,6 @@ export class GhostManager {
     out.dashing = (flags1 & FLAG_DASHING) !== 0;
     out.warded = (flags1 & FLAG_WARDED) !== 0;
     out.fall = flags1 & FLAG_FALLING ? 1 : flags1 & FLAG_DOWN ? 2 : flags1 & FLAG_UP ? 3 : 0;
-    if (t.slips.length) {
-      const own = (pos + 1) * SAMPLE_EVERY;
-      for (const s of t.slips) if (own >= s.from && own < s.to) out.fall = own < s.from + (s.to - s.from) * 0.4 ? 1 : own < s.from + (s.to - s.from) * 0.7 ? 2 : 3;
-    }
     unpackTrick(flags1, out);
     // (The core ride: a rider whose own record rode the ramp is where it was; one from the rules before is lifted.)
     if (this.great !== null && !ramped(t.entry)) {
@@ -760,7 +461,7 @@ export class GhostManager {
   /** A first run's riders read you (pacer.ts). Cheap and rare: once a quarter of a second, and never
    *  with no rider reading. riding is false once your run is over: they ride on at the rate they had. */
   pace(tick: number, z: number, riding: boolean, finishZ = FINISH_Z, open = PACE_OPEN): void {
-    if ((this.readers === 0 && !this.packed) || tick < this.paceAt) return;
+    if ((this.readers === 0 && !this.packed && !this.guarded) || tick < this.paceAt) return;
     this.paceAt = tick + PACE_EVERY;
     // (The opener reads your speed now, not the eased one: it looks over its shoulder.)
     const vNow = tick > this.paceTick ? ((z - this.paceZ) * 60) / (tick - this.paceTick) : 0;
@@ -769,6 +470,7 @@ export class GhostManager {
     this.paceZ = z;
     this.paceTick = tick;
     if (this.packed) this.packRide(tick, z, riding, finishZ);
+    if (this.guarded) this.guardRide(tick, z, riding, finishZ);
     // (Round 9: the course's own line and last stage.)
     const reads = riding && reading(z, finishZ, open);
     const aim = z + (this.paceV * PACE_AIM) / 60;
@@ -836,6 +538,24 @@ export class GhostManager {
       else if (to < finishZ) t.rate = paceRate(t.rate, (this.ownAt(t, to, s) - own) / PACE_AIM, PACK_MIN, PACK_MAX);
       const flying = (t.frames![s * FRAME_STRIDE + F_FLAGS] & FLAG_GROUNDED) === 0;
       this.rewarp(t, o, tick, own, flying ? Math.max(t.rate, PACK_AIR) : t.rate);
+    }
+  }
+
+  /** One of The Twelve you race head to head (pacer.ts GUARD_OPEN): beside you until the last stretch, then on at the pace
+   *  they have ridden the race at. */
+  private guardRide(tick: number, z: number, riding: boolean, finishZ: number): void {
+    const aim = z + (this.paceV * PACE_AIM) / 60;
+    for (const t of this.tracks) {
+      if (!t.entry.duel || !t.ready || !t.frames || !t.own) continue;
+      const own = clock(t, tick);
+      if (own >= (t.own.finishTick >= 0 ? t.own.finishTick : t.own.ticks)) continue;
+      const s = Math.max(0, Math.min(t.samples - 1, Math.round(own / SAMPLE_EVERY - 1)));
+      const answers = riding && reading(z, finishZ, GUARD_OPEN);
+      const hunts = answers && (t.entry.duel.lead >= -GUARD_SHOULDER || reading(z, finishZ, GUARD_OPEN + GUARD_LETS_GO)) && t.frames[s * FRAME_STRIDE + F_Z] < z;
+      t.rate = guardRate(t.rate, answers ? (this.ownAt(t, aim + guardGap(t.entry.duel.lead, aim, finishZ) + GUARD_IDLE * this.leftAlone, s) - own) / PACE_AIM : guardLast((own - 60 * (t.spent ?? 0)) / Math.max(1, tick), t.spent ?? 0), hunts ? (this.ownAt(t, z + (this.paceV * GUARD_HUNT_AIM) / 60 - GUARD_SHOULDER, s) - own) / GUARD_HUNT_AIM : 0);
+      if (t.rate > 1) t.spent = (t.spent ?? 0) + ((t.rate - 1) * PACE_EVERY) / 60;
+      const flying = (t.frames[s * FRAME_STRIDE + F_FLAGS] & FLAG_GROUNDED) === 0;
+      this.rewarp(t, t.own, tick, own, flying ? Math.max(t.rate, GUARD_AIR) : t.rate);
     }
   }
 
@@ -1017,7 +737,5 @@ export class GhostManager {
   dispose(): void {
     this.worker?.terminate();
     this.worker = null;
-    this.bots?.terminate();
-    this.bots = null;
   }
 }

@@ -150,28 +150,24 @@ describe('Ride Again', () => {
 
 describe('the one line on the results', () => {
   const base = { friend: null, grudge: null, event: null };
-  const rung = '1.6 s from Tess and Rank 2.';
-  const gold = '0.4 s from gold in Stage 2.';
   const decided = { text: 'You lost 2.1 s to Mila in Stage 2.', grudge: true, friend: false };
   const plain = { text: 'Mila beat you by 1.2 s. Mila will be waiting.', strong: false };
   const settled = { text: 'Grudge settled with Mila.', strong: true };
 
   it('keeps the old order over the hooks: friend, Daily, then a settled grudge', () => {
-    expect(resultsRaceLine({ ...base, friend: 'You beat Mila by 1.2 s.', rung, gold })?.tone).toBe('friend');
-    expect(resultsRaceLine({ ...base, daily: 'Daily: Silver.', rung, gold })?.text).toBe('Daily: Silver.');
-    expect(resultsRaceLine({ ...base, grudge: settled, rung, gold })?.text).toBe(settled.text);
+    expect(resultsRaceLine({ ...base, friend: 'You beat Mila by 1.2 s.' })?.tone).toBe('friend');
+    expect(resultsRaceLine({ ...base, daily: 'Daily: Silver.' })?.text).toBe('Daily: Silver.');
+    expect(resultsRaceLine({ ...base, grudge: settled })?.text).toBe(settled.text);
   });
 
-  it('then runs the hooks in the brief\'s order: a rung, a gold, a grudge, the Daily', () => {
-    const all = { ...base, grudge: plain, rung, gold, dailyOpen: "Today's Daily is still open." };
-    expect(resultsRaceLine(all)).toEqual({ text: rung, tone: 'rung' });
-    expect(resultsRaceLine({ ...all, rung: null })).toEqual({ text: gold, tone: 'medal' });
-    expect(resultsRaceLine({ ...all, rung: null, gold: null })).toEqual({ text: plain.text, tone: 'grudge' });
-    expect(resultsRaceLine({ ...all, rung: null, gold: null, grudge: null })?.text).toBe("Today's Daily is still open.");
+  it('then runs the hooks in the brief\'s order: a grudge, the Daily', () => {
+    const all = { ...base, grudge: plain, dailyOpen: "Today's Daily is still open." };
+    expect(resultsRaceLine({ ...all })).toEqual({ text: plain.text, tone: 'grudge' });
+    expect(resultsRaceLine({ ...all, grudge: null })?.text).toBe("Today's Daily is still open.");
   });
 
   it('never stacks: one result, whatever is true', () => {
-    const r = resultsRaceLine({ friend: 'a', daily: 'b', grudge: settled, crash: 'c', event: 'd', rung, gold, decided, dailyOpen: 'e' });
+    const r = resultsRaceLine({ friend: 'a', daily: 'b', grudge: settled, crash: 'c', event: 'd', decided, dailyOpen: 'e' });
     expect(r?.text).toBe('a');
   });
 
@@ -186,10 +182,8 @@ describe('the one line on the results', () => {
     expect(resultsRaceLine({ ...base, event: 'The yeti was 130 m away.', decided })?.tone).toBe('event');
   });
 
-  it('asks you to ride the Daily only while it is open, and names a streak at stake', () => {
-    expect(dailyHook(0, false)).toBe('Today’s race is still open.');
-    expect(dailyHook(1, false)).toBe('Today’s race is still open.');
-    expect(dailyHook(3, false)).toBe('Ride today’s race to keep your 3\u00a0days in a row.');
-    expect(dailyHook(3, true)).toBeNull();
+  it('asks you to ride the Daily only while it is open, and never holds a run of days over you', () => {
+    expect(dailyHook(false)).toBe('Today’s race is still open.');
+    expect(dailyHook(true)).toBeNull();
   });
 });

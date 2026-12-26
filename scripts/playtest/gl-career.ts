@@ -22,7 +22,10 @@ for (const seed of opt('seed', '0').split(',')) {
     const gaps = r.facts.time === null ? [] : field.filter((q) => q.time !== null).map((q) => (q.time as number) - (r.facts.time as number));
     const near = gaps.length ? Math.min(...gaps.map(Math.abs)).toFixed(1) : '-';
     const now = (r.after.open as string[]).filter((id) => !open.has(id) && open.add(id));
+    // (The guard's gap at the line: plus, they won by it.)
+    const g = field.find((q) => q.guard);
+    const guard = !g ? '' : r.facts.time === null || g.time === null ? '  guard wreck' : `  guard ${(r.facts.time - g.time).toFixed(1)}`;
     const end = r.facts.time === null ? `wreck ${r.facts.distance.toFixed(0)} m` : `${r.facts.time.toFixed(0)} s`;
-    console.log(`${pilot} ${seed} run ${String(r.n).padStart(2)}  ${r.facts.key.slice(0, 10).padEnd(10)}  ${end.padStart(12)}  ${place}/${field.length + 1}  nearest ${near} s  within 1.5 s ${Math.round((100 * r.facts.close) / Math.max(1, r.facts.raced))}%  in view ${Math.round((100 * r.facts.inView) / Math.max(1, r.facts.raced))}%  led ${Math.round((100 * r.facts.led) / Math.max(1, r.facts.raced))}%  alone ${(r.facts.alone / 60).toFixed(0)} s  wall ${Math.round((100 * r.facts.wall) / Math.max(1, r.facts.raced))}%  passed ${r.facts.sum.ghostsPassed}  falls ${r.facts.tumbles}  clock ${(clock / 60).toFixed(1)} min${now.length ? '  OPENS ' + now.join(', ') : ''}`);
+    console.log(`${pilot} ${seed} run ${String(r.n).padStart(2)}  ${r.facts.key.slice(0, 10).padEnd(10)}  ${end.padStart(12)}  ${place}/${field.length + 1}  nearest ${near} s  within 1.5 s ${Math.round((100 * r.facts.close) / Math.max(1, r.facts.raced))}%  in view ${Math.round((100 * r.facts.inView) / Math.max(1, r.facts.raced))}%  led ${Math.round((100 * r.facts.led) / Math.max(1, r.facts.raced))}%  hunted ${r.facts.led ? Math.round((100 * r.facts.hunted) / r.facts.led) : 0}%  company ${Math.round((100 * r.facts.company) / Math.max(1, r.facts.raced))}%  alone ${(r.facts.alone / 60).toFixed(0)} s  wall ${Math.round((100 * r.facts.wall) / Math.max(1, r.facts.raced))}%  passed ${r.facts.sum.ghostsPassed}  falls ${r.facts.tumbles}${guard}  clock ${(clock / 60).toFixed(1)} min${now.length ? '  OPENS ' + now.join(', ') : ''}`);
   }
 }

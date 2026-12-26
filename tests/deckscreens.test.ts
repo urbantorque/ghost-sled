@@ -3,7 +3,6 @@ import { type Deck, slotsOf } from '../src/ui/deck';
 import { BOOKS } from '../src/ui/deck/books';
 import { GARAGE } from '../src/ui/deck/garage';
 import { MISSIONS_DECK } from '../src/ui/deck/missions';
-import { NIGHT } from '../src/ui/deck/night';
 import { PAUSE } from '../src/ui/deck/pause';
 import { REEL } from '../src/ui/deck/reel';
 import { SETTINGS } from '../src/ui/deck/settings';
@@ -12,7 +11,6 @@ import { TITLE } from '../src/ui/deck/title';
 import { TWELVE_DECK } from '../src/ui/deck/twelve';
 import { NAMES } from '../src/ui/deck/names';
 import { PIECES } from '../src/ui/deck/pieces';
-import { TRIAL } from '../src/ui/deck/trial';
 import { PHOTO } from '../src/ui/deck/photo';
 import { KEYS } from '../src/ui/deck/keys';
 import { BOOT } from '../src/ui/deck/boot';
@@ -32,7 +30,7 @@ import { namesOf, sentences, slop, termsIn, words } from '../scripts/playtest/r1
 
 // (Round 10, wave B: the closed data's names, a set piece's chips, the Trial, photo mode, the keys, the page's own words,
 // and the run's, the results' and Details' decks, which the other wave A lanes wrote and this lane added to.)
-const DECKS: Record<string, Deck> = { title: TITLE, rooms: ROOMS, books: BOOKS, twelve: TWELVE_DECK, garage: GARAGE, missions: MISSIONS_DECK, settings: SETTINGS, pause: PAUSE, night: NIGHT, reel: REEL, names: NAMES, pieces: PIECES, trial: TRIAL, photo: PHOTO, keys: KEYS, boot: BOOT, hud: HUD, results: RESULTS, details: DETAILS, howto: HOWTO, fps: FPS, log: LOG };
+const DECKS: Record<string, Deck> = { title: TITLE, rooms: ROOMS, books: BOOKS, twelve: TWELVE_DECK, garage: GARAGE, missions: MISSIONS_DECK, settings: SETTINGS, pause: PAUSE, reel: REEL, names: NAMES, pieces: PIECES, photo: PHOTO, keys: KEYS, boot: BOOT, hud: HUD, results: RESULTS, details: DETAILS, howto: HOWTO, fps: FPS, log: LOG };
 
 /** Every form of every entry, with its id. */
 const forms = (d: Deck): Array<{ id: string; text: string }> =>

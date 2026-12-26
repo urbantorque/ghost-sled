@@ -74,7 +74,7 @@ function runOf(over: Partial<DirectorRun> = {}): DirectorRun {
 }
 
 function track(id: number, kind: GhostTrack['entry']['kind'] = 'pool', name = `G${id}`): GhostTrack {
-  return { entry: { id, name, kind, score: 0, record: '' }, ready: true, frames: null, power: -1, pace: 1, swing: 0, swingEnd: 0, map: null, warp: null, rate: 1, own: null, read: null, slips: [], samples: 1, ticks: 0, crashTick: -1, finishTick: -1, stageTicks: [], distance: 0, tricks: null, status: 0, passed: false, passedTimes: 0, crashSeen: false };
+  return { entry: { id, name, kind, score: 0, record: '' }, ready: true, frames: null, power: -1, pace: 1, swing: 0, swingEnd: 0, map: null, warp: null, rate: 1, own: null, read: null, samples: 1, ticks: 0, crashTick: -1, finishTick: -1, stageTicks: [], distance: 0, tricks: null, status: 0, passed: false, passedTimes: 0, crashSeen: false };
 }
 
 function pose(z: number, x = 0, done = false): GhostPose {
@@ -710,7 +710,7 @@ describe('the race', () => {
     const r = new Rig();
     const a = track(1);
     const b = track(2);
-    a.entry.duel = { pace: 1, lost: 0 };
+    a.entry.duel = { lead: 0 };
     r.tracks = [a, b];
     const at = (bram: number, other: number): number | undefined => {
       r.poses.set(1, pose(r.sim.s.z + bram));
@@ -1063,7 +1063,7 @@ describe('the race', () => {
     r.idle(3);
     expect(next()).toEqual({ id: 3, gap: -210 });
     // The rider of a gate race holds it, wherever the rest are, until they are over the line.
-    a.entry.duel = { pace: 1, lost: 0 };
+    a.entry.duel = { lead: 0 };
     r.poses.set(1, pose(z + 88));
     r.poses.set(2, pose(z + 4));
     r.idle(1);

@@ -18,6 +18,7 @@ import { FarShadow } from './farshadow';
 import { GHOST_COLORS, GhostVisuals } from './ghosts';
 import { standable, visualGround } from './ground';
 import { placeGraves, type GravePlace } from './graves';
+import type { HuntLight } from './huntlight';
 import type { LandingAid } from './landing';
 import { LakeMirror } from './lakemirror';
 import { Life } from './life';
@@ -416,6 +417,8 @@ export class World {
   /** (Round 10, the load3 lane: null until the run's pieces are in, loadRunWorlds.) */
   chaos: ChaosVisuals | null = null;
   landing: LandingAid | null = null;
+  /** The rider on your tail's light on the snow (huntlight.ts), with the run's pieces. */
+  hunt: HuntLight | null = null;
   readonly life: Life;
   /** Markers strobing past along the corridor's edges, a slough of snow off a bank, and the moments the
    *  sim hands the picture (speedposts.ts, sloughs.ts, moments.ts). */
@@ -1408,6 +1411,7 @@ export class World {
     this.ghosts.setCourse(c);
     this.chaos?.setCourse(c);
     this.landing?.setCourse(c);
+    this.hunt?.setCourse(c);
     this.speedPosts.setCourse(c);
     this.trackSnow.setCourse(c);
     this.marks.setCourse(c);
@@ -1853,6 +1857,8 @@ export class World {
     // An airborne sled's contact shadow is kept inside the chase camera's frame (landing.ts).
     this.landing.eye = this.cam.camera;
     this.landing.painted = !q.shadows;
+    this.hunt = new m.HuntLight(this.course);
+    this.landing.root.add(this.hunt.root);
     const sp = (this.spirit = new m.SpiritFx(this.particles, this.cam.camera));
     sp.setCourse(this.course);
     sp.setQuality(q.particleBudget, q.bloom);
@@ -2477,6 +2483,7 @@ export class World {
       if (v.mode !== 'run') landing.deepGrab = false;
       landing.update(s, v.sim ? v.sim.gravity : 9.81, v.airTicks, dt, showRider && v.mode === 'run' && !this.rider.crashing && !this.moments.tumbling);
     }
+    this.hunt?.update(v.mode === 'run' && !s.crashed && !s.finished && !this.ghostsOff ? this.hunter(v.ghostPoses, s.z) : null, s, dt, feel.reduced);
     this.updateBands(v, feel, s, dt);
     // While the results frame the wreck, gifts within about 3 m of it clear away (the gift shader's
     // CLEAR_FOCUS path), shrinking over a moment rather than popping.
@@ -3026,6 +3033,13 @@ export class World {
     const top = this.charmGates!.crown(g, b.lane, this.fxA);
     this.particles.ring(top, col, low ? 12 : 26, 3.4, null, 4, 1.6, 0.55, 0.22);
     this.particles.sparkle(this.fxB.set(v.snap.x, v.snap.y + 0.9, -v.snap.z), col, low ? 8 : 16, 2.2, 0.5, 0.2, this.riderCarrier(v.snap), 0.6);
+  }
+
+  /** The rider on your tail (DECISIONS 533, huntlight.ts): the nearest of all of them, when that one is behind you. */
+  private hunter(poses: Map<number, GhostPose | null>, z: number): GhostPose | null {
+    let best: GhostPose | null = null;
+    for (const p of poses.values()) if (p && !p.done && p.fall === 0 && (!best || Math.abs(p.z - z) < Math.abs(best.z - z))) best = p;
+    return best && best.z < z + 1.5 ? best : null;
   }
 
   /** Round 8: a showdown. Its marker stands 300 m on with a band of the rival's colour; decided, it bursts in the

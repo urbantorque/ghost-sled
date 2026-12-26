@@ -34,7 +34,7 @@ import {
   tallyLine,
   waitingRider,
 } from '../src/game/twelve';
-import { GATES, gateOf, groundOf } from '../src/game/gates';
+import { GATES, groundOf } from '../src/game/gates';
 import { ChaosEvent, Mood } from '../src/sim/chaos';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { recordToString } from '../src/sim/replay';
@@ -255,11 +255,9 @@ describe('a duel', () => {
     expect(out.some((p) => p.kind === 'you')).toBe(true);
   });
 
-  it('says who and what time to beat as it starts', () => {
-    expect(duelStartLine({ kind: 'duel', rider: riderByKey('bram')! }, fin(132.8))).toEqual({ text: 'Beat Bram', sub: 'Beat 2:12.8 on Pinecrest' });
-    expect(gateOf('bram')?.ease).toBeGreaterThan(1);
-    expect(duelStartLine({ kind: 'duel', rider: riderByKey('bram')! }, null).sub).toBe('Finish ahead on Pinecrest');
-    expect(duelStartLine({ kind: 'final' }, null).text).toBe('The last race');
+  it('says who to finish ahead of as it starts', () => {
+    expect(duelStartLine({ kind: 'duel', rider: riderByKey('bram')! })).toEqual({ text: 'Beat Bram', sub: 'Finish ahead on Pinecrest' });
+    expect(duelStartLine({ kind: 'final' }).text).toBe('The last race');
   });
 });
 

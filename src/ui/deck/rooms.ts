@@ -17,9 +17,6 @@ export const ROOMS = {
   'rooms.goal.lastAria': 'Go to {mountain} for the last race',
   'rooms.goal.open': 'Open {mountain}',
   'rooms.goal.crown': 'All Twelve Beaten',
-  'rooms.medal.1': 'Bronze',
-  'rooms.medal.2': 'Silver',
-  'rooms.medal.3': 'Gold',
 
   // ---- your days in a row
   'rooms.days.head': { one: '1 day in a row', other: '{n} days in a row' },
@@ -28,44 +25,16 @@ export const ROOMS = {
   'rooms.days.start': 'Ride today to start one.',
 
   // ---- today's Daily and today's goals
-  'rooms.daily.head': 'New Every Day',
-  'rooms.daily.line': 'The same mountain for everyone today.',
   // The day's board of real riders, where a build has one.
   'rooms.daily.board': 'Fastest riders today: {of} posted',
   'rooms.daily.boardOne': 'Fastest rider today: 1 posted',
   'rooms.daily.boardNone': 'Finish today’s race and be the first to post a time.',
   'rooms.daily.boardAria': 'Today’s fastest riders',
-  'rooms.daily.medal': 'You won {medal} today.',
-  'rooms.daily.medalBest': 'You won {medal} today, best {time}.',
   // (Each goal, game/contracts.ts contractText: what to do, then where, as one sentence.)
-  'rooms.goal.finish': 'Finish a run{on}.',
-  'rooms.goal.passes': { one: 'Pass 1 ghost{on}.', other: 'Pass {n} ghosts{on}.' },
-  'rooms.goal.perfects': { one: 'Land 1 jump perfectly{on}.', other: 'Land {n} jumps perfectly{on}.' },
-  'rooms.goal.setPieces': { one: 'Win a challenge{on}.', other: 'Win {n} challenges{on}.' },
-  'rooms.goal.tricks': { one: 'Land a trick{on}.', other: 'Land {n} different tricks{on}.' },
-  'rooms.goal.lights': { one: 'Take 1 light{on}.', other: 'Take {n} lights{on}.' },
-  'rooms.goal.nearMisses': { one: 'Get 1 near miss{on}.', other: 'Get {n} near misses{on}.' },
-  'rooms.goal.dashes': { one: 'Boost once{on}.', other: 'Boost {n} times{on}.' },
-  'rooms.goal.stageGold': 'Win gold on a stage{on}.',
-  'rooms.goal.time': 'Finish in under {time}{on}.',
-  'rooms.goal.on.daily': ' in today’s race',
-  'rooms.goal.on.pinecrest': ' on Pinecrest',
-  'rooms.goal.on.frostfang': ' on Frostfang',
-  'rooms.goal.on.ember': ' on Ember Peak',
-  'rooms.goal.on.sakura': ' on Sakura Ridge',
-  'rooms.goal.on.lanternfall': ' on Lanternfall',
-  'rooms.goal.on.oldrun': ' on the Old Run',
-  'rooms.goal.on.gullhaven': ' on Gullhaven',
-  'rooms.goal.on.gablefall': ' on Gablefall',
 
   /** A medal's word beside its disc. */
-  'rooms.medal.word': ' {word}',
   'rooms.you': 'You',
 
-  // (How long the Trial has, game/trial.ts. Its name and rule are deck/trial.ts's, said from the week's keys.)
-  'rooms.trial.lastDay': 'Last day',
-  'rooms.trial.daysLeft': '{n} days left',
-  'rooms.travel.daily': 'Today’s Race',
 
   // ---- the next thing your medals open
   'rooms.next.medals': { one: '1 more medal opens it.', other: '{n} more medals open it.' },

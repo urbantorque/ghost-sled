@@ -23,14 +23,16 @@ export function todayLine(v: TodayView): string {
   return ty('today.line', { sled, n: v.hours });
 }
 
-/** What the pill on a mountain's title says: a friend quicker than you there, else the day's hill. */
+/** What the pill on a mountain's title says: a friend quicker than you there, a new hill to somebody who rode yesterday's, the tries
+ *  left, when the next hill comes, or the day's hill. (It read the same all day, ridden or not; DECISIONS 534.) */
 export function todayPill(v: TodayView): { text: string; aria: string; beaten: boolean } {
   const f = v.friend;
   if (f && v.best !== null && f.time < v.best && v.left > 0) {
     const gap = gapOf(v.best - f.time);
     return { text: ty('today.pill.beaten', { name: f.name, gap }), aria: ty('today.pill.beatenAria', { name: f.name, gap, hill: hillOf(v) }), beaten: true };
   }
-  return { text: ty('today.pill', { hill: hillOf(v) }), aria: ty('today.pill.aria', { hill: hillOf(v), sled: sledOf(v) }), beaten: false };
+  const text = v.left === 0 ? ty('today.pill.done', { n: v.hours }) : v.tries.length > 0 ? ty('today.pill.left', { n: v.left }) : v.before ? ty('today.pill.new', { hill: hillOf(v) }) : ty('today.pill', { hill: hillOf(v) });
+  return { text, aria: ty('today.pill.aria', { text, hill: hillOf(v), sled: sledOf(v) }), beaten: false };
 }
 
 /** What the line on the veil says while the day's hill is built under it. */

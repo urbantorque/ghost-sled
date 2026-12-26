@@ -1,12 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Bot, runBot } from '../src/bot/bot';
 import { generatePool } from '../src/bot/pool';
-import { cupMountain, weekKey } from '../src/game/cup';
-import type { WorkerIn, WorkerOut } from '../src/game/ghostdata';
-import { GhostManager, JOB_WINDOW, poolAsk, trialAsk } from '../src/game/ghosts';
-import { trialConfig, trialFor } from '../src/game/trial';
-import { trialField } from '../src/game/trialfield';
-import { hashString } from '../src/sim/prng';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { courseFor } from '../src/sim/course';
 import { rollForVariant } from '../src/sim/moments';
@@ -19,65 +13,6 @@ import { Sim } from '../src/sim/sim';
 
 const POOL = (1 << 24) - 1;
 
-describe('round 12: a bot job carries the window', () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  it('is on for the game', () => expect(JOB_WINDOW).toBe(true));
-
-  // (Today's Race has a stored field of its own since DECISIONS 520 and asks for no job.)
-  it("a Cup's and a Trial's job, as the game asks them, carry window: true", async () => {
-    const sent: WorkerIn[] = [];
-    class FakeWorker {
-      onmessage: ((e: MessageEvent<WorkerOut>) => void) | null = null;
-      onerror: (() => void) | null = null;
-      postMessage(m: WorkerIn): void {
-        sent.push(m);
-        // (Round 12, the j1 lane: the bots' worker takes one job at a time, the next once the last is answered.)
-        if (m.type === 'pool' || m.type === 'trial') {
-          const answer = (m.type === 'pool' ? { type: 'pool', reqId: m.reqId, ghosts: [] } : { type: 'trial', reqId: m.reqId, ghosts: [], tallies: [] }) as WorkerOut;
-          queueMicrotask(() => this.onmessage?.({ data: answer } as MessageEvent<WorkerOut>));
-        }
-      }
-      terminate(): void {}
-    }
-    vi.stubGlobal('Worker', FakeWorker);
-    const gm = new GhostManager();
-    const day = new Date(Date.UTC(2026, 11, 9));
-    const cup = cupMountain(weekKey(day));
-    // As app.ts generateCup and generateTrial ask them.
-    void gm.generatePool(cup.seed, 10, hashString(cup.tagline), 16, 60 * 60 * 3.5);
-    await gm.generateTrial(weekKey(day), 60 * 60 * 3.5);
-    const jobs = sent.filter((m) => m.type === 'pool' || m.type === 'trial');
-    expect(jobs.map((m) => m.type)).toEqual(['pool', 'trial']);
-    for (const m of jobs) expect(m).toMatchObject({ window: true });
-    expect(sent[0]).toMatchObject({ type: 'pool', seed: cup.seed, count: 10 });
-  });
-
-  it('the builders say so for every job', () => {
-    expect(poolAsk(1, 7, 10, 3).window).toBe(true);
-    expect(trialAsk(2, '2026-W50').window).toBe(true);
-  });
-
-  it("the worker hands a pool job's window to the bot, and every rider it makes is a window record", async () => {
-    const out: WorkerOut[] = [];
-    const me: { postMessage: (m: WorkerOut) => void; onmessage: ((e: { data: WorkerIn }) => void) | null } = { postMessage: (m) => out.push(m), onmessage: null };
-    vi.stubGlobal('self', me);
-    await import('../src/workers/ghost.worker');
-    const ask = (window: boolean): WorkerIn => ({ ...poolAsk(9, 0x51ed, 2, 5, 2, 60 * 12), window });
-    me.onmessage!({ data: ask(true) });
-    me.onmessage!({ data: ask(false) });
-    // (Round 12, the j1 lane: each job's progress comes before its answer.)
-    const [on, off] = out.filter((m) => m.type === 'pool') as Extract<WorkerOut, { type: 'pool' }>[];
-    expect(on.type).toBe('pool');
-    expect(on.ghosts.length).toBeGreaterThan(0);
-    for (const g of on.ghosts) expect(isWindowRecord(g.record)).toBe(true);
-    for (const g of off.ghosts) {
-      expect(isWindowRecord(g.record)).toBe(false);
-      expect(recordFromString(g.record).mech).toBeUndefined();
-    }
-  });
-});
-
 describe('round 12: the window bots', () => {
   it("generatePool's window makes window records, its riders on round 11's lines", () => {
     const g = generatePool(0x51ed, 2, 5, { budgetRuns: 2, maxTicks: 60 * 12, window: true });
@@ -87,15 +22,6 @@ describe('round 12: the window bots', () => {
       expect(recordFromString(r.record).mech).toEqual({ lines: true });
     }
     for (const r of generatePool(0x51ed, 2, 5, { budgetRuns: 2, maxTicks: 60 * 12 })) expect(isWindowRecord(r.record)).toBe(false);
-  });
-
-  it("a Trial's window field rides the Trial's rules and the window's", () => {
-    const t = trialFor('2026-W50');
-    expect(Object.keys(trialConfig(t, 0)).sort()).toEqual(['chaos', 'charmPool', 'seed', 'sled']);
-    expect(trialConfig(t, 0, true)).toMatchObject({ mech: { lines: true }, window: true });
-    const runs = trialField(t, 60 * 8, true);
-    expect(runs.length).toBeGreaterThan(0);
-    for (const r of runs) expect(isWindowRecord(r.ghost.record)).toBe(true);
   });
 
   it('runBot with no rules rides as it always did: the same record as before the window', () => {

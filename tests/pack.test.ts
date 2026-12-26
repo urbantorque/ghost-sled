@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FLAG_GROUNDED, FRAME_STRIDE, F_FLAGS, F_Z, SAMPLE_EVERY } from '../src/game/ghostdata';
 import { GhostManager, type GhostEntry, realStanding } from '../src/game/ghosts';
-import { PACK_AHEAD, PACK_BEHIND, PACK_STEP, packGap } from '../src/game/pacer';
+import { GUARD_OPEN, PACK_AHEAD, PACK_BEHIND, PACK_STEP, guardGap, guardLast, guardRate, packGap } from '../src/game/pacer';
 
 // The pack (DECISIONS 530): from a save's second race the field rides its own recorded runs in its real order, with how far
 // off each is squeezed, so there is somebody in front of you to chase.
@@ -84,5 +84,70 @@ describe('the pack', () => {
     const g = field([{ v: 45, pack: true }]);
     ride(g, 40, 60);
     expect(realStanding(g.tracks[0]).time).toBeCloseTo(LINE / 45, 0);
+  });
+});
+
+describe('a guard (DECISIONS 532)', () => {
+  /** You ride at `v` to the line, one stretch of it at another speed; the seconds the guard crosses it behind you (− in front). */
+  const race = (guard: number, lead: number, v: (z: number) => number): number => {
+    const g = field([{ v: guard, duel: { lead } }]);
+    let z = 0;
+    let tick = 0;
+    while (z < LINE) g.pace(++tick, (z += v(z) / 60), true, LINE);
+    return (g.tracks[0].finishTick - tick) / 60;
+  };
+
+  it('is beside a slower rider all the way, and close at the line', () => {
+    const g = field([{ v: 45, duel: { lead: 12 } }]);
+    let worst = 0;
+    for (let tick = 1; tick <= 120 * 60; tick++) {
+      g.pace(tick, (30 * tick) / 60, true, LINE);
+      if (tick > 600) worst = Math.max(worst, Math.abs(g.zAt(g.tracks[0], tick) - (30 * tick) / 60));
+    }
+    expect(worst).toBeLessThan(40);
+    expect(Math.abs(race(45, 12, () => 30))).toBeLessThan(1.5);
+  });
+
+  it('is beaten by a better last stretch and wins after a worse one', () => {
+    const last = (z: number): boolean => z > LINE - GUARD_OPEN;
+    expect(race(45, 12, (z) => (last(z) ? 35 : 30))).toBeGreaterThan(0);
+    expect(race(45, -4, (z) => (last(z) ? 25 : 30))).toBeLessThan(0);
+  });
+
+  it('comes back at a better rider only to their shoulder, and pays for it in the last stretch: they still win, close', () => {
+    // (DECISIONS 533. Until then a guard never rode quicker than their own run, and this race was won by over 15 s, alone.)
+    const g = field([{ v: 40, duel: { lead: 12 } }]);
+    let near = 0;
+    let past = 0;
+    let n = 0;
+    for (let tick = 1; tick <= 3400; tick++) {
+      const z = (48 * tick) / 60;
+      g.pace(tick, z, true, LINE);
+      if (z < 600 || z > LINE - GUARD_OPEN) continue;
+      n++;
+      const gap = g.zAt(g.tracks[0], tick) - z;
+      if (gap > -20) near++;
+      if (gap > 0) past++;
+    }
+    expect(near / n).toBeGreaterThan(0.6);
+    expect(past).toBe(0);
+    const won = race(40, 12, () => 48);
+    expect(won).toBeGreaterThan(1);
+    expect(won).toBeLessThan(5);
+  });
+
+  it('goes past you only at their own pace, however far behind the place they want', () => {
+    expect(guardRate(1, 3)).toBe(1);
+    expect(guardRate(1, 3, 2)).toBeGreaterThan(1);
+    expect(guardLast(1, 0)).toBe(1);
+    expect(guardLast(0.9, 0)).toBe(0.9);
+    expect(guardLast(1.1, 10)).toBeCloseTo(0.86);
+  });
+
+  it('is judged on the race it rode against you, and stands where it was sent by the last stretch', () => {
+    const g = field([{ v: 45, duel: { lead: 0 } }]);
+    ride(g, 30, 60);
+    expect(realStanding(g.tracks[0])).toEqual({ time: g.tracks[0].finishTick / 60, distance: g.tracks[0].distance });
+    expect(guardGap(12, LINE - GUARD_OPEN, LINE)).toBe(12);
   });
 });

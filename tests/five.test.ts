@@ -26,7 +26,9 @@ const COURSES: Record<string, string> = {
 };
 // (DECISIONS 509: '971b49a82c74646b' until Haunted Hollow was dealt no more. With that one line of chaos.ts taken out the
 // old digest comes back, so it is the only roll that moved: a Haunted run is a plain one, every other is what it was.)
-const CHAOS = '4984236c91209a2b';
+// (DECISIONS 532: '4984236c91209a2b' with the Cup's and the Trial's weeks and a night's legs in it. Those modes went; the
+// rolls a run makes are digested alone now, taken with src/sim as it was, not a line of it changed.)
+const CHAOS = '0b3a210345f6cefd';
 const SCRIPTED: Record<string, string> = {
   pinecrest: '9a7c7d176e3a3997',
   frostfang: '1adc580ed293bd94',
@@ -67,7 +69,7 @@ describe('the five, byte for byte', () => {
     });
   }
 
-  it('every roll the game makes is what it was (a run, its event, the Cup, the Trial, a night)', () => {
+  it('every roll the game makes is what it was (a run and its event)', () => {
     expect(digest(chaosFacts())).toBe(CHAOS);
   });
 

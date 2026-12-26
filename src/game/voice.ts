@@ -261,8 +261,6 @@ export const DEST = {
   race: 'dest.race',
   splits: 'dest.splits',
   runCard: 'dest.runCard',
-  /** The title's Trial card, read before Ride: the Trial's name and rule (a Trial's twist toast, said as it starts). */
-  trial: 'dest.trial',
   howTo: 'dest.howTo',
   pill: 'dest.pill',
   place: 'dest.place',
@@ -402,7 +400,7 @@ export class Voice {
   readonly drops: Drop[] = [];
   /** Dev: kept (the dev server only; app.ts sets it). */
   log = false;
-  /** A points Trial or a score mission is in force: the running score is said (reached.ts scoreSaid). */
+  /** A score mission is in force: the running score is said (reached.ts scoreSaid). */
   points = false;
   /** The news settle's length (NEWS_SETTLE_MS). Tests of the other rules set 0: the first thing asked goes at once. */
   settleMs = NEWS_SETTLE_MS;

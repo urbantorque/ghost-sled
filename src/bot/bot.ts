@@ -2556,6 +2556,8 @@ export interface BotRules {
   window?: boolean;
   /** The core ride (core.ts), beside the window; 2, the big walls beside it (pipes.ts); 3, the Ghost Tracks (ghosttracks.ts). */
   core?: CourseRules;
+  /** The rider's hands beside the Ghost Tracks (ghosttracks.ts HANDS). The bundled pools ride without it. */
+  hands?: boolean;
 }
 
 /** Plays one bot run on the real Sim and also returns the finished Sim (for stats) and its track. With a field
@@ -2565,7 +2567,7 @@ export function runBot(seed: number, chaos: ChaosRoll, profile: BotProfile, maxT
   const charmPool = profile.charmPool ?? STARTER_POOL;
   // (Round 12: a window run rides round 11's rules too, lines and all, as a record with bit 30 must.)
   const win = rules.window === true;
-  const core: Pick<RunRecord, 'core' | 'big' | 'tracks'> = win && rules.core ? { core: true, ...(rules.core === 2 || rules.core === 3 ? { big: true } : {}), ...(rules.core === 3 ? { tracks: {} } : {}) } : {};
+  const core: Pick<RunRecord, 'core' | 'big' | 'tracks'> = win && rules.core ? { core: true, ...(rules.core === 2 || rules.core === 3 ? { big: true } : {}), ...(rules.core === 3 ? { tracks: rules.hands ? { hands: true } : {} } : {}) } : {};
   const sim = new Sim(win ? { seed, chaos, sled: profile.sled, charmPool, mech: { lines: true }, window: true, ...core } : { seed, chaos, sled: profile.sled, charmPool });
   const bot = new Bot(sim, profile);
   const rec = new InputRecorder();

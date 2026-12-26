@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { LINES_RUN } from '../src/sim/mech';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { Sim } from '../src/sim/sim';
-import { duelsOn, liveRules, recordRules, trialRules } from '../src/game/windowrules';
+import { duelsOn, liveRules, recordRules } from '../src/game/windowrules';
 
 // Round 12, f2 (notes/r12-f2.md, the critics' n16 and n39): the game's own switch-on of the window. app.ts cannot be
 // imported in node, so the rules it hands a run live in windowrules.ts, pinned here, and app.ts is held to calling them.
@@ -18,8 +18,8 @@ describe('the rules the game hands a run', () => {
       expect(r.core, `${runs}`).toBe(true);
       // (DECISIONS 507: and the big walls.)
       expect(r.big, `${runs}`).toBe(true);
-      // (DECISIONS 516: and the Ghost Tracks.)
-      expect(r.tracks, `${runs}`).toEqual({});
+      // (DECISIONS 516: and the Ghost Tracks. 532: ridden with the hands on.)
+      expect(r.tracks, `${runs}`).toEqual({ hands: true });
       expect(r.mech, `${runs}`).toEqual({ lines: runs + 1 >= LINES_RUN });
     }
     expect(LINES_RUN).toBe(6);
@@ -28,8 +28,8 @@ describe('the rules the game hands a run', () => {
   });
 
   it("the dev switches: ?lamps stands the lines, ?r10rules rides round 10's and so no window, ?r11rules round 11's", () => {
-    expect(liveRules(0, { lamps: true })).toEqual({ mech: { lines: true }, window: true, core: true, big: true, tracks: {} });
-    expect(liveRules(9, {}, { help: true, gold: [1, 2] }).tracks).toEqual({ help: true, gold: [1, 2] });
+    expect(liveRules(0, { lamps: true })).toEqual({ mech: { lines: true }, window: true, core: true, big: true, tracks: { hands: true } });
+    expect(liveRules(9, {}, { help: true, gold: [1, 2] }).tracks).toEqual({ help: true, gold: [1, 2], hands: true });
     expect(liveRules(9, { r14: true })).toEqual({ mech: { lines: true }, window: true, core: true, big: true });
     expect(liveRules(9, { r13: true })).toEqual({ mech: { lines: true }, window: true, core: true });
     expect(liveRules(9, { r12: true })).toEqual({ mech: { lines: true }, window: true });
@@ -56,13 +56,6 @@ describe('the rules the game hands a run', () => {
     expect(recordRules({})).toEqual({});
   });
 
-  it("a Trial keeps the player's round 11 rules and the window, and drops the rest of the run's extra", () => {
-    const live = { ...liveRules(2), charmPool: 7, firstRun: true };
-    expect(trialRules(live)).toEqual({ mech: { lines: false }, window: true, core: true, big: true, tracks: {} });
-    expect(trialRules(liveRules(2, { r11: true }))).toEqual({ mech: { lines: false } });
-    expect(trialRules(liveRules(2, { r10: true }))).toEqual({});
-  });
-
   it("showdowns are off only on a window run that is the save's first", () => {
     const seed = MOUNTAINS[0].seed;
     const cfg = { seed, chaos: { mood: 0, event: 0, seed: 1 }, sled: 0 };
@@ -77,8 +70,6 @@ describe('the rules the game hands a run', () => {
     const count = (re: RegExp): number => (app.match(re) ?? []).length;
     expect(count(/Object\.assign\(extra, liveRules\(even \? EVEN_RUNS : d\.runs, \{ lamps: DEV_ON && DEV\.has\('lamps'\), r10: DEV_ON && DEV\.has\('r10rules'\), r11: import\.meta\.env\.DEV && DEV\.has\('r11rules'\), r12: import\.meta\.env\.DEV && DEV\.has\('r12rules'\), r13: import\.meta\.env\.DEV && DEV\.has\('r13rules'\), r14: import\.meta\.env\.DEV && DEV\.has\('r14rules'\) \}, this\.ownTracks\(\)\)\);/g)).toBe(1);
     expect(count(/\.\.\.recordRules\(rec\) \};/g)).toBe(1);
-    expect(count(/const rules = trialRules\(extra\);/g)).toBe(1);
-    expect(count(/Object\.assign\(extra, rules\);/g)).toBe(1);
     expect(count(/this\.ghosts\.rivalProbe\(this\.run\.sim\.lineZ, this\.run\.sim\.mx !== null, duelsOn\(this\.run\.sim\)\)/g)).toBe(1);
     // (Nothing else in app.ts sets the window by hand.)
     expect(count(/\.window = /g)).toBe(0);

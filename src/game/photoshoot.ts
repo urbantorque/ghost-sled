@@ -1,20 +1,10 @@
 // Round 8, the photo lane: frames taken from the canvas the moment the picture is drawn (World.onPicture), before the
 // riders' tags and the avalanche mirror go over it. A photo is the canvas at its full size as a PNG, with the run's
-// card in a corner when asked; an album sticker's frame is a small crop round the rider. The page may show the canvas
+// card in a corner when asked. The page may show the canvas
 // mirrored (a mirror mountain: CSS turns the canvas over, so its own pixels are the unmirrored picture), so every
 // frame taken here takes `mirrored` and turns itself over to match what the player saw.
 
 import { tl } from '../ui/deck/reel';
-import type { ThumbIn, ThumbOut } from '../workers/thumb.worker';
-
-/** An album sticker's frame (px): the sticker cards' shape, twice the size they are drawn at on a phone. */
-export const THUMB_W = 320;
-export const THUMB_H = 200;
-/** WebP's quality for a sticker's frame (a JPEG's where WebP cannot be written). */
-const THUMB_Q = 0.8;
-/** A sticker's frame is this share of the largest crop the picture holds: closer on the rider, who is the sticker's
- *  subject (the whole frame drawn 125 px wide left the rider a speck). */
-export const THUMB_ZOOM = 0.62;
 
 /** The run, as its card in a photo's corner says it. */
 export interface RunCard {
@@ -37,9 +27,9 @@ function canvas2d(w: number, h: number): { c: HTMLCanvasElement; g: CanvasRender
   return g ? { c, g } : null;
 }
 
-/** The crop of a `w` x `h` picture at the sticker's shape, `zoom` of the largest that fits between `top` and
+/** The crop of a `w` x `h` picture at a shape, `zoom` of the largest that fits between `top` and
  *  `bottom` (a letterbox's bars left out), centred on (fx, fy) and kept inside. */
-export function cropAround(w: number, h: number, fx: number, fy: number, aspect = THUMB_W / THUMB_H, zoom = 1, top = 0, bottom = h): { x: number; y: number; w: number; h: number } {
+export function cropAround(w: number, h: number, fx: number, fy: number, aspect = 1.6, zoom = 1, top = 0, bottom = h): { x: number; y: number; w: number; h: number } {
   const band = Math.max(1, bottom - top);
   let cw = w;
   let ch = w / aspect;
@@ -54,27 +44,6 @@ export function cropAround(w: number, h: number, fx: number, fy: number, aspect 
   return { x, y, w: cw, h: ch };
 }
 
-/** A sticker's frame from the canvas as it stands: the crop round the rider (`fx`, `fy` in the canvas's own pixels;
- *  the rider sits a little under the middle), inside a directed shot's letterbox (`bars`: each bar's share of the
- *  height). Null when the canvas cannot be read. */
-export function thumbOf(src: HTMLCanvasElement, fx: number, fy: number, mirrored: boolean, bars = 0): HTMLCanvasElement | null {
-  const t = canvas2d(THUMB_W, THUMB_H);
-  if (!t) return null;
-  const b = Math.max(0, Math.min(0.3, bars)) * src.height;
-  const r = cropAround(src.width, src.height, fx, fy - src.height * 0.06, THUMB_W / THUMB_H, THUMB_ZOOM, Math.ceil(b) + 1, src.height - Math.ceil(b) - 1);
-  try {
-    if (mirrored) {
-      t.g.translate(THUMB_W, 0);
-      t.g.scale(-1, 1);
-    }
-    t.g.imageSmoothingQuality = 'high';
-    t.g.drawImage(src, r.x, r.y, r.w, r.h, 0, 0, THUMB_W, THUMB_H);
-  } catch {
-    return null;
-  }
-  return t.c;
-}
-
 function toBlob(c: HTMLCanvasElement, type: string, q?: number): Promise<Blob | null> {
   return new Promise((resolve) => {
     try {
@@ -82,90 +51,6 @@ function toBlob(c: HTMLCanvasElement, type: string, q?: number): Promise<Blob | 
     } catch {
       resolve(null);
     }
-  });
-}
-
-/** A sticker's frame as a small WebP, or a JPEG where the browser cannot write WebP (it hands back a PNG). */
-export async function encodeThumb(c: HTMLCanvasElement): Promise<Blob | null> {
-  const webp = await toBlob(c, 'image/webp', THUMB_Q);
-  if (webp && webp.type === 'image/webp') return webp;
-  return toBlob(c, 'image/jpeg', THUMB_JPEG_Q);
-}
-
-/** JPEG's quality for a sticker's frame where WebP cannot be written. */
-const THUMB_JPEG_Q = 0.82;
-
-/** Round 11, the smooth4 lane: the encoder's worker (thumb.worker.ts), made on the first frame it is asked for, kept for
- *  the session; null once it has failed, and every frame after is encoded on the page as before. */
-let thumbWorker: Worker | null | undefined;
-const thumbWaits = new Map<number, { c: HTMLCanvasElement; done: (b: Blob | null) => void }>();
-let thumbIds = 0;
-
-function offThread(): boolean {
-  const g = globalThis as unknown as { OffscreenCanvas?: { prototype: object }; createImageBitmap?: unknown; Worker?: unknown };
-  return !!g.OffscreenCanvas && 'convertToBlob' in g.OffscreenCanvas.prototype && typeof g.createImageBitmap === 'function' && typeof g.Worker === 'function';
-}
-
-/** The worker's frames still waiting go back to the page's encoder, and the worker is not asked again. */
-function thumbFailed(): void {
-  thumbWorker?.terminate();
-  thumbWorker = null;
-  const waits = [...thumbWaits.values()];
-  thumbWaits.clear();
-  for (const w of waits) void encodeThumb(w.c).then(w.done);
-}
-
-function thumbWorkerNow(): Worker | null {
-  if (thumbWorker !== undefined) return thumbWorker;
-  try {
-    const w = new Worker(new URL('../workers/thumb.worker.ts', import.meta.url), { type: 'module' });
-    w.onmessage = (e: MessageEvent<ThumbOut>) => {
-      const wait = thumbWaits.get(e.data.id);
-      if (!wait) return;
-      thumbWaits.delete(e.data.id);
-      // (A worker that could not encode it: the page's encoder, as before.)
-      if (e.data.blob) wait.done(e.data.blob);
-      else void encodeThumb(wait.c).then(wait.done);
-    };
-    w.onerror = () => thumbFailed();
-    thumbWorker = w;
-  } catch {
-    thumbWorker = null;
-  }
-  return thumbWorker;
-}
-
-/**
- * Round 11, the smooth4 lane: a sticker's frame encoded as encodeThumb encodes it, the same WebP (or JPEG) from the
- * same pixels, off the page's thread. On the page, toBlob reads the frame back from the GPU first, and that read waits
- * for the GPU to finish the frames queued ahead of it: 52 to 350 ms of the results' idle time and frames, on every tier
- * (notes/r11-smooth4.md 1). Here the page only takes an ImageBitmap of the frame (no read back) and hands it to the
- * worker, which reads it back and encodes it on its own thread. Where there is no OffscreenCanvas to encode with, or
- * the worker fails, the page's encoder, as before.
- */
-export function encodeThumbOff(c: HTMLCanvasElement): Promise<Blob | null> {
-  const w = offThread() ? thumbWorkerNow() : null;
-  if (!w) return encodeThumb(c);
-  return new Promise((done) => {
-    const id = ++thumbIds;
-    thumbWaits.set(id, { c, done });
-    createImageBitmap(c).then(
-      (bmp) => {
-        // (The worker may have failed meanwhile: its waits went back to the page's encoder.)
-        if (thumbWorker !== w || !thumbWaits.has(id)) return bmp.close();
-        try {
-          w.postMessage({ id, bmp, webp: THUMB_Q, jpeg: THUMB_JPEG_Q } satisfies ThumbIn, [bmp]);
-        } catch {
-          thumbWaits.delete(id);
-          bmp.close();
-          void encodeThumb(c).then(done);
-        }
-      },
-      () => {
-        thumbWaits.delete(id);
-        void encodeThumb(c).then(done);
-      },
-    );
   });
 }
 

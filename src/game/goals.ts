@@ -278,7 +278,7 @@ export function primaryButton(goals: readonly NextGoal[]): PrimaryButton {
 // Readers knew the goal 10 of 10 wherever Ride named a rider or a count to beat, and 0 of 10 where it named only a
 // mountain (notes/r12-r0.md): every goal here is a thing to beat.
 
-export type RunGoalKind = 'friend' | 'duel' | 'final' | 'rider' | 'grudge' | 'unlock' | 'medal' | 'best' | 'first' | 'short';
+export type RunGoalKind = 'friend' | 'duel' | 'final' | 'rider' | 'grudge' | 'unlock' | 'medal' | 'best' | 'first';
 
 export interface RunGoal {
   kind: RunGoalKind;
@@ -319,8 +319,6 @@ export interface RunGoalInput {
   rematch: { name: string; time: number | null } | null;
   /** The grudge who rides here. */
   grudge: { name: string; time: number | null } | null;
-  /** The run is a save's short first run (shortrun.ts): its goal is the race to the first line, and opens nothing. */
-  short?: boolean;
   /** (Round 12, r1) Riders the field withholds (twelve.ts withheldRiders: The Hollow King before Lanternfall opens). */
   withheld?: readonly string[];
 }
@@ -332,7 +330,6 @@ export function runGoal(d: SaveData, i: RunGoalInput): RunGoal | null {
   const k = i.key;
   if (i.friend) return { kind: 'friend', key: k, name: i.friend, ...(i.friendBy && i.friendBy > 0 ? { short: gapSeconds(Math.max(1, Math.round(i.friendBy * 10))) } : {}) };
   if (i.mi < 0) return null;
-  if (i.short) return { kind: 'short', key: k };
   // (Round 12, r1, n12: a rider's time is said only while your best has not beaten it: "Beat Mila Frost's 1:57.9 here"
   // beside a best of 1:52.2 read as done. The rider is still the goal, by name.)
   const held = d.best[k]?.time ?? 0;
@@ -430,8 +427,6 @@ export function runGoalWords(g: RunGoal): string | null {
       return g.time ? tt(g.old ? 'title.ride.goalBestOld' : 'title.ride.goalBest', { time: clock(g.time) }) : null;
     case 'first':
       return tt('title.ride.goalFirst');
-    case 'short':
-      return tt('title.ride.goalShort');
     // (As the title says a race with one of The Twelve, never with the rider's time: round 10, W2.)
     // (A guard's race says what beating them opens, or the sled they hand over: DECISIONS 517.)
     case 'duel': {

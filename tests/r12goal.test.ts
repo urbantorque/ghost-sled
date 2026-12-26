@@ -251,13 +251,10 @@ describe('Ride names the goal', () => {
 });
 
 describe('a race with one of The Twelve as it starts', () => {
-  const duel = { kind: 'duel' as const, rider: TWELVE[1] };
-  it('names the time to beat when it is quicker than your best there', () => {
-    expect(plain(duelStartLine(duel, { time: 120, distance: 4560 }, 130).sub)).toMatch(/^Beat 2:00\.0 on /);
-  });
-  it('never a time slower than your best: "Beat 2:23.6" beside a best of 2:02.0 read as done', () => {
-    expect(plain(duelStartLine(duel, { time: 143.6, distance: 4560 }, 122).sub)).toMatch(/^Finish ahead on /);
-    expect(plain(duelStartLine(duel, { time: 143.6, distance: 4560 }).sub)).toMatch(/^Beat 2:23\.6 on /);
+  it('names the rider and the mountain, never a time: they race you, not the clock (DECISIONS 532)', () => {
+    const l = duelStartLine({ kind: 'duel' as const, rider: TWELVE[1] });
+    expect(plain(l.sub)).toMatch(/^Finish ahead on /);
+    expect(`${l.text} ${l.sub}`).not.toMatch(/\d/);
   });
 });
 

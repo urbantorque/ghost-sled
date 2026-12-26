@@ -86,7 +86,6 @@ function summary(d: Any, r: CareerRun): Record<string, unknown> {
     features,
     mirrors: opened.filter((x) => x.kind === 'mirror').map((x) => x.mountain),
     hours: opened.filter((x) => x.kind === 'hour').map((x) => x.mountain),
-    legs: almanac.legsOpen(d),
     stickers: Object.keys(d.album?.got ?? {}).length,
     missionsDone: d.missions?.completed ?? 0,
     flame: d.flame ? { streak: d.flame.streak, best: d.flame.best, days: d.flame.days } : null,

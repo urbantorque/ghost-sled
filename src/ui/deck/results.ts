@@ -20,8 +20,6 @@ export const RESULTS = {
   'results.button.daily': 'Today’s Race',
   'results.reason.finish': 'Beat {from} to open {mountain}',
   // (A save's short first run, over its line: the next run is the whole mountain, game/shortrun.ts.)
-  'results.button.full': 'Ride It All',
-  'results.reason.full': 'All the way to the town',
   // (A race with one of The Twelve lost: they stand at the gate.)
   'results.reason.waiting': '{name} is waiting at the top',
   'results.reason.rideIt': 'On {mountain}',
@@ -42,11 +40,9 @@ export const RESULTS = {
   'results.gap.title': 'Your gap to {name}, top to bottom',
   'results.gap.bad': '{place}, {s} s',
   'results.row.open': 'Beat {name} to open {mountain}',
-  'results.row.openAll': 'Beat {name} all the way to open {mountain}',
   'results.row.win': 'Beat {name} to win the {sled}',
   'results.card.sled': 'You won the {sled}',
   'results.card.sledOpen': '{mountain} is open too.',
-  'results.aria.full': 'The full run of {mountain}, down to the town',
   'results.reason.daily': 'A new mountain every day',
   'results.reason.duel': 'On {mountain}',
   'results.reason.beat': '{time} to beat',
@@ -98,17 +94,11 @@ export const RESULTS = {
   'results.aria.challenge': 'Challenge a friend with a link that races your ghost',
   // What a reader hears.
   'results.sr.moment': '{a}. {b}.',
-  'results.sr.gifts': { one: '1 gift this run', other: '{n} gifts this run' },
   'results.sr.label': 'Run results',
   // The sentence's second half, after the time.
   'results.fact.first': 'your first finish here',
   'results.fact.firstEver': 'your first finish',
   'results.moment.fromLine': '{m} from the line',
-  'results.moment.trial': 'This week’s Trial',
-  'results.moment.deepest': 'Your deepest: {deepest}',
-  'results.moment.deepestNight': 'Your deepest night',
-  'results.moment.night': 'Through the Long Night',
-  'results.moment.legs': { one: 'leg', other: 'legs' },
   'results.moment.across': 'Across the line',
   'results.fact.beaten': ' beaten',
   'results.fact.crowned': 'all twelve beaten',
@@ -154,7 +144,6 @@ export const RESULTS = {
   'results.aria.rematchRun': 'Rematch {rider}, ride again',
   'results.aria.raceRun': 'Race {rider}, ride again',
   /** The last hook on the race line: today's Daily, still open. */
-  'results.hook.streak': 'Ride today’s race to keep your {n} days in a row.',
   'results.hook.daily': 'Today’s race is still open.',
   /** Where you stood when you crashed, and who rode past your wreck. */
   'results.crashLine': '{where} {who} rode past.',
@@ -171,7 +160,6 @@ export const RESULTS = {
   'results.note.ghosttrain': 'The Spirit Train was {m} away.',
   /** The Daily's or the Cup's medal on the race line (game/settle.ts dailyLine; ui/sequence.ts eventMedal reads it). */
   'results.event.daily': 'Daily',
-  'results.event.cup': 'Cup',
   'results.event.gold': '{name}: {medal}.',
   'results.event.none': '{name}: {next} at {time}.',
   'results.event.medal': '{name}: {medal}. {next} at {time}.',
@@ -201,11 +189,6 @@ export const RESULTS = {
   'results.friend.won': 'You beat {name} {by}.',
   'results.friend.lost': '{name} beat you {by}.',
   'results.friend.level': 'You and {name} tied.',
-  /** What a newly opened system is, in one line, under its reward card (ui/words.ts SAYS). */
-  'results.says.contracts': 'Three goals each day',
-  'results.says.album': 'A sticker for each thing you find',
-  'results.says.longNight': 'Mountains back to back, in one run',
-  'results.says.trials': 'A new rule each week, with its own medal',
   // (Round 10, wave B: the game layer's lines on the results, app.ts.)
   'results.button.lastRace': 'The Last Race',
   'results.aria.lastRace': 'The last race against all twelve, ride again',

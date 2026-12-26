@@ -124,8 +124,6 @@ describe('the one card', () => {
     const m = model({ runs: 3, rival: rival({}), nextGoal: { kind: 'duel', key: 'pinecrest', name: 'Bram Oakhollow', id: 'frostfang', text: 'Frostfang' } as never });
     expect(storyReward(m)).toMatchObject({ kind: 'gap', rival: { name: 'Bram' } });
     expect(storyRow(m)).toEqual({ kind: 'lock', text: 'Beat Bram to open Frostfang Glacier' });
-    // (The short first run: beaten or not on it, the gate is the whole mountain's.)
-    expect(storyRow({ ...m, stageOnly: true })).toEqual({ kind: 'lock', text: 'Beat Bram all the way to open Frostfang' });
     // (Nothing to open: the medal this run won takes the row; and with neither, no row.)
     expect(storyRow(model({ runs: 9, rival: rival({}), ladder: ladder([1, 3, 0], 1, [1]), spine: rose(4, 6) }))).toMatchObject({ kind: 'medal', medal: 3, text: 'Gold in Stage 2' });
     expect(storyRow(model({ runs: 9, rival: rival({}) }))).toBeNull();
@@ -154,7 +152,6 @@ describe('the one card', () => {
   });
 
   it('names nothing a player no longer meets', () => {
-    for (const p of [prize('feature', 'Daily contracts'), prize('feature', 'The Spirit Album'), prize('feature', 'Trials'), prize('legs', 'The Long Night to 5 legs')]) expect(storyReward(model({ runs: 30, spine: rose(8, 10, [p]) })), p.name).toBeNull();
   });
 
   it('else the medals won, each by its name, and what the next ones open', () => {
@@ -237,10 +234,10 @@ function spineStub(after = 0): NonNullable<ResultsModel['spine']> {
     before: rankBar(0),
     after: { ...rankBar(0), page: after },
     opened: [],
-    stickers: [],
+   
     flame: { lit: false, streak: 0, calendarDay: 0, embered: false, emberEarned: false },
-    contracts: { met: [], bonus: false, form: null, today: [], formNext: null },
-    league: null,
+   
+   
     primary: { kind: 'again', text: 'Ride Again', sub: null, aria: 'Ride again' },
   };
 }

@@ -3,7 +3,7 @@ import type { MountainCard, ResultsModel, TitleModel, TitleTwelve, TwelveRung } 
 import { bareFigures } from '../scripts/playtest/r9-screenbars';
 import { type NextGoal, primaryButton } from '../src/game/goals';
 import { rankBar } from '../src/game/spineview';
-import { factText, momentText, prizeTitle, resultsMoment, storyButton, storyReward } from '../src/ui/sequence';
+import { momentText, prizeTitle, resultsMoment, storyButton, storyReward } from '../src/ui/sequence';
 import { paidTotal } from '../src/ui/paid';
 import { pickerOrder, shortName, titleAim, titleHead, titleRide } from '../src/ui/title';
 
@@ -67,12 +67,11 @@ describe("Ride's reason", () => {
     expect(titleRide(title({ mountains: [card('pinecrest', 'Pinecrest'), card('elsewhere', 'Elsewhere')], selected: 'elsewhere' })).why).toBe('Its own feeling');
   });
 
-  it('says the Daily and the Cup when they are chosen', () => {
+  it('says the Daily when it is chosen', () => {
     // (DECISIONS 520: Today's Race says its next try and what that try is for.)
     const today = { day: '2026-11-23', hill: 'ember', sled: 3, tries: [128], left: 2, best: 128, squares: null, friend: { name: 'Mara', time: 126.4 }, half: 125, beat: 4, of: 12, before: null, hours: 9 };
     expect(plain(titleRide(title({ selected: 'daily', today })).why)).toBe('1.6 s to beat Mara');
     expect(titleHead(title({ selected: 'daily', today })).name).toBe('Ember');
-    expect(titleRide(title({ selected: 'cup', cup: { key: 'w', week: 48, ready: true, mood: 'Powder Day', event: null, best: 0, medal: 0 } })).why).toBe('This week\u2019s Cup');
   });
 });
 
@@ -146,10 +145,10 @@ describe("the results' words", () => {
     before: rankBar(900),
     after: rankBar(1400),
     opened,
-    stickers: [],
+   
     flame: { lit: true, streak: 2, calendarDay: 2, embered: false, emberEarned: false },
-    contracts: { met: [], bonus: false, form: null, today: [], formNext: null },
-    league: null,
+   
+   
     primary,
   });
   const cases: ResultsModel[] = [
@@ -194,21 +193,6 @@ describe("the results' words", () => {
     expect(paidTotal(both)).toBe(1240);
   });
 
-});
-
-describe('the results of a Long Night', () => {
-  const night = (line: string): ResultsModel =>
-    ({ score: 1, distance: 4540, finishZ: 4500, finish: { seconds: 150, medal: 0, splits: [], bestTime: null, newBest: true }, best: 0, newBest: false, giftsEarned: 40, wallet: 400, ghosts: [{ name: 'Mika', kind: 'pool', score: 1, time: 155, distance: 4400, passed: true }], ghostsPassed: 1, missions: [], crashCause: '', bestCombo: 0, perfects: 0, maxAir: 0, mountain: 'Pinecrest', mood: '', canRevive: false, canDouble: false, doubled: false, canChallenge: false, unlocked: [], runAgainLabel: { text: 'Ride the Long Night', aria: 'Ride the Long Night again from its first leg' }, raceLine: { text: line, tone: 'event' } }) as ResultsModel;
-
-  it('leads with the depth, not the last leg race, and the button says what it does', () => {
-    const deepest = resultsMoment(night('The Long Night: 2 legs: your deepest night'));
-    expect(plain(deepest.figure)).toBe('2 legs');
-    expect(plain(momentText(deepest))).toMatch(/^Your deepest night/);
-    expect(storyButton(night('The Long Night: 2 legs: your deepest night')).label).toBe('Ride the Long Night');
-    const short = resultsMoment(night('The Long Night: 1 leg. Your deepest: 2 legs and 340 m'));
-    expect(plain(short.figure)).toBe('1 leg');
-    expect(plain(factText(short.fact!))).toContain('2 legs and 340 m');
-  });
 });
 
 describe("the results' button and its reason", () => {

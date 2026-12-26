@@ -68,11 +68,13 @@ const VERSION_MECH = 4;
 const VERSION_RULES = 5;
 const BIG_RULE = 1;
 /** (24 December 2026, DECISIONS 516: the Ghost Tracks, only beside bit 0; with them bit 2, the help kept on, and bit 3, a gold
- *  block after the byte: its length, then two bits a stretch, ghosttracks.ts packGold.) */
+ *  block after the byte: its length, then two bits a stretch, ghosttracks.ts packGold. DECISIONS 532: bit 4, the rider's hands,
+ *  ghosttracks.ts HANDS. A build before it refuses it, as any bit it does not know.) */
 const TRACKS_RULE = 2;
 const HELP_RULE = 4;
 const GOLD_RULE = 8;
-const RULES_KNOWN = BIG_RULE | TRACKS_RULE | HELP_RULE | GOLD_RULE;
+const HANDS_RULE = 16;
+const RULES_KNOWN = BIG_RULE | TRACKS_RULE | HELP_RULE | GOLD_RULE | HANDS_RULE;
 const GOLD_BYTES = GOLD_MOST / 4;
 const POOL_MASK = 0xffffff;
 const CARRY_BIT = 1 << 26;
@@ -90,7 +92,7 @@ const badWord = (word: number): boolean => (word & MECH_BIT) === 0 || ((word & C
 
 /** A format 5's rules: some rule we know and none we do not, on a core ride. */
 const badRules = (word: number, rules: number): boolean =>
-  (rules & BIG_RULE) === 0 || (rules & ~RULES_KNOWN) !== 0 || (word & CORE_BIT) === 0 || ((rules & (HELP_RULE | GOLD_RULE)) !== 0 && (rules & TRACKS_RULE) === 0);
+  (rules & BIG_RULE) === 0 || (rules & ~RULES_KNOWN) !== 0 || (word & CORE_BIT) === 0 || ((rules & (HELP_RULE | GOLD_RULE | HANDS_RULE)) !== 0 && (rules & TRACKS_RULE) === 0);
 
 /** A record's gold, or null for none. */
 function goldOf(r: Pick<RunRecord, 'tracks'>): Uint8Array | null {
@@ -146,7 +148,7 @@ export function encodeRecord(r: RunRecord): Uint8Array {
   u8(name.length);
   for (let i = 0; i < name.length; i++) u8(name.charCodeAt(i));
   u32(packPool(r));
-  if (r.big) u8(BIG_RULE | (r.tracks ? TRACKS_RULE | (r.tracks.help ? HELP_RULE : 0) | (gold ? GOLD_RULE : 0) : 0));
+  if (r.big) u8(BIG_RULE | (r.tracks ? TRACKS_RULE | (r.tracks.help ? HELP_RULE : 0) | (r.tracks.hands ? HANDS_RULE : 0) | (gold ? GOLD_RULE : 0) : 0));
   if (gold) {
     u8(gold.length);
     for (const b of gold) u8(b);
@@ -237,7 +239,7 @@ export function decodeRecord(data: Uint8Array): RunRecord {
     ...(word & WINDOW_BIT ? { window: true } : {}),
     ...(word & CORE_BIT ? { core: true } : {}),
     ...(rules & BIG_RULE ? { big: true } : {}),
-    ...(rules & TRACKS_RULE ? { tracks: { ...(rules & HELP_RULE ? { help: true } : {}), ...(gold ? { gold } : {}) } } : {}),
+    ...(rules & TRACKS_RULE ? { tracks: { ...(rules & HELP_RULE ? { help: true } : {}), ...(rules & HANDS_RULE ? { hands: true } : {}), ...(gold ? { gold } : {}) } } : {}),
     inputs: data.slice(o),
   };
 }

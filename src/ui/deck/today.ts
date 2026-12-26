@@ -9,8 +9,11 @@ export const TODAY = {
   'today.backAria': 'Back to the mountains',
   // ---- the way in, on a mountain's title
   'today.pill': 'Today’s Race: {hill}',
+  'today.pill.new': 'New hill today: {hill}',
+  'today.pill.left': { one: 'Today’s Race: 1\u00A0try left', other: 'Today’s Race: {n}\u00A0tries left' },
+  'today.pill.done': { one: 'New hill in 1\u00A0hour', other: 'New hill in {n}\u00A0hours' },
   'today.pill.beaten': 'Today’s Race: {name} beat you by {gap}',
-  'today.pill.aria': 'Today’s Race on {hill}, everyone on the {sled}',
+  'today.pill.aria': '{text}. Everyone rides {hill} on the {sled}.',
   'today.pill.beatenAria': '{name} beat you by {gap} in Today’s Race on {hill}',
   // ---- the one line under the hill's name
   'today.line': { one: 'Everyone rides the {sled} today. New hill in 1\u00A0hour.', other: 'Everyone rides the {sled} today. New hill in {n}\u00A0hours.' },

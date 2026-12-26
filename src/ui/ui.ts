@@ -2,8 +2,6 @@ import './tokens.css';
 import './style.css';
 import './phone.css';
 import type {
-  AlbumModel,
-  AlmanacModel,
   GameUI,
   GhostKind,
   FirstKind,
@@ -291,7 +289,7 @@ export class UI implements GameUI {
   private mountMenus(M: typeof Menus): void {
     const menus = placed(this.el, this.menusAt, () => new M(this.el, this.ctx, this.hd));
     // Menus are created before title/results for module wiring; keep them stacked on top.
-    for (const e of [menus.pause.el, menus.garage.el, menus.settings.el, menus.books.el]) this.el.insertBefore(e, this.menusAt);
+    for (const e of [menus.pause.el, menus.garage.el, menus.settings.el]) this.el.insertBefore(e, this.menusAt);
     menus.onChange = () => this.syncInert();
     // (Round 12, q5: Settings opened by a mouse, a tap or a reader's click, from the title: focus to the title's own as it
     // closes, title.ts focusDefault.)
@@ -456,7 +454,7 @@ export class UI implements GameUI {
     // (Round 9: a room over the title or Details over the results is the scope, and modal: B closes it. U4: so do the
     // books and settings, through the same back(), so an album page over its contents goes first.)
     const sheet = menu ? null : topSheet();
-    if (p.b && (sheet || (menus && menu && (menu === menus.books.el || menu === menus.settings.el)))) {
+    if (p.b && (sheet || (menus && menu && menu === menus.settings.el))) {
       this.back();
       return false;
     }
@@ -691,6 +689,10 @@ export class UI implements GameUI {
     this.results?.update(m);
   }
 
+  resultsWait(): void {
+    this.results?.wait();
+  }
+
   hideResults(): void {
     this.results?.hide();
     this.syncInert();
@@ -728,14 +730,6 @@ export class UI implements GameUI {
 
   showSettings(m: SettingsModel): void {
     this.withMenus((menus) => menus.showSettings(m));
-  }
-
-  showAlmanac(m: AlmanacModel): void {
-    this.withMenus((menus) => menus.showAlmanac(m));
-  }
-
-  showAlbum(m: AlbumModel): void {
-    this.withMenus((menus) => menus.showAlbum(m));
   }
 
   closeMenus(): void {

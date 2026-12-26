@@ -42,8 +42,8 @@ export function runPay(sim: { stageTicks: readonly number[]; finished: boolean }
  * is a best (it pays its credit); a time slower than the bronze pays nothing, so a slow first finish buys nothing later.
  * A Daily's or a Cup's best pays nothing (bestPayFor): its key is new each day or week, so paid even once a key it
  * would be a fresh window every day, a pay that grows with the days played, which no key's bound holds. (Not because
- * it broke the bar alone: at 1/s, once a key, the Daily and the Cup alone priced under 10%; the +11.7% row paid every
- * mountain at 1/s too. The recheck's n7.) Not a Trial's or a night's leg, and once a run (bestPayFor).
+ * it broke the bar alone: at 1/s, once a key, the Daily alone priced under 10%; the +11.7% row paid every
+ * mountain at 1/s too. The recheck's n7.) And once a run (bestPayFor).
  * Outside runPay and the passes: Haunted Hollow's double pass pay is untouched and the ad's double never doubles it
  * (doubledGifts). Priced on the career harness over a grid of schedules on the window's rules (the Daily 0 to 2 times a
  * day, the mirror never, as mirrorOpen opens it, or every other visit), 16 seeds of 6 pilots, each also sandbagged
@@ -75,9 +75,9 @@ export function bestPay(before: number | null | undefined, time: number | null, 
 }
 
 /** app.ts persistRun's guard, pure: a new best time is paid once a run (a revive's second settle pays nothing more),
- *  never on a Trial, a night's leg, a Daily or a Cup. */
-export function bestPayFor(o: { newTime: boolean; paid: number; trial: boolean; night: boolean; key: string; before: number | null | undefined; time: number | null; medals: Medals | null | undefined }): number {
-  if (!o.newTime || o.paid > 0 || o.trial || o.night || datedKey(o.key)) return 0;
+ *  never on a Daily. */
+export function bestPayFor(o: { newTime: boolean; paid: number; key: string; before: number | null | undefined; time: number | null; medals: Medals | null | undefined }): number {
+  if (!o.newTime || o.paid > 0 || datedKey(o.key)) return 0;
   return bestPay(o.before, o.time, o.medals);
 }
 
@@ -181,10 +181,6 @@ export interface RaceLines {
   crash?: string | null;
   /** An event the run never reached ('The yeti was 130 m away.'). */
   event: string | null;
-  /** A rung this run just missed ('1.6 s from SparkleCedar and Rank 18.', ladder.ts rungHook). */
-  rung?: string | null;
-  /** A stage gold this run almost had ('0.4 s from gold in Stage 2.', ladder.ts goldHook). */
-  gold?: string | null;
   /** What decided it against your rival ('You lost 2.1 s to Mila in Stage 2.'), and who that is. */
   decided?: { text: string; grudge: boolean; friend: boolean } | null;
   /** The Daily, when today's is still to ride (dailyHook). */
@@ -194,9 +190,8 @@ export interface RaceLines {
 /**
  * The one extra race line on the results card (C6 budget), which is also where the next-run hook lives:
  * a hook takes this slot or gives way, and never stacks. A grudge line exists after almost every run
- * (any ghost that went further is elected), so it ranks by what it says: friend, then the Daily or Cup
- * medal, then a settled grudge or a nemesis, then a rung just missed and a stage gold almost had (the
- * reasons to go again now), then the crash line (why the place on the card is not the one the HUD
+ * (any ghost that went further is elected), so it ranks by what it says: friend, then the Daily's medal,
+ * then a settled grudge or a nemesis, then the crash line (why the place on the card is not the one the HUD
  * showed), the event note, what decided it against your rival (which says more than the plain grudge
  * line it stands in for), any other grudge line, and last the Daily still open today.
  */
@@ -204,8 +199,6 @@ export function resultsRaceLine(l: RaceLines): { text: string; tone: 'friend' | 
   if (l.friend) return { text: l.friend, tone: 'friend' };
   if (l.daily) return { text: l.daily, tone: 'event' };
   if (l.grudge && l.grudge.strong) return { text: l.grudge.text, tone: 'grudge' };
-  if (l.rung) return { text: l.rung, tone: 'rung' };
-  if (l.gold) return { text: l.gold, tone: 'medal' };
   if (l.crash) return { text: l.crash, tone: 'crash' };
   if (l.event) return { text: l.event, tone: 'event' };
   if (l.decided) return { text: l.decided.text, tone: l.decided.grudge ? 'grudge' : l.decided.friend ? 'friend' : 'rung' };
@@ -214,10 +207,10 @@ export function resultsRaceLine(l: RaceLines): { text: string; tone: 'friend' | 
   return null;
 }
 
-/** The last hook: today's Daily, still open, and the streak riding on it. Null once you have ridden it. */
-export function dailyHook(streak: number, riddenToday: boolean): string | null {
-  if (riddenToday) return null;
-  return streak >= 2 ? trR('results.hook.streak', { n: streak }) : trR('results.hook.daily');
+/** The last hook: today's Daily, still open. Null once you have ridden it. (It said "to keep your 3 days in a row": a day missed is
+ *  not a loss, DECISIONS 534.) */
+export function dailyHook(riddenToday: boolean): string | null {
+  return riddenToday ? null : trR('results.hook.daily');
 }
 
 /** "1st", "2nd", "23rd". */
