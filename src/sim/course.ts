@@ -1,7 +1,8 @@
 import { TAU, clamp, dcos, dsin, lerp, smoothstep } from './dmath';
 import { BiomeId, CourseBiome, MountainParams, courseBiomeForSeed, isNamedSeed, lookOf, paramsForSeed } from './mountains';
 import { fbm1, noise1, noise2 } from './noise';
-import { Rng, hash32 } from './prng';
+import { Rng, hash32, hashFloat } from './prng';
+import { NARROW, TRACK, TrackPlan } from './ghosttracks';
 import { WALL_LINE_TOP } from './core';
 import { PIPE, PIPE_SITES, type Pipe, type PipeWall, pipeRise, pipeWalls, swingAt, swingFor } from './pipes';
 import { momentPlays, setPieceKinds } from './moments';
@@ -1101,10 +1102,15 @@ export class Course {
   /** The big walls' course (pipes.ts, DECISIONS 507): the core ride's, its bends and their walls laid over it. */
   readonly big: boolean;
 
+  /** The Ghost Tracks' course (ghosttracks.ts, DECISIONS 516): the big walls', each stage of the five but the last ended on
+   *  one, and two packed tracks down it. Its safe line is the wide track. */
+  readonly tracked: boolean;
+
   constructor(seed: number, starter = false, core: CourseRules = false) {
     this.seed = seed >>> 0;
     this.core = core !== false;
-    this.big = core === 2;
+    this.big = core === 2 || core === 3;
+    this.tracked = core === 3;
     this.starter = starter;
     this.params = paramsForSeed(this.seed);
     this.layout = LAYOUTS[this.params.biome];
@@ -1141,6 +1147,8 @@ export class Course {
   }
 
   private stageList: Stage[] | null = null;
+  /** The big walls the five's first two stages end on (the Ghost Tracks' course; none on any other). */
+  private stageWalls: readonly Pipe[] = [];
 
   /** The acts of this seed's descent, in order. A named mountain rides them as written; a daily deals
    *  its biome's three in the seed's order. */
@@ -1169,9 +1177,13 @@ export class Course {
       const list: Stage[] = [];
       const acts = this.actOrder();
       let z = 0;
+      let to = 0;
       this.layout.stages.forEach((len, index) => {
-        list.push({ index, name: SCRIPTS[this.params.biome][acts[index]].name, z0: z, z1: z + len });
-        z += len;
+        to += len;
+        // (The Ghost Tracks' course: a stage of the five ends where its last wall does.)
+        const z1 = this.stageWalls[index]?.z1 ?? to;
+        list.push({ index, name: SCRIPTS[this.params.biome][acts[index]].name, z0: z, z1 });
+        z = z1;
       });
       this.stageList = list;
     }
@@ -1227,6 +1239,28 @@ export class Course {
   }
 
   private great: Kick | null | undefined = undefined;
+
+  /** The kickers on the line, where the two tracks meet (ghosttracks.ts). */
+  get lineKicks(): readonly { z: number; big: boolean; flight: number }[] {
+    this.section(0);
+    return this.plan.kicks;
+  }
+
+  /** The tracks packed down this course, or null on every course but the Ghost Tracks'. */
+  get tracks(): TrackPlan | null {
+    if (!this.tracked) return null;
+    this.section(0);
+    return this.trackPlan;
+  }
+
+  private trackPlan: TrackPlan | null = null;
+
+  /** The last thing laid: the tracks, by everything else on the line. From here the safe line is the wide one. */
+  private layTracks(): void {
+    this.stageList = null;
+    this.trackPlan = new TrackPlan(this);
+    this.msafeX.a = this.msafeX.b = NaN;
+  }
 
   private get kicks(): readonly Kick[] {
     this.section(0);
@@ -1530,6 +1564,7 @@ export class Course {
       this.layKicks();
       this.layFields();
       this.layRails();
+      if (this.tracked) this.layTracks();
       return;
     }
     const beats = this.compose();
@@ -1553,6 +1588,7 @@ export class Course {
     this.layFields();
     this.layRails();
     if (this.big) this.layPipes();
+    if (this.tracked) this.layTracks();
   }
 
   /** Sections are made in order, each from its own hash. */
@@ -1974,6 +2010,29 @@ export class Course {
       const sites = PIPE_SITES[this.params.biome] ?? [];
       let z = 0;
       let side = hash32(this.seed, 0x91be) & 1 ? 1 : -1;
+      const lay = (z0: number, z1: number): Pipe => {
+        const p: Pipe = { z0, z1, swing: side * swingFor(z1 - z0), into: clamp((this.halfWidth(z0) - PIPE.floor) * PIPE.narrow, PIPE.ease, 100) };
+        out.push(p);
+        side = -side;
+        return p;
+      };
+      // (The Ghost Tracks' course: over the threshold at each stage line, where the arches stood, a wall to end the stage on,
+      // on down the chute after it where there is one. The stage line stands at its end.)
+      if (this.tracked) {
+        this.stageWalls = this.sections.flatMap((sec, n) => {
+          if (!sec.gate) return [];
+          const next = this.sections[n + 1];
+          const bare = next && (next.kind === 'chute' || next.kind === 'benches' || next.kind === 'bowl') && next.ledges.length === 0;
+          const end = bare ? Math.min(next.z1 - (next.kind === 'bowl' ? 24 : 4), sec.z0 + STAGE_WALL) : sec.z1 - 4;
+          // (A fork's two channels are one again before it.)
+          let z0 = Math.ceil(sec.z0 + 12);
+          while (z0 < sec.z1 - 60 && Math.abs(this.shapeAt(z0).shift) > 0.4) z0++;
+          return [lay(z0, Math.floor(end))];
+        });
+        // (And the last one, down to the square before the finish.)
+        const fin = this.sections.find((sec) => sec.kind === this.layout.finish);
+        if (fin) lay(Math.ceil(fin.z0 + 8), this.finishZ - 58);
+      }
       this.layout.stages.forEach((len, i) => {
         for (const sec of this.sections) {
           if (sec.gate || sec.z0 < z || sec.z0 >= z + len || sec.ledges.length) continue;
@@ -1981,11 +2040,12 @@ export class Course {
           const z0 = Math.ceil(sec.z0 + 14);
           const z1 = Math.floor(Math.min(sec.z1 - 4, z0 + 330));
           if (z1 - z0 < PIPE.least) continue;
-          out.push({ z0, z1, swing: side * swingFor(z1 - z0), into: clamp((this.halfWidth(z0) - PIPE.floor) * PIPE.narrow, PIPE.ease, 100) });
-          side = -side;
+          if (this.tracked && out.some((p) => z0 < p.z1 + 40 && z1 > p.z0 - 40)) continue;
+          lay(z0, z1);
         }
         z += len;
       });
+      out.sort((a, b) => a.z0 - b.z0);
       // (What the plain course had put there makes way.)
       const kept = (z0: number, z1: number): boolean => !out.some((p) => z1 > p.z0 - 90 && z0 < p.z1 + 20);
       this.plan.kicks = this.plan.kicks.filter((k, i) => i === 0 || kept(k.z, k.z + 16));
@@ -2136,6 +2196,13 @@ export class Course {
   }
 
   private safeXAt(z: number): number {
+    // (The Ghost Tracks' course: the wide track, once it is laid.)
+    const t = this.trackPlan;
+    return t !== null && z >= 0 && z <= t.end ? t.wideX(z) : this.plainSafeX(z);
+  }
+
+  /** The safe line as the sections lay it, before any track. */
+  plainSafeX(z: number): number {
     const cx = this.centerX(z);
     const sh = this.shapeAt(z);
     return cx + sh.shift + sh.reach * smoothstep(0, 120, z) * fbm1(this.sS, z / 150);
@@ -2579,6 +2646,7 @@ export class Course {
     const obs = chunk.obstacles;
     let nextId = i * 256;
 
+    const tracks = this.tracks;
     // While the risk route's own obstacles go down: everything else keeps off its strip.
     let laying = false;
     const clearOf = (x: number, z: number, r: number): boolean => {
@@ -2590,6 +2658,8 @@ export class Course {
       }
       // Early on the lane is wider than promised: a rider still learning to hold a bend has room.
       if (Math.abs(x - this.safeX(z)) < r + SAFE_LANE + EARLY_MARGIN * (1 - diff) + this.shapeAt(z).lane) return false;
+      // (The narrow track is clear too, by less: what stands beside it is what it is quick for.)
+      if (tracks !== null && tracks.packed(NARROW, z) && Math.abs(x - tracks.narrowX(z)) < r + (laying ? 1.05 : TRACK.clear)) return false;
       if (this.edgeExcess(x, z) > 1.5 - r) return false;
       if (this.inKeepOut(x, z, r, i)) return false;
       for (const o of obs) {
@@ -2796,6 +2866,37 @@ export class Course {
       laying = true;
       placeOne(kind, alt + r.off, r.z);
       laying = false;
+    }
+
+    // Rocks close beside the narrow track, one side and then the other (ghosttracks.ts): in the open, where things stand at all,
+    // and never in the first half minute.
+    if (tracks !== null) {
+      for (const s of tracks.spans) {
+        if (s.kind !== 'snow' || s.z1 <= z0 || s.z0 >= z1 || s.z0 < 480) continue;
+        const bare = (z: number): boolean => this.shapeAt(z).obstacles < 0.1 && p.biome !== 'gullhaven';
+        const stones = lowKinds.filter((q) => q !== 'log');
+        // What the two part around: an outcrop in the middle, where a sled nobody steers runs onto it.
+        for (let k = 0; k < 4; k++) {
+          const z = s.z0 + (s.z1 - s.z0) * (0.38 + 0.08 * k);
+          if (z < z0 || z >= z1 || bare(z)) continue;
+          const a = tracks.wideX(z);
+          const b = tracks.narrowX(z);
+          // (The room between them, clear of both, and as big a stone as it holds.)
+          const lo = SAFE_LANE + EARLY_MARGIN * (1 - this.difficulty(z)) + this.shapeAt(z).lane + 0.05;
+          const room = Math.abs(b - a) - lo - TRACK.clear - 0.05;
+          const r = Math.min(1.35, room / 2);
+          if (r < 0.7) continue;
+          const at = a + Math.sign(b - a) * (lo + r + (room - 2 * r) * hashFloat(this.seed, s.index, k, 0x67a5));
+          add(k === 1 && p.biome !== 'gullhaven' ? rng.pick(tallKinds) : rng.pick(stones), at, z, k === 1 ? Math.min(r, 0.95) : r, rng.range(1, 1.5));
+        }
+        for (let k = 0; k < 6; k++) {
+          const z = s.z0 + (s.z1 - s.z0) * (0.26 + 0.1 * k) + 8 * (hashFloat(this.seed, s.index, k, 0x67a4) - 0.5);
+          if (z < z0 || z >= z1 || bare(z)) continue;
+          const r = rng.range(0.75, 1.05);
+          const x = tracks.narrowX(z) + ((k & 1) === 0 ? s.side : -s.side) * (r + TRACK.clear + TRACK.flank * rng.next());
+          if (clearOf(x, z, r)) add(rng.pick(stones), x, z, r, rng.range(0.8, 1.25));
+        }
+      }
     }
 
     // Spirit gates: two pillars straddling the safe line.
@@ -3155,23 +3256,37 @@ export class Course {
 }
 
 const NO_PIPES: readonly Pipe[] = [];
+/** The most of the hill a stage's last wall takes, from its threshold's head (m). */
+const STAGE_WALL = 348;
 
-/** The rules a course is laid by: the plain one, the core ride's (true), or the big walls' over it (2). */
-export type CourseRules = boolean | 2;
+/** The rules a course is laid by: the plain one, the core ride's (true), the big walls' over it (2), or the Ghost Tracks'
+ *  over those (3). */
+export type CourseRules = boolean | 2 | 3;
 
 /** Shared course cache so worker replays and the live run reuse generated chunks. */
 const courses = new Map<number, Course>();
+/** Eight mountains, the day's, and the old rules' ground under a few old records. */
+const COURSES_KEPT = 14;
+let lastCourse: Course | null = null;
 export function courseFor(seed: number, starter = false, core: CourseRules = false): Course {
   // (A short first run's course is another one: its key stands past every seed's 32 bits.)
-  const key = (seed >>> 0) + (starter ? 4294967296 : 0) + (core === 2 ? 17179869184 : core ? 8589934592 : 0);
+  const key = (seed >>> 0) + (starter ? 4294967296 : 0) + (core === 3 ? 25769803776 : core === 2 ? 17179869184 : core ? 8589934592 : 0);
   let c = courses.get(key);
-  if (!c) {
+  if (c) {
+    // (The one asked for longest ago goes, not the first made: the mountain being ridden was dropped once the title had
+    // looked at eight others, so every press of Again built it afresh. DECISIONS 518.)
+    if (c !== lastCourse) {
+      courses.delete(key);
+      courses.set(key, c);
+    }
+  } else {
     c = new Course(seed, starter, core);
     courses.set(key, c);
-    if (courses.size > 8) {
+    if (courses.size > COURSES_KEPT) {
       const first = courses.keys().next().value;
       if (first !== undefined && first !== key) courses.delete(first);
     }
   }
+  lastCourse = c;
   return c;
 }

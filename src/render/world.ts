@@ -64,6 +64,9 @@ import { groomedAt } from './snowsurf';
 import { planShots } from '../game/shots';
 import { SpeedPosts } from './speedposts';
 import { StageDress } from './stagedress';
+import { StormLights } from './stormlights';
+import { boltAt, boltLight } from '../game/stormclock';
+import { TICK_RATE } from '../sim/sim';
 import type { SpiritFx } from './spirit';
 import { fx } from './fxhub';
 import { MarqueeWorld } from './marqueeworld';
@@ -77,6 +80,9 @@ import type { GablefallWorld } from './gablefallworld';
 import { gablefallClearings, isGablefall } from './gablefallplan';
 import { LanternRow } from './lanternrow';
 import { LamplitLine } from './lamplit';
+import { Marks } from './marks';
+import { TrackSnow } from './tracksnow';
+import { NONE } from '../sim/ghosttracks';
 import type { Fireworks } from './fireworks';
 import type { TrailDef } from '../game/garage';
 import { TrailForms } from './trailforms';
@@ -414,8 +420,15 @@ export class World {
   /** Markers strobing past along the corridor's edges, a slough of snow off a bank, and the moments the
    *  sim hands the picture (speedposts.ts, sloughs.ts, moments.ts). */
   readonly speedPosts: SpeedPosts;
+  /** The Ghost Tracks on the snow (tracksnow.ts); hidden on a course without them. */
+  readonly trackSnow = new TrackSnow();
+  readonly marks: Marks;
   /** Round 11 (the course1 lane): each stage's own dressing down the banks (stagedress.ts). */
   readonly stageDress = new StageDress();
+  /** DECISIONS 525: the lamps down a blizzard's run, the next two pairs lit. */
+  readonly stormLights = new StormLights();
+  /** How far a blizzard's bolt has opened the storm this frame. */
+  private stormK = 0;
   /** Round 8 (speed): Spirit Flow's picture (spiritflow.ts): the scarf's trail, the wind lines and the sparks. */
   readonly spiritFlow: SpiritFlow;
   /** The ghosts' glow the palette asks for, before the flow lifts it, and the lift last sent. */
@@ -627,10 +640,11 @@ export class World {
     this.moments = new Moments(this);
     this.cam.ground = (x, z) => this.course.ground(x, -z);
     this.cam.surface = (x, z) => visualGround(this.course, x, -z);
-    const cor = { x: 0, hw: 0 };
+    const cor = { x: 0, hw: 0, limit: 0 };
     this.cam.corridor = (z) => {
       cor.x = this.course.centerX(-z);
       cor.hw = this.course.halfWidth(-z);
+      cor.limit = this.course.edgeLimit(-z);
       return cor;
     };
     this.cam.section = (z) => this.course.section(-z);
@@ -657,7 +671,11 @@ export class World {
 
     this.marquee = new MarqueeWorld(this.particles);
     this.marquee.setCourse(this.course);
+    this.trackSnow.setCourse(this.course);
+    this.marks = new Marks(this.course);
     this.stageDress.setCourse(this.course);
+    this.stormLights.setCourse(this.course);
+    this.stormLights.setDetail(quality.detail);
     // (Round 7, the lanternworld lane.)
     this.syncLantern();
     this.row.setDetail(quality.detail);
@@ -695,7 +713,10 @@ export class World {
       this.chaosAt,
       this.life.root,
       this.speedPosts.mesh,
+      this.trackSnow.mesh,
+      this.marks.root,
       this.stageDress.root,
+      this.stormLights.root,
       this.spiritFlow.root,
       this.sloughs.mesh,
       ...this.rider.objects,
@@ -1305,6 +1326,7 @@ export class World {
     this.charmGates?.setLow(q.detail === 'low');
     this.life.setQuality(q.detail, q.forestDensity);
     this.speedPosts.setTier(q.detail);
+    this.stormLights.setDetail(q.detail);
     this.spiritFlow.setTier(q.detail);
     this.sloughs.setTier(q.detail);
     setCloudShadows(q.detail !== 'low');
@@ -1385,7 +1407,10 @@ export class World {
     this.chaos?.setCourse(c);
     this.landing?.setCourse(c);
     this.speedPosts.setCourse(c);
+    this.trackSnow.setCourse(c);
+    this.marks.setCourse(c);
     this.stageDress.setCourse(c);
+    this.stormLights.setCourse(c);
     this.sloughs.setCourse(c);
     this.life.setCourse(c, this.palette, this.mood);
     // Sakura is the calm mountain (ART.md 15): its lens shows no colour fringe at speed (a third of the
@@ -1600,6 +1625,27 @@ export class World {
   private setGhostGlow(g: number): void {
     this.ghostGlowBase = g;
     this.ghosts.setGlow(g + this.ghostGlowFlow);
+  }
+
+  /** DECISIONS 525: a blizzard's lightning and the lamps down its run. A bolt opens the white for a beat: the fog draws
+   *  back, the ranges and the peak stand clear, the shadows harden and the sky lights round its stroke. By the run's own
+   *  clock (stormclock.ts), so its thunder is the app's to sound on the same bolt. Nothing here in any other weather. */
+  private storm(v: FrameView, dt: number): void {
+    const on = this.mood === Mood.Blizzard && v.mode !== 'title' && !!v.sim;
+    this.stormLights.update(dt, v.snap.z, on, this.height);
+    const still = reduced();
+    const t = on ? v.sim!.tick / TICK_RATE : 0;
+    const b = on ? boltAt(v.sim!.config.chaos.seed, t) : null;
+    const k = b ? boltLight(t - b.at, still) : 0;
+    if (k === 0 && this.stormK === 0) return;
+    this.stormK = k;
+    const p = this.palette;
+    shared.uFogNear.value = p.fogNear + (110 - p.fogNear) * k;
+    shared.uFogFar.value = p.fogFar + (1500 - p.fogFar) * k;
+    shared.uShadowK.value = p.shadowK + (1 - p.shadowK) * k;
+    // (The stroke itself is gone in a third of a second; its light on the cloud goes with the beat. No stroke and no
+    // flash of light under reduced motion: the white only thins and closes.)
+    this.sky.setStorm(k, b?.side ?? 0, b?.seed ?? 0, still || !b ? 0 : k * Math.max(0, 1 - (t - b.at) / 0.45));
   }
 
   /** Each mountain's journey over a Clear Skies run (palette.ts JOURNEY, keyed off the distance ridden;
@@ -2044,13 +2090,17 @@ export class World {
     this.terrain.budgetMs = this.warms > 0 ? 8 : 2.5;
     this.updateChunks(s.z);
     // (Round 11, the smooth1 lane: the next run's start, made ahead where no run is riding.)
-    if (v.mode === 'title' || v.mode === 'results') this.prepareStart();
+    // (And from the line on: the results come up within the second, and Again starts at once. DECISIONS 518.)
+    if (v.mode === 'title' || v.mode === 'results' || v.sim?.finished) this.prepareStart();
     const ci = Math.floor(s.z / CHUNK_LEN);
     this.props.update(ci <= 0 ? -2 : ci - 1, ci + this.quality.viewChunks, v.collected, v.destroyed, ci);
     this.speedPosts.update(s.z);
+    this.trackSnow.update(s.z, v.sim && s.grounded ? v.sim.onTrack : NONE, dt, reduced());
     this.stageDress.update(s.z);
+    this.storm(v, dt);
 
     const pos = tmpV.set(s.x, s.y, -s.z);
+    this.marks.update(dt, pos, s.heading, this.cam.finishRest(), reduced());
     const vel = tmpV2.set(s.vx, s.vy, -s.vz);
     const g = frameGrad;
     g.x = 0;
@@ -2350,6 +2400,7 @@ export class World {
     const runK = v.mode === 'run' && v.sim ? Math.max(0, Math.min(1, (v.sim.tick / 60 - 1.8) / 1.6)) : 1;
     const intro = 1 - runK * runK * (3 - 2 * runK);
     this.cam.sun = this.palette.diskDir;
+    this.cam.peakAz = this.sky.peakAz;
     // A run's drift leans the horizon into it with its slip (the camera's roll, off under reduced
     // motion); the title reel's snapshot carries no drift direction or slip, so it rolls with steer.
     const drifting = v.mode === 'run' && s.drifting;
@@ -2887,6 +2938,9 @@ export class World {
     this.setPieces.root.visible = false;
     this.speedPosts.mesh.visible = false;
     this.rails.root.visible = false;
+    // (The tracks' rows are laid ahead of the rider and used again behind, so there the mirror would show them in pieces.)
+    const here = [this.trackSnow.mesh, this.marks.root, this.stormLights.root].filter((o) => o.visible);
+    for (const o of here) o.visible = false;
     // (Round 12, the g1 lane, G2: under the post stack the inset is drawn at the renderer's own pixel ratio, which the
     // scaler leaves alone, so its bands' pixels are full-size ones: materials.ts uBandPx.)
     const bandPx = bands.uBandPx.value;
@@ -2899,6 +2953,7 @@ export class World {
     this.setPieces.root.visible = true;
     this.speedPosts.mesh.visible = this.quality.detail !== 'low';
     this.rails.root.visible = true;
+    for (const o of here) o.visible = true;
     r.shadowMap.autoUpdate = autoShadow;
   }
 

@@ -606,6 +606,8 @@ const FRAG = /* glsl */ `
   uniform float uGlowK;
   uniform float uGlowLine;
   uniform float uVeil;
+  uniform float uLoom;
+  uniform vec3 uShape;
   uniform float uBands;
   uniform float uLava;
   uniform float uFlow;
@@ -755,6 +757,15 @@ const FRAG = /* glsl */ `
     hz = max(hz, (1.0 - smoothstep(uSeaY, uSeaY + (uCoast > 0.5 ? 140.0 : 380.0), vPos.y)) * (uCoast > 0.5 ? 0.25 : 0.5));
     vec2 sxz = normalize(uSeaSun.xz + vec2(0.0001, 0.0));
     vec3 haze = mix(uHaze, uHazeSun, pow(max(dot(normalize(dir.xz), sxz), 0.0), 4.0) * 0.7);
+    if (uLoom > 0.0 && layer > 2.5) {
+      // (DECISIONS 525) A storm stands the hero up as one flat dark shape, a step lighter on its lit side, its foot gone
+      // in the white and curtains of snow crossing it, never wholly over it.
+      float az = atan(dir.x, -dir.z);
+      float cur = snoise(vec2(az * 5.0 - uTime * 0.16, vPos.y * 0.0011 + uTime * 0.03)) * 0.5 + 0.5;
+      float up = smoothstep(uSeaY, 520.0, vPos.y);
+      vec3 flat3 = mix(uShape, haze, 0.06 + 0.14 * lit);
+      col = mix(mix(col, haze, clamp(hz + uVeil, 0.0, 1.0)), mix(haze, flat3, up * (1.0 - 0.3 * smoothstep(0.45, 0.95, cur))), uLoom);
+    } else
     col = mix(col, haze, clamp(hz + uVeil, 0.0, 1.0));
     if (uBands > 0.0) {
       // Mist lying in layers across the lower slopes (Sakura's run-in, ART.md 15: the cone a pale ghost
@@ -768,7 +779,8 @@ const FRAG = /* glsl */ `
       col = mix(col, mix(haze, uHazeSun, 0.55), clamp(mist * uBands, 0.0, 1.0));
     }
     // The crater glows (stronger at night).
-    col += uLavaColor * crater * uLava * (0.8 + 0.2 * sin(uTime * 1.3));
+    // (Through a storm it burns brighter: the one light in the ash, and the mountain's own.)
+    col += uLavaColor * crater * uLava * (0.8 + 0.2 * sin(uTime * 1.3)) * (1.0 + 1.5 * uLoom);
     // (Round 9, Gullhaven: the coast's rock darkens to a wet foot at the waterline, so a shore stands on the sea.)
     if (uCoast > 0.5) col = mix(col, col * 0.55, (1.0 - smoothstep(uSeaY + 6.0, uSeaY + 40.0, vPos.y)) * 0.8);
     // The sea of clouds swallows the mountains' feet, round a billowing surface.
@@ -939,6 +951,10 @@ export class Massif {
   private tier: 'low' | 'medium' | 'high' = 'high';
   private peak: HeroPeak = 'summit';
   private heroAz = 0;
+  /** The hero peak's compass bearing, or null on a mountain with none (the lens frames it: camera.ts swing). */
+  get peakAz(): number | null {
+    return HERO_REACH[this.peak] > 0 ? this.heroAz : null;
+  }
   /** The plume's strength: the volcano's always, a summit's snow banner per mood (0 hides it). */
   private banner = 0;
 
@@ -971,6 +987,8 @@ export class Massif {
         uGlowK: { value: 0 },
         uGlowLine: { value: -6000 },
         uVeil: { value: 0 },
+        uLoom: { value: 0 },
+        uShape: { value: new Color() },
         uBands: { value: 0 },
         uLava: { value: 0 },
         uFlow: { value: 0 },
@@ -1024,6 +1042,15 @@ export class Massif {
     this.root.add(this.plume);
   }
 
+  private veil = 0;
+  private loom = 0;
+
+  /** DECISIONS 525: a bolt opens the storm by `k` (0 to 1): the ranges and the hero stand clear for a beat. */
+  setStorm(k: number): void {
+    this.mat.uniforms.uVeil.value = this.veil * (1 - 0.9 * k);
+    this.mat.uniforms.uLoom.value = this.loom * (1 - k);
+  }
+
   setPalette(p: Palette): void {
     const u = this.mat.uniforms;
     const disk = p.diskDir;
@@ -1062,7 +1089,11 @@ export class Massif {
     (u.uGlow.value as Color).copy(p.massif.glow);
     u.uGlowK.value = p.massif.glowK;
     u.uGlowLine.value = p.massif.glowLine;
-    u.uVeil.value = p.massif.veil;
+    this.veil = p.massif.veil;
+    this.loom = p.massif.loom;
+    u.uVeil.value = this.veil;
+    u.uLoom.value = this.loom;
+    (u.uShape.value as Color).copy(p.massif.shape);
     u.uBands.value = p.massif.bands;
     // At night the silhouettes hold: the ranges keep more of their dark value against the horizon glow.
     u.uHazeK.value = p.moon ? 0.6 : 1;
@@ -1081,7 +1112,7 @@ export class Massif {
     // Off the other summits the same quad flies a snow banner instead (one draw either way).
     pu.uMode.value = volcano ? 0 : 1;
     this.banner = volcano ? 1 : p.atmo.banner * (1 - p.massif.veil);
-    pu.uAlpha.value = volcano ? 0.92 * (1 - p.massif.veil) : Math.min(1, this.banner);
+    pu.uAlpha.value = volcano ? 0.92 * (1 - p.massif.veil * (1 - p.massif.loom)) : Math.min(1, this.banner);
     if (!volcano) {
       (pu.uLit.value as Color).copy(p.clouds.lit).lerp(p.snowLit, 0.5);
       (pu.uShade.value as Color).copy(p.snowShade).lerp(p.clouds.shade, 0.4).lerp(haze, 0.25);

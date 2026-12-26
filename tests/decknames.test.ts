@@ -11,8 +11,7 @@ import { MOUNTAINS, dailySeed } from '../src/sim/mountains';
 import { STYLE_LABEL } from '../src/sim/scoring';
 import { SLEDS } from '../src/sim/sleds';
 import { TRICKS } from '../src/sim/tricks';
-import { sledLine } from '../src/ui/deck/garage';
-import { NAMES, charmName, charmWords, eventWords, graveName, legendWords, moodWords, mountainLine, mountainName, pieceGoal, pieceName, piecePlay, riderSaid, sledMove, sledName, slugOf, stageName, styleWords, synergyWords, titleName, trickName } from '../src/ui/deck/names';
+import { NAMES, charmName, charmWords, eventWords, graveName, legendWords, moodWords, mountainLine, mountainName, pieceGoal, pieceName, piecePlay, riderSaid, sledDoes, sledMove, sledName, slugOf, stageName, styleWords, synergyWords, titleName, trickName } from '../src/ui/deck/names';
 import { trialWords } from '../src/ui/deck/trial';
 import { twelveBio } from '../src/ui/deck/twelve';
 import { heldReads } from '../scripts/playtest/r10-held';
@@ -83,7 +82,7 @@ describe('every key a screen meets has its words', () => {
   it('names every sled, its line and its own move', () => {
     for (const s of SLEDS) {
       expect(sledName(s.key), s.key).not.toBe(s.key);
-      expect(sledLine(s.key), s.key).not.toBe('');
+      expect(sledDoes(s.key), s.key).not.toBe('');
       expect(sledMove(s.key), s.key).not.toBe('');
     }
   });

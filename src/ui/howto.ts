@@ -20,7 +20,7 @@ import { charmName, charmWords } from './deck/names';
 const WAYS: readonly Way[] = ['keys', 'mouse', 'pad', 'touch'];
 
 /** A row's lesson for its glyphs (hint.ts), or null for a glyph drawn here. */
-const LESSON: Partial<Record<HowToRow, Lesson>> = { steer: 'steer', crouch: 'crouch', jump: 'jump', wall: 'wall', land: 'land', boost: 'boost', charm: 'charm', wake: 'draft', drift: 'drift', spin: 'spin', flip: 'flip', line: 'line', gift: 'gift' };
+const LESSON: Partial<Record<HowToRow, Lesson>> = { steer: 'steer', tracks: 'tracks', crouch: 'crouch', jump: 'jump', wall: 'wall', land: 'land', boost: 'boost', charm: 'charm', wake: 'draft', drift: 'drift', spin: 'spin', flip: 'flip', line: 'line', gift: 'gift' };
 
 /** A row's words: one line for every way, or a line a way where the way changes them. */
 export function words(row: HowToRow, w: Way): string {

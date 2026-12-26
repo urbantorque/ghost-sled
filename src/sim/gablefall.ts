@@ -22,7 +22,8 @@
 
 import { ALL_EVENTS } from './chaos';
 import { bank } from './courseparts';
-import { smoothstep } from './dmath';
+import { dsin, smoothstep } from './dmath';
+import { type KitSpan, type KitTracks, fillSpans, partAt } from './ghosttracks';
 import type { Chunk, Course, Layout, Section, SectionKind, Surface } from './course';
 import type { Kit, KitBeat, KitPlan, KitRider, Placer, Street } from './kit';
 import type { Rng } from './prng';
@@ -119,6 +120,9 @@ const APPROACH_NEAR = 15;
  *  in the street FOOT_OPEN m past the foot has missed it (the drift has risen too far there to step onto). */
 const CLIMB = 0.6;
 const LEAD = 60;
+/** The Ghost Tracks' narrow one leaves the street's middle this far before a corner drift's foot. */
+const ROOF_LEAD = 46;
+const ROOF_LEAST = 150;
 const FOOT_X = 6.5;
 const FOOT_OPEN = 5;
 
@@ -453,6 +457,45 @@ function dares(r: KitRider): boolean {
 
 export const GABLEFALL_KIT: Kit = {
   id: 'gablefall',
+
+  // (The Ghost Tracks: the wide one down the street, the narrow one up a corner drift and along the ridge of a row.)
+  trackSpans(c: Course): KitSpan[] {
+    const d = laid(c);
+    const own: KitSpan[] = [];
+    let last = 0;
+    // (Up one side's row, down off its eave into the street, and up the other's: a choice at every corner drift that comes
+    // after enough of a roof to be worth it.)
+    const picks: Laid['drifts'] = [];
+    for (const q of d.drifts) {
+      const p = picks[picks.length - 1];
+      if (!p || q.z0 - p.z0 >= ROOF_LEAST || (q.row !== p.row && q.z0 >= p.row.z1)) picks.push(q);
+    }
+    picks.forEach((q, i) => {
+      const z0 = Math.round(q.z0 - ROOF_LEAD);
+      const next = picks[i + 1];
+      const z1 = Math.round(Math.min(q.row.z1 + 30, next ? next.z0 - ROOF_LEAD : Infinity));
+      if (z0 < last || z1 - z0 < 100) return;
+      last = z1;
+      own.push({ z0, z1, kind: 'roof', side: q.side });
+    });
+    return fillSpans(c.seed, own, c.finishZ);
+  },
+
+  tracks(c: Course, z: number, s: KitSpan): KitTracks {
+    const cx = at(c, z).cx;
+    const d = laid(c);
+    const q = d.drifts.find((r) => r.side === s.side && Math.round(r.z0 - ROOF_LEAD) === s.z0);
+    // (The street's cobbles are slow: the wide one swings down them.)
+    const wide = cx - s.side * 1.6 * partAt((z - s.z0) / (s.z1 - s.z0), 0.2) + 1.1 * dsin((6.283185307179586 * (z - s.z0)) / 96) * partAt((z - s.z0) / (s.z1 - s.z0), 0.2);
+    if (!q) return { wide, narrow: wide, wideOn: true, narrowOn: false };
+    const foot = smoother((z - s.z0) / (q.z0 - s.z0));
+    const up = smoother((z - q.z0) / ((q.z1 - q.z0) * CLIMB));
+    const down = 1 - smoother((z - (s.z1 - 30)) / 30);
+    const row = q.row.pieces[pieceIndex(q.row, z)];
+    // (None packed over an alley, nor under the drop off the eave.)
+    const on = z < q.z1 || (row !== undefined && row.kind === 'house' && z < s.z1 - 30);
+    return { wide, narrow: cx + s.side * (FOOT_X * foot + (RIDGE - FOOT_X) * up) * down, wideOn: true, narrowOn: on && foot > 0.05 };
+  },
   layout: GABLEFALL_LAYOUT,
 
   compose(c: Course, rng: Rng, blendOf: (k: SectionKind, prev: SectionKind | null) => number): KitBeat[] {

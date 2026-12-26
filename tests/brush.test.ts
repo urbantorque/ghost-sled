@@ -166,7 +166,7 @@ describe('near-miss burst in the air', () => {
       });
     }
 
-    it(`${name}: high over a tree's top (13.6 m), no burst; on the snow it would be under the frame`, () => {
+    it(`${name}: high over a tree's top (13.6 m), no burst; on the snow it would be at the frame's foot or under it`, () => {
       const { cam, sled } = airLens(aspect, 13.6);
       const at = new Vector3();
       const toward = new Vector3();
@@ -175,7 +175,8 @@ describe('near-miss burst in the air', () => {
       // Where it used to go: the snow beside the sled, its middle at the frame's very foot or under it.
       brushPoint({ x: sled.x, z: sled.z, vx: sled.vx, vz: sled.vz }, 1.7, sled.z - 2.4, flat, cam.camera, at, toward);
       expect(at.y).toBe(0);
-      expect(at.clone().setY(1).project(cam.camera).y).toBeLessThan(BRUSH_NDC_Y);
+      // (A phone's lens rides 0.75 m higher since DECISIONS 526 and sees a little more of that snow: at the frame's foot.)
+      expect(at.clone().setY(1).project(cam.camera).y).toBeLessThan(aspect < 1 ? BRUSH_NDC_Y + 0.1 : BRUSH_NDC_Y);
     });
 
     it(`${name}: grit stays on the snow from 1.5 m up, and none from more than ${BRUSH_CLEAR} m up`, () => {

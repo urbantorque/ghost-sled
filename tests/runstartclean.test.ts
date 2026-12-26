@@ -77,9 +77,9 @@ describe('a run started from the results', () => {
     expect(el.hidden).toBe(true);
   });
 
-  it('is what startRun does, right after hiding the results, and the HUD clears the pill as it comes up', () => {
+  it('is what startRun does, right after hiding the results, and the HUD clears the gap as it comes up', () => {
     const app = readFileSync(resolve(process.cwd(), 'src/game/app.ts'), 'utf8');
-    const start = app.indexOf('  private startRun(again = false): boolean {');
+    const start = app.indexOf('  private startRun(again = false): void {');
     const body = app.slice(start, app.indexOf('\n  }\n', start));
     const hide = body.indexOf('this.hideResults();');
     expect(hide).toBeGreaterThan(0);
@@ -87,6 +87,7 @@ describe('a run started from the results', () => {
     const hud = readFileSync(resolve(process.cwd(), 'src/ui/hud.ts'), 'utf8');
     const show = hud.indexOf('  show(run?: number): void {');
     const showBody = hud.slice(show, hud.indexOf('\n  }\n', show));
-    expect(showBody).toContain("this.nextName.str('');");
+    expect(showBody).toContain('this.gw.reset();');
+    expect(showBody).toContain('this.gapOn.set(false);');
   });
 });

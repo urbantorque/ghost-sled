@@ -3,7 +3,7 @@ import { CALENDAR_GIFTS } from '../game/flame';
 import { STAR_GIFTS } from '../game/mastery';
 
 // What a run paid in all: its own gifts, and each other gift the game credited with it (app.ts, ladder.ts, rank.ts,
-// settle.ts). The results say the one figure, on the garage's button (sequence.ts storyGifts).
+// settle.ts). "Your run" says the one figure (results.ts runBody).
 //
 // Pure: no DOM, render or audio imports.
 

@@ -76,6 +76,8 @@ export interface Mods {
   rules: Any | null;
   mech: Any | null;
   voice: Any | null;
+  /** The rival gates (gates.ts, DECISIONS 517), on a build that has them. */
+  gates: Any | null;
   /** The greenlight review's short first run (src/game/shortrun.ts), on a build that has it. */
   short: Any | null;
   /** Each bundled mountain's pool as the app holds it: with its slow riders (app.ts poolFor). */
@@ -137,6 +139,7 @@ export async function loadMods(root: string, imp?: (p: string) => Promise<Any>):
     rules: existsSync(resolve(at, 'src/game/windowrules.ts')) ? await load('src/game/windowrules.ts') : null,
     mech: existsSync(resolve(at, 'src/sim/mech.ts')) ? await load('src/sim/mech.ts') : null,
     voice: existsSync(resolve(at, 'src/game/voice.ts')) ? await load('src/game/voice.ts') : null,
+    gates: existsSync(resolve(at, 'src/game/gates.ts')) ? await load('src/game/gates.ts') : null,
     short: existsSync(resolve(at, 'src/game/shortrun.ts')) ? await load('src/game/shortrun.ts') : null,
     pools: {},
   };
@@ -221,7 +224,7 @@ const poolsSaid = new Set<string>();
  *  (ghosts.ts poolAsk: the window on a build that has it), and a hash of the bots' own code (src/bot), the cache's key
  *  beside the sim version: a pool cached by an older bot or other rules is never read again. */
 const botHashes = new Map<string, string>();
-export function poolRules(M: Mods): { window: boolean; core: boolean; bot: string } {
+export function poolRules(M: Mods): { window: boolean; core: boolean | 2 | 3; bot: string } {
   let bot = botHashes.get(M.root);
   if (!bot) {
     const h = createHash('sha1');
@@ -231,7 +234,7 @@ export function poolRules(M: Mods): { window: boolean; core: boolean; bot: strin
     botHashes.set(M.root, bot);
   }
   const ask = M.ghosts.poolAsk ? M.ghosts.poolAsk(0, 0, 10, 0) : null;
-  return { window: ask?.window === true, core: ask?.core === true, bot };
+  return { window: ask?.window === true, core: ask?.core ?? false, bot };
 }
 
 /** The Daily's and the Cup's rivals, generated as the app's worker generates them (10 riders, 16 bot runs, a
@@ -239,17 +242,17 @@ export function poolRules(M: Mods): { window: boolean; core: boolean; bot: strin
  *  pool is the same for everyone. Each pool's rules go to the ride log (stderr). */
 function generatedPool(M: Mods, seed: number, salt: number, tagline: string, cacheDir: string | null): Any[] {
   const pr = poolRules(M);
-  const file = cacheDir ? resolve(cacheDir, `pool-${seed >>> 0}-${salt >>> 0}-v${M.sim.SIM_VERSION}-${pr.core ? 'core' : pr.window ? 'window' : 'r11'}-b${pr.bot}.json`) : '';
+  const file = cacheDir ? resolve(cacheDir, `pool-${seed >>> 0}-${salt >>> 0}-v${M.sim.SIM_VERSION}-${pr.core ? `core${Number(pr.core)}` : pr.window ? 'window' : 'r11'}-b${pr.bot}.json`) : '';
   let ghosts: Any[] | null = null;
   if (file && existsSync(file)) ghosts = JSON.parse(readFileSync(file, 'utf8'));
   if (!poolsSaid.has(tagline)) {
     poolsSaid.add(tagline);
-    process.stderr.write(`pool ${tagline}: rules ${pr.core ? 'core' : pr.window ? 'window' : 'r11'}, bot ${pr.bot}, sim v${M.sim.SIM_VERSION}, ${ghosts ? 'cached' : 'made'}
+    process.stderr.write(`pool ${tagline}: rules ${pr.core ? `core${Number(pr.core)}` : pr.window ? 'window' : 'r11'}, bot ${pr.bot}, sim v${M.sim.SIM_VERSION}, ${ghosts ? 'cached' : 'made'}
 `);
   }
   if (!ghosts) {
     let runs: Any[] = [];
-    const made = M.pool.generatePool(seed, 10, salt, { budgetRuns: 16, maxTicks: 60 * 60 * 3.5, riders: 3, fast: 2, fastTries: 3, report: (r: Any[]) => (runs = r), window: pr.window, ...(pr.core ? { core: true } : {}) });
+    const made = M.pool.generatePool(seed, 10, salt, { budgetRuns: 16, maxTicks: 60 * 60 * 3.5, riders: 3, fast: 2, fastTries: 3, report: (r: Any[]) => (runs = r), window: pr.window, ...(pr.core ? { core: pr.core } : {}) });
     const finish = new Map(runs.filter((r) => r.sim.finished).map((r) => [r.record.name, r.sim.s.finishTick]));
     ghosts = made.map((g: Any) => ({ ...g, ...(finish.has(g.name) ? { finishTick: finish.get(g.name) } : {}) }));
     if (file) {
@@ -913,19 +916,32 @@ export function career(M: Mods, o: CareerOptions): CareerRun[] {
       }
       for (const s of fresh) gains.push({ kind: 'star', text: s, durable: true });
     }
-    for (const mt of MOUNTAINS) if (!mt.finale && !openAtStart[MOUNTAINS.indexOf(mt)] && M.twelve.mountainOpen(d, mt)) gains.push({ kind: 'unlock', text: mt.name, durable: true });
     if (duel) {
       const t = (d.twelve = M.twelve.readTwelve(d.twelve));
       const standings = new Map<string, Any>();
       for (const tr of rode.gm.tracks) if (tr.entry.kind !== 'you') standings.set(tr.entry.name, M.ghosts.trackStanding(tr));
       oc = M.twelve.settleTwelve(t, duel, you, standings);
       if (!t.beaten.length) delete d.twelve;
+      // (DECISIONS 517, app.ts settleDuel: a guard beaten opens the next mountain and hands over their sled; a loss counts.)
+      if (M.gates && M.twelve.openFor) {
+        M.twelve.openFor(d, oc.fell);
+        const sled = oc.fell ? M.gates.sledWonFrom(oc.fell.key) : null;
+        if (sled !== null && !d.ownedSleds.includes(sled)) {
+          d.ownedSleds = [...d.ownedSleds, sled];
+          gains.push({ kind: 'unlock', text: `sled ${sled}`, durable: true });
+        }
+        if (duel.kind === 'duel') {
+          if (oc.fell) delete d.losses?.[duel.rider.key];
+          else d.losses = { ...(d.losses ?? {}), [duel.rider.key]: (d.losses?.[duel.rider.key] ?? 0) + 1 };
+        }
+      }
       const pay = oc.fell ? M.twelve.DUEL_GIFTS : oc.crowned ? M.twelve.CROWN_GIFTS : 0;
       d.gifts += pay;
       d.lifetimeGifts += pay;
       if (oc.fell || oc.crowned) gains.push({ kind: 'duel', text: oc.crowned ? 'The last race' : `Beat ${duel.rider.name}`, durable: true });
       if (oc.opened) gains.push({ kind: 'unlock', text: MOUNTAINS[M.twelve.KING.home].name, durable: true });
     }
+    for (const mt of MOUNTAINS) if (!mt.finale && !openAtStart[MOUNTAINS.indexOf(mt)] && M.twelve.mountainOpen(d, mt)) gains.push({ kind: 'unlock', text: mt.name, durable: true });
     if (f.sum.ghostsPassed > 0) gains.push({ kind: 'pass', text: `${f.sum.ghostsPassed} passed`, durable: false });
     if (best.newTop || best.newTime) gains.push({ kind: 'best', text: best.newTime ? 'New best time' : 'New best', durable: false });
 
@@ -1128,8 +1144,12 @@ export function fieldFor(M: Mods, d: Any, o: { key: string; pool: Any[]; chaos: 
     return all;
   }
   const duelRec = o.duel ? M.twelve.duelRecord(o.pool, o.duel.rider) : null;
-  const promised = duelRec ? { key: o.key, name: duelRec.name, score: duelRec.score, record: duelRec.record } : o.promised;
   const recent = cup ? [] : M.field.recentFor(d.runTimes ?? {}, o.key);
+  // (DECISIONS 517: one of The Twelve rides their recorded run at the pace of the gate they guard, app.ts rivalRides.)
+  const theirs = duelRec && M.gates ? M.twelve.poolStanding(duelRec).time : null;
+  const gate = theirs === null ? null : M.gates.gateOn(o.key);
+  const race = theirs === null ? null : M.gates.rivalPace(theirs, gate?.rider === o.duel.rider.key ? gate.ease : 1, d.losses?.[o.duel.rider.key] ?? 0, recent.length ? Math.min(...recent) : null);
+  const promised = duelRec ? { key: o.key, name: duelRec.name, score: duelRec.score, record: duelRec.record, ...(race ? { time: race.time } : {}) } : o.promised;
   const picks = M.field.pickField({
     pool: o.pool,
     kind: o.kind === 'pool' ? 'pool' : 'daily',
@@ -1157,6 +1177,11 @@ export function fieldFor(M: Mods, d: Any, o: { key: string; pool: Any[]; chaos: 
     if (g.nemesis) e.nemesis = true;
     if (g.rival) e.rival = true;
     if (g.reads) e.reads = true;
+    if (race && g.record === duelRec?.record) {
+      e.duel = { pace: race.pace, lost: race.lost };
+      e.rival = true;
+      delete e.reads;
+    }
     return e;
   });
 }
@@ -1383,16 +1408,18 @@ function popcount(m: number): number {
   return n;
 }
 
-/** What is on the garage's shelves today that the save does not own: sleds, the four shelves, paints, and the
- *  chapters' sets from their months on (almanac.ts shelfExtras, on a build that has it). */
+/** What the garage sells today that the save does not own: on this build the scarves and hats still on sale (DECISIONS 519:
+ *  sleds are won, and paints, sounds, trails and lamps are kept, never sold); on an older one its sleds, shelves, paints
+ *  and the chapters' sets (almanac.ts shelfExtras). */
 function shelfToday(M: Mods, d: Any, day: string): { id: string; price: number; buy: () => void }[] {
   const out: { id: string; price: number; buy: () => void }[] = [];
-  for (const s of M.sleds.SLEDS) if (s.price > 0 && !d.ownedSleds.includes(s.id)) out.push({ id: `sled:${s.id}`, price: s.price, buy: () => (d.ownedSleds = [...d.ownedSleds, s.id]) });
+  if (!M.gates) for (const s of M.sleds.SLEDS) if (s.price > 0 && !d.ownedSleds.includes(s.id)) out.push({ id: `sled:${s.id}`, price: s.price, buy: () => (d.ownedSleds = [...d.ownedSleds, s.id]) });
   const lists: Record<string, string> = { scarf: 'scarves', hat: 'hats', trail: 'trails', sound: 'sounds' };
   for (const [shelf, items] of Object.entries(M.garage.SHELVES as Record<string, Any[]>)) {
     const list = lists[shelf];
-    for (const it of items) if (it.price > 0 && !(d[list] ?? []).includes(it.id)) out.push({ id: `${shelf}:${it.id}`, price: it.price, buy: () => (d[list] = [...(d[list] ?? []), it.id]) });
+    for (const it of items) if (it.price > 0 && (!M.gates || M.garage.onSale(it.source)) && !(d[list] ?? []).includes(it.id)) out.push({ id: `${shelf}:${it.id}`, price: it.price, buy: () => (d[list] = [...(d[list] ?? []), it.id]) });
   }
+  if (M.gates) return out.sort((a, b) => a.price - b.price || (a.id < b.id ? -1 : 1));
   for (const it of M.paints.PAINTS) if (it.price > 0 && !(d.paints ?? []).includes(it.id)) out.push({ id: `paint:${it.id}`, price: it.price, buy: () => (d.paints = [...(d.paints ?? []), it.id]) });
   for (const e of M.almanac?.shelfExtras?.(day) ?? []) {
     const list = e.shelf === 'scarf' ? 'scarves' : e.shelf === 'trail' ? 'trails' : 'paints';
@@ -1400,7 +1427,7 @@ function shelfToday(M: Mods, d: Any, day: string): { id: string; price: number; 
   }
   // The Lantern Row (lanterns.ts), on a build that has it: each open town's next lantern.
   const open = (id: string): boolean => M.twelve.mountainOpen(d, M.mountains.MOUNTAINS.find((m: Any) => m.id === id));
-  for (const l of M.lanterns?.lanternShelf(d, open) ?? []) out.push({ id: `lantern:${l.id}`, price: l.price, buy: () => (d.lit = [...(d.lit ?? []), l.id]) });
+  for (const l of M.lanterns?.lanternShelf?.(d, open) ?? []) out.push({ id: `lantern:${l.id}`, price: l.price, buy: () => (d.lit = [...(d.lit ?? []), l.id]) });
   return out.sort((a, b) => a.price - b.price || (a.id < b.id ? -1 : 1));
 }
 

@@ -205,7 +205,8 @@ export function trialConfig(t: Trial, sled: number, window = false, core: Course
     c.mech = { lines: true };
     c.window = true;
     if (core) c.core = true;
-    if (core === 2) c.big = true;
+    if (core === 2 || core === 3) c.big = true;
+    if (core === 3) c.tracks = {};
   }
   return c;
 }

@@ -6,7 +6,7 @@ import type { SaveData } from './save';
 // The one ladder (DECISIONS 512, after the independent review: levels, goals, medals, The Twelve, gifts, the Cup, the
 // Trials and the Long Night were eight answers to "what is next?"). A player reads two sentences:
 //
-//   Finish for bronze; silver and gold are times to beat.
+//   Beat the rider who guards a mountain for bronze; silver and gold are times to beat.
 //   Every medal counts toward the next thing you open.
 //
 // A medal counts what it is worth: bronze 1, silver 2, gold 3. Each mountain holds four (its three stages and the whole
@@ -31,10 +31,10 @@ export function medalsToStep(n: number): number {
   return m;
 }
 
-/** Your medals on a mountain: a finish is at least a bronze (a save from before the rule may hold none for one). */
+/** Your medals on a mountain. (A finish alone was a bronze until the gates, DECISIONS 517; a save from then holds its
+ *  bronzes in its Climb, save.ts.) */
 export function heldOn(d: Pick<SaveData, 'climb' | 'best'>, key: string): { stages: number[]; run: number } {
-  const held = medalsHeld(d.climb?.[key]);
-  return { stages: held.stages, run: Math.max(held.run, (d.best[key]?.time ?? 0) > 0 ? 1 : 0) };
+  return medalsHeld(d.climb?.[key]);
 }
 
 /** What a mountain's medals are worth (0 to 12). */

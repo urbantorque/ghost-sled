@@ -179,7 +179,8 @@ export const HOME_RIDERS: readonly Rider[] = [
 ];
 
 const BY_NAME = new Map([...ROSTER, ...HOME_RIDERS].map((r) => [r.name, r]));
-const BY_KEY = new Map([...ROSTER, ...HOME_RIDERS].map((r) => [r.key, r]));
+// (Two riders share the key 'wren': Old Wren of The Twelve, and Gablefall's Wren Slater. A key asked for is The Twelve's.)
+const BY_KEY = new Map([...HOME_RIDERS, ...ROSTER].map((r) => [r.key, r]));
 
 /** The signature rider behind a ghost's name (one of The Twelve, or a mountain's home rider), or null for the crowd. */
 export function riderByName(name: string | null | undefined): Rider | null {

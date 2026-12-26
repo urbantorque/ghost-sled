@@ -16,6 +16,8 @@ export const HOWTO = {
   'howto.steer.mouse': 'Move the mouse to steer.',
   'howto.steer.touch': 'Drag on the left to steer.',
   'howto.steer.pad': 'Steer with the stick.',
+  'howto.tracks.head': 'Ghost Tracks',
+  'howto.tracks.line': 'Ghosts leave tracks in the snow. Steer along one to go faster. The narrow one is fastest.',
   'howto.crouch.head': 'Crouch',
   'howto.crouch.line': 'Hold to crouch. Crouching is faster.',
   'howto.jump.head': 'Jump',

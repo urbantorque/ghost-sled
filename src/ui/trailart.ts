@@ -87,5 +87,5 @@ export function trailArt(id: string): string {
     if (d.mote) for (const [x, y, r] of [[96, 26, 3], [80, 15, 2.6], [62, 22, 3.2], [44, 12, 2.4], [28, 28, 2.8], [12, 18, 2.2]] as const) s += `<circle cx="${x}" cy="${y}" r="${r * 2.2}" fill="${d.mote}" opacity="0.28"/><circle cx="${x}" cy="${y}" r="${r}" fill="${d.mote}"/>`;
   }
   s += `<path d="M112 60 h28 c4 0 6 -5 4 -9" stroke="${V}" stroke-width="3.2" fill="none" stroke-linecap="round"/><rect x="114" y="49" width="24" height="6.5" rx="2.4" fill="#B07840"/>`;
-  return `<svg viewBox="0 0 150 80" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${s}</svg>`;
+  return `<svg viewBox="0 5 150 62" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${s}</svg>`;
 }

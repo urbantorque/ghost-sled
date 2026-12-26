@@ -1,7 +1,6 @@
-import { rollChaos, Mood, type ChaosRoll } from '../sim/chaos';
-import { eventsFor } from '../sim/course';
+import { ChaosEvent, Mood, type ChaosRoll } from '../sim/chaos';
 import { LogEvent, MAX_RUN_TICKS, decodeLog } from '../sim/input';
-import { dailySeed } from '../sim/mountains';
+import { dailyMountain, dailySeed } from '../sim/mountains';
 import { hash32 } from '../sim/prng';
 import { recordFromString, recordToString, replayRecord, type RunRecord } from '../sim/replay';
 import { boardName } from '../ui/deck/names';
@@ -19,11 +18,17 @@ import type { PoolGhostData } from './ghostdata';
 export const BOARD_MAX_TICKS = Math.min(MAX_RUN_TICKS, 10 * 60 * 60);
 export const RECORD_MAX_CHARS = 6000;
 
-/** The Daily's weather and event while the board is on: the day's own, so its times are of one race. (With no board each
- *  run rolls its own, as ever.) */
+/** Today's Race is one race for everyone (DECISIONS 520): clear weather, no event, and the day's own number, so a friend's
+ *  time, yours and the stored riders' are of the same mountain on the same day. */
 export function dailyChaos(day: string): ChaosRoll {
-  const seed = dailySeed(day);
-  return rollChaos(hash32(seed, 0xda11), 1, Mood.None, eventsFor(seed));
+  return { mood: Mood.None, event: ChaosEvent.None, seed: hash32(dailySeed(day), 0xda11) };
+}
+
+/** Whether a run was of `day`'s race: its hill, its sled and its number. */
+export function ofDay(rec: Pick<RunRecord, 'seed' | 'sled' | 'chaos'>, day: string): boolean {
+  const d = dailyMountain(day);
+  const c = dailyChaos(day);
+  return rec.seed === d.seed && rec.sled === d.sled && rec.chaos.mood === c.mood && rec.chaos.event === c.event && rec.chaos.seed === c.seed;
 }
 
 /** A rider's number on the board, 1000 to 9999, from the hash the service made for the day. */
@@ -36,15 +41,13 @@ export function boardRecord(rec: RunRecord): string {
   return recordToString({ ...rec, name: '' });
 }
 
-/** Whether a run may stand on `day`'s board, by what it says of itself: today's course and weather, no revive, nothing
+/** Whether a run may stand on `day`'s board, by what it says of itself: today's hill, sled and weather, no revive, nothing
  *  carried in. Null when it may, else why not (a word for a log, never shown). */
 export function boardRefuses(rec: RunRecord, day: string): string | null {
-  if (rec.seed !== dailySeed(day)) return 'course';
-  const c = dailyChaos(day);
-  if (rec.chaos.mood !== c.mood || rec.chaos.event !== c.event || rec.chaos.seed !== c.seed) return 'weather';
+  if (!ofDay(rec, day)) return 'race';
   if (rec.carry) return 'carry';
   // (22 December 2026, DECISIONS 504: one board, one set of rules. A sled left alone is quicker under the old ones.)
-  if (!rec.big) return 'rules';
+  if (!rec.tracks) return 'rules';
   if (rec.ticks > BOARD_MAX_TICKS) return 'long';
   for (const at of decodeLog(rec.inputs, BOARD_MAX_TICKS).events.values()) if (at.includes(LogEvent.Revive)) return 'revive';
   return null;

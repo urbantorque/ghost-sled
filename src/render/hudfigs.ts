@@ -56,7 +56,7 @@ function draw(b: LabelBatch, f: Fig, now: number, still: boolean): void {
 
 /** Draws the figures into this frame's batch (after the labels, so a figure is never under a pill). */
 export function drawFigures(b: LabelBatch, dt: number, still: boolean): void {
-  const want = figures.canvas && figures.on ? 1 : 0;
+  const want = figures.canvas && figures.on && !figures.hold && !figures.wait ? 1 : 0;
   alpha += (want - alpha) * Math.min(1, dt * 14);
   if (Math.abs(want - alpha) < 0.02) alpha = want;
   if (alpha <= 0) return;

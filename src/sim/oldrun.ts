@@ -16,9 +16,10 @@
 // Pure: no DOM, render or audio imports. Values only from chaos.ts and dmath.ts; course.ts and kit.ts for types.
 
 import { ChaosEvent } from './chaos';
-import { smoothstep } from './dmath';
+import { dsin, smoothstep } from './dmath';
 import type { Chunk, Course, Layout, Section, SectionKind, Surface } from './course';
 import type { Kit, KitBeat, KitPlan, KitRider } from './kit';
+import { type KitSpan, type KitTracks, fillSpans, partAt } from './ghosttracks';
 import type { Rng } from './prng';
 
 /** The track's grade, and the start house's above it (course.ts's GRADE reads them): the start house drops 13 m more
@@ -348,6 +349,35 @@ function across0(u: number): number {
 export const OLDRUN_KIT: Kit = {
   id: 'oldrun',
   layout: OLDRUN_LAYOUT,
+
+  // (The Ghost Tracks: each bend, the wide one low on its outside wall, out of the slush, and the narrow one along the
+  // glaze. The straights between have the one.)
+  trackSpans(c: Course): KitSpan[] {
+    // (Bends that follow close on each other are one stretch, wall to wall; what is left is straights.)
+    const own: KitSpan[] = [];
+    for (const t of laid(c).turns) {
+      const z0 = Math.round(t.z0);
+      const z1 = Math.round(t.z0 + t.len);
+      const last = own[own.length - 1];
+      if (last && z0 - last.z1 < 44 && z1 - last.z0 < 250) last.z1 = z1;
+      else own.push({ z0, z1, kind: 'ice', side: t.side });
+    }
+    return fillSpans(c.seed, own, c.finishZ - 60, 'ice');
+  },
+
+  tracks(c: Course, z: number, s: KitSpan): KitTracks {
+    const a = at(c, z);
+    const q = Math.sqrt(1 + a.p * a.p);
+    // On a bend's wall, coming in and going out with the bend itself; on a straight it swings from wall to wall.
+    for (const t of laid(c).turns) {
+      if (z < t.z0 - 22 || z > t.z0 + t.len + 22) continue;
+      const b = partAt((z - t.z0 + 22) / (t.len + 44), 0.36);
+      return { wide: a.cx + t.side * across0(0.14 * b) * q, narrow: a.cx + t.side * across0(0.66 * b) * q, wideOn: true, narrowOn: b > 0.05 };
+    }
+    const len = s.z1 - s.z0;
+    const b = partAt((z - s.z0) / len, 0.2);
+    return { wide: a.cx, narrow: a.cx + s.side * 3.5 * b * q * dsin((6.283185307179586 * (z - s.z0)) / (len / Math.max(1, Math.round(len / 105)))), wideOn: true, narrowOn: b > 0.05 };
+  },
 
   compose(c: Course, rng: Rng, blendOf: (k: SectionKind, prev: SectionKind | null) => number): KitBeat[] {
     // Stage lines at 950 and 1,950; each one's threshold a straight from 40 m above it to 160 m below; the finish

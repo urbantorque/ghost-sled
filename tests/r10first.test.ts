@@ -19,14 +19,14 @@ function model(over: Partial<ResultsModel> = {}): ResultsModel {
 }
 
 describe('the first finish', () => {
-  it('is Ride Again with the next mountain as its reason: never a rematch, a mission or the Daily', () => {
+  it('is Again with the next mountain as its reason: never a rematch, a mission or the Daily', () => {
     const d = defaultSave('Ada');
     d.runs = 1;
     d.ghostsPassed = 2;
     const goals = nextGoals(d, ctx());
     expect(goals.map((g) => g.kind)).toEqual(['unlock']);
     const p = primaryButton(goals);
-    expect(p).toMatchObject({ kind: 'again', text: 'Ride Again', sub: 'Finish Pinecrest to open Frostfang' });
+    expect(p).toMatchObject({ kind: 'again', text: 'Again', sub: 'Beat Bram to open Frostfang' });
   });
 
   it('offers the Daily from the third run, and a rematch from the second', () => {
@@ -40,9 +40,9 @@ describe('the first finish', () => {
     }
   });
 
-  it('says what the lantern is for, and asks for the next mountain', () => {
+  it('shows no card for a run that opened nothing, and one button', () => {
     const m = model({ runs: 1, nextUnlock: { kind: 'mountain', name: 'Frostfang Glacier', biome: 'glacier', from: 'pinecrest' }, runAgainLabel: { text: 'Ride Again', aria: 'Ride again' } });
-    expect(storyReward(m)).toEqual({ kind: 'lantern' });
+    expect(storyReward(m)).toBeNull();
     expect(storyButton({ ...m, runAgainWhy: undefined } as ResultsModel).label).toBe('Ride Again');
   });
 
@@ -60,10 +60,11 @@ describe('the first finish', () => {
 describe('the words', () => {
   const words = (s: string): number => s.trim().split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
 
-  it('every lesson is three words or fewer, the verb first', () => {
+  // (DECISIONS 523: four for the crouch's, which now says why: "Hold to go faster", where "Hold to crouch" gave no reason.)
+  it('every lesson is three words or fewer, the verb first, four where it gives the reason', () => {
     for (const [id, s] of Object.entries(HINT)) {
       if (!/^hint\.(steer|crouch|jump|land|drift|spin|flip|ring)/.test(id)) continue;
-      expect(words(s), `${id}: ${s}`).toBeLessThanOrEqual(3);
+      expect(words(s), `${id}: ${s}`).toBeLessThanOrEqual(/crouch|ring\.hold/.test(id) ? 4 : 3);
     }
   });
 

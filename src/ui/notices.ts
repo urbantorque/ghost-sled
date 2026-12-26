@@ -2,12 +2,11 @@ import type { FirstKind, GhostKind, MountainCard, ToastTone } from './contract';
 import { ChaosEvent, eventInfo } from '../sim/chaos';
 import { skyOf } from './art';
 import { h, type Kid } from './dom';
-import { fmt, kindCls, ordinal } from './fmt';
+import { fmt, kindCls } from './fmt';
 import { icon, type IconName } from './icons';
 import { EASE_OUT, play, SPRING } from './motion';
 import { ride } from './presence';
 import { tr } from './deck/hud';
-import { FINISH_RESULTS_MS } from '../game/beats';
 import { REVEAL_TIMING } from './timing';
 import { DEST, NEWS_MS, RANK, voice as theVoice, type Ask, type Voice } from '../game/voice';
 
@@ -22,7 +21,7 @@ import { DEST, NEWS_MS, RANK, voice as theVoice, type Ask, type Voice } from '..
 //   large   a set piece: its name, what to do in marigold, then its chip (the same card a step down) while it runs
 //   danger  an event's warning: solid ink, the full off-white edge, its glyph bare
 //
-// The order, highest first: a danger, a set piece (and an event's finale, a legend, the finish), a race starting, a
+// The order, highest first: a danger, a set piece (and an event's finale, a legend), a race starting, a
 // first time, a stage or a notice. A higher card takes the slot (the lower goes back and waits); a lower one waits. A
 // race, a stage or a notice that has waited 3 s is dropped; a first time waits up to 5 s for the snow, out of a set
 // piece, then goes. Missions, rewards and unlocks never show in a run: they wait for the results, which say them.
@@ -39,9 +38,6 @@ const STAGE_MS = 2000;
 /** A set piece's chip holds the slot while its verb plays (a race, the longest, runs about 12 s); its result after. */
 const LIVE_MS = 30000;
 const RESULT_MS = 1800;
-/** The finish card holds until the results cover it: the finish's wait and 0.4 s more, round 11's margin. (Round 12, the
- *  main lane at q1's merge, DECISIONS 465: the router hands it b1's finishWaitMs, 3 s, or 4.5 s for a close finish.) */
-const FINISH_MARGIN_MS = 400;
 /** A legend's card: about one run in ten has one, and its line is a dozen words, so it is given a little longer. */
 const LEGEND_MS = 2600;
 /** Shortest time a card stays up once shown, even with others waiting. */
@@ -81,16 +77,13 @@ const RACE_QUIET_MS = 1500;
 /** Round 11 (clear5, DECISIONS 441): inside this many metres of a charm gate not yet ridden, its arches' tags win over a
  *  stage card and a pass line (Notices.archAhead, Fx.archNear). The tags are full from 80 m (archtags.ts). */
 export const ARCH_WIN_M = 60;
-/** Round 12 (q1): the finish card's Voice id, one for the run's finish whether it has asked yet or not: "Finish +N" and
- *  the score ride under it (beatsui.ts; the critics' recheck n17, n19). */
-export const FINISH_CARD = 'card:finish';
 /** Round 12 (q1): the combo's first-time card's Voice id ("Combo +4,236 / Moves fill your lantern"), the paid line in a
  *  card's form: from run 11 the score rides under it, and the paid chip, as they ride a paid line (beatsui.ts bank). */
 export const COMBO_CARD = 'card:f:combo';
 
 // The order, highest first. They index MAX_WAIT, so they stay consecutive integers.
 const P_DANGER = 4; // an event's warning
-const P_SET = 3; // a set piece, an event's finale, a legend, the finish
+const P_SET = 3; // a set piece, an event's finale, a legend
 const P_RACE = 2; // a race starting (a rider named at the start, a race to a line of light, a duel)
 const P_FIRST = 1; // a thing met for the first time
 const P_NOTE = 0; // a stage, a notice
@@ -145,26 +138,11 @@ type Spec =
   | { type: 'marquee'; name: string; line: string; score: string | null; clean: boolean; live?: boolean; won?: boolean }
   /** A legend moment, as it comes up: the rarest card in the slot. */
   | { type: 'legend'; name: string; line: string }
-  | { type: 'finish'; time: string; rank: number; of: number; close?: FinishClose }
   /** A race starting: who, and what to do ("Catch Old Wren", "Beat Juno in 300 m"); `chase`, the rider a "Catch" names. */
   /** goal (round 12, q2, R1): the run's goal's own card: dropped, the results pay it off. */
   | { type: 'race'; text: string; sub?: string; kind: GhostKind; chase?: string; goal?: boolean }
   /** A thing met for the first time: its glyph, its name and one line of what it does. */
   | { type: 'first'; what: FirstKind; glyph: IconName; text: string; sub: string };
-
-/** Round 12 (q2, R3): a close finish's words on its card: who crossed first and by how much ("You beat Juno Vale by
- *  0.2 s"), the rider's kind for its colour, and when they may show (performance.now()): after the beat's hold, never over
- *  it. `shown` once they are on the card. */
-export interface FinishClose {
-  won: boolean;
-  name: string;
-  kind: GhostKind;
-  gap: string;
-  /** Under a tenth: the clocks read the same ("Juno Vale just ahead"), `gap` empty. */
-  hair?: boolean;
-  at: number;
-  shown?: boolean;
-}
 
 /** A stage line's split against a rider: its words, the rider's kind, and (round 11, clear4) the name inside the words and
  *  whether the gap is ahead or behind, so the name wears its kind's colour and the gap the card's tone. */
@@ -198,16 +176,14 @@ interface Banner {
 
 /**
  * Round 12 (q1): a card to the Voice (game/voice.ts): its rank, how long it may still wait (what is left of its queue's
- * wait), and where its fact goes if it never goes up. Your own fall or save, the finish and an event's warning are right
+ * wait), and where its fact goes if it never goes up. Your own fall or save and an event's warning are right
  * of way, never dropped in the run. A first-time card and an event's finale wait out the avalanche's chase.
  */
 export function cardAsk(b: { spec: Spec; pri: number; key: string; at: number }, now: number): Omit<Ask, 'id'> {
   const s = b.spec;
   const left = (ms: number): number => Math.max(0, ms - (now - b.at));
-  const words = s.type === 'stage' || s.type === 'legend' ? s.name : s.type === 'marquee' ? `${s.name} ${s.line}` : s.type === 'finish' ? 'finish' : s.text;
+  const words = s.type === 'stage' || s.type === 'legend' ? s.name : s.type === 'marquee' ? `${s.name} ${s.line}` : s.text;
   switch (s.type) {
-    case 'finish':
-      return { place: 'top', rank: RANK.fall, right: true, words, wait: 1000, dest: DEST.results };
     case 'first':
       // (Your first save's or fall's card is your crash's: no rider's name comes up while it stands.)
       // (The fall limit's card, asked at the get-up, hushes them for the fall line's 1.5 s only: DECISIONS 458, the critics'
@@ -235,14 +211,13 @@ export function cardAsk(b: { spec: Spec; pri: number; key: string; at: number },
   }
 }
 
-/** Round 12 (q1): a card of right of way with the Voice (cardAsk): your own fall or save, the finish, an event's warning. */
+/** Round 12 (q1): a card of right of way with the Voice (cardAsk): your own fall or save, an event's warning. */
 function rightOfWay(s: Spec): boolean {
-  return s.type === 'finish' || s.type === 'warn' || (s.type === 'first' && (s.what === 'ward' || s.what === 'falls'));
+  return s.type === 'warn' || (s.type === 'first' && (s.what === 'ward' || s.what === 'falls'));
 }
 
 /** Round 12 (q1): what a card the Voice dropped unseen says to a screen reader: its words and its line. */
 export function srWords(s: Spec): string {
-  if (s.type === 'finish') return '';
   const w = s.type === 'stage' ? `${s.name} ${s.time}` : s.type === 'legend' || s.type === 'marquee' ? `${s.name}. ${s.line}` : s.text;
   const sub = s.type === 'toast' || s.type === 'race' || s.type === 'first' || s.type === 'finale' ? (s.sub ?? '') : '';
   return sub ? `${w}. ${sub}` : w;
@@ -260,8 +235,6 @@ export class Notices {
   private queue: Banner[] = [];
   private timer = 0;
   private retry = 0;
-  /** Round 12 (q2): a close finish's words wait for the beat's hold (FinishClose.at). */
-  private closeTimer = 0;
   private bandOn = false;
   /** Bumped whenever the slot is claimed or released, so a stale exit's release is ignored. */
   private bandToken = 0;
@@ -620,29 +593,12 @@ export class Notices {
     this.push({ spec: { type: 'stage', name, time, ghost, best, num }, pri: P_NOTE, key: `s:${name}`, ms: STAGE_MS, at: performance.now(), el: null, shown: 0, end: 0 });
   }
 
-  /** Over the line: the time and your place. Nothing else is news now: the queue goes with it. It holds for the results'
-   *  wait (game/beats.ts finishWaitMs) and its margin. */
-  finish(time: string, rank: number, of: number, wait = FINISH_RESULTS_MS, close?: FinishClose): void {
+  /** Over the line: nothing is news now, and the queue goes. The results say the rest (beats.ts finishWaitMs). */
+  overLine(): void {
     const now = performance.now();
     // (Round 12, q5, qa's sweep: logged to the Voice, not heard: a screen reader heard the last queued card at the line.)
     for (const q of this.queue) this.lose(q, now, true, false);
     this.queue = [];
-    this.push({ spec: { type: 'finish', time, rank, of, close }, pri: P_SET, key: 'finish', ms: wait + FINISH_MARGIN_MS, at: performance.now(), el: null, shown: 0, end: 0 });
-    // (Round 12, q2: a close finish's words join the card once the beat's hold is over; a card granted later has them.)
-    window.clearTimeout(this.closeTimer);
-    if (close) this.closeTimer = window.setTimeout(() => this.finishClose(), Math.max(0, close.at - now));
-  }
-
-  /** Round 12 (q2): a close finish's words onto its card, if it stands and they are not on it yet (the stage's live
-   *  region says them as they come). */
-  private finishClose(): void {
-    const cur = this.cur;
-    if (!cur || cur.key !== 'finish' || !cur.el || cur.spec.type !== 'finish') return;
-    const c = cur.spec.close;
-    if (!c || c.shown) return;
-    c.shown = true;
-    cur.el.classList.add('has-close');
-    cur.el.append(closeLine(c));
   }
 
   /** An event's warning: the danger card, solid ink with a hard edge, in fast. */
@@ -655,7 +611,6 @@ export class Notices {
   clear(): void {
     this.inRun = false;
     window.clearTimeout(this.timer);
-    window.clearTimeout(this.closeTimer);
     window.clearTimeout(this.retry);
     if (this.cur) this.unask(this.cur);
     // (A first-time card never on stage is un-marked, not dropped: the run is over, the results say the rest.)
@@ -743,10 +698,8 @@ export class Notices {
     }
     // (Round 12, q1: with the Voice on, a card on the slot gives way only as the Voice would have it: its 0.6 s had, the
     // newcomer's rank higher, and the 1.5 s rule kept.)
-    // (The finish over any card of the run but a hazard's warning: the race has ended. The critics' recheck n19: under a
-    // set piece's card at the line it queued, and "Finish +N" was dropped.)
-    const over = b.pri > cur.pri || (first && cur.pri < P_SET) || (b.spec.type === 'finish' && cur.pri <= P_SET);
-    if (over && (!this.voice.on || cur.asking === true || this.voice.room({ id: b.key === 'finish' ? FINISH_CARD : `card:${b.key}`, ...cardAsk(b, now) }))) {
+    const over = b.pri > cur.pri || (first && cur.pri < P_SET);
+    if (over && (!this.voice.on || cur.asking === true || this.voice.room({ id: `card:${b.key}`, ...cardAsk(b, now) }))) {
       // Outranked: the card on stage goes back up and waits, if it can still have its moment; a live chip comes back
       // when the card that took its place has gone.
       window.clearTimeout(this.timer);
@@ -754,13 +707,6 @@ export class Notices {
       this.unask(cur);
       if (cur.el) this.exit(cur.el, cur.spec.type, true);
       cur.el = null;
-      // (Under the finish the race has ended: the card it took the slot from does not wait to come back and hurry it.)
-      // (Round 12, q5: logged, not heard, as the queue is at the line, finish: the finish's own card is the news.)
-      if (b.spec.type === 'finish') {
-        this.lose(cur, now, cur.seen !== true, false);
-        this.show(b);
-        return;
-      }
       // (A card never on stage keeps its own time: the critics' recheck n20, it came back with 0.9 s.)
       if (cur.end > 0) cur.ms = Math.max(MIN_MS, cur.end - now);
       cur.at = now;
@@ -790,7 +736,7 @@ export class Notices {
     let i = this.queue.findIndex((q) => (front ? q.pri <= b.pri : q.pri < b.pri));
     if (i < 0) i = this.queue.length;
     this.queue.splice(i, 0, b);
-    // (Over its length the last card that is not right of way goes, a drop: never your fall's, your save's, the finish's or
+    // (Over its length the last card that is not right of way goes, a drop: never your fall's, your save's or
     // a warning, the critics' recheck n20.)
     while (this.queue.length > MAX_QUEUE) {
       let k = this.queue.length - 1;
@@ -849,7 +795,7 @@ export class Notices {
         if (q.spec.type === 'stage') q.spec.ghost = null;
         return true;
       }
-      // (Round 12, q1: with the Voice, a card of right of way, your fall's or save's, the finish's and a hazard's warning,
+      // (Round 12, q1: with the Voice, a card of right of way, your fall's or save's and a hazard's warning,
       // is never dropped in the run: it waits in the queue for its turn, cardAsk.)
       // (And one whose ask outlasts a thing standing, a first-time card under the chase, waits it out as the Voice's wait
       // does: the critics' recheck n20. Its wait runs from the chase's end.)
@@ -970,8 +916,7 @@ export class Notices {
    * it goes up; cut by a higher rank once it has had its 0.6 s, it goes fast; dropped, the next one is asked.
    */
   private ask(b: Banner, now: number): void {
-    // (The finish's card has one id, FINISH_CARD: "Finish +N" and the score ride under it whether or not it has asked yet.)
-    const id = b.key === 'finish' ? FINISH_CARD : b.key === 'f:combo' ? COMBO_CARD : `card:${b.key}:${++this.seq}`;
+    const id = b.key === 'f:combo' ? COMBO_CARD : `card:${b.key}:${++this.seq}`;
     b.vid = id;
     b.asking = true;
     this.cur = b;
@@ -1090,20 +1035,6 @@ export function grudgeCopy(name: string, nemesis: boolean, after: number, paid: 
   return { text, note, why: w, sub, said: sub ? tr('notice.grudge.saidGifts', { text, line: full, sub }) : tr('notice.grudge.said', { text, line: full }) };
 }
 
-/** Round 12 (q2, R3): a close finish's line: "Juno Vale 0.2 s behind", the name in its kind's colour, the gap in
- *  amber (ART.md 1). Your best is "Your best", gold-white. */
-function closeLine(c: FinishClose): HTMLElement {
-  const you = c.kind === 'you';
-  const name = you ? tr('card.finish.best') : c.name;
-  const text = tr(c.hair ? (c.won ? 'card.finish.wonHair' : 'card.finish.lostHair') : c.won ? 'card.finish.won' : 'card.finish.lost', { name: '\u0000', gap: '\u0001' });
-  const nm = h('span', `gs-line-who ${kindCls(c.kind)}`, name);
-  nm.translate = false;
-  const gap = h('span', 'gs-done-gap gs-num', c.gap);
-  // (The name and the gap where the words put them.)
-  const kids = text.split(/(\u0000|\u0001)/).filter((p) => p !== '').map((p) => (p === '\u0000' ? nm : p === '\u0001' ? gap : p));
-  return h('span', 'gs-done-close', ...kids);
-}
-
 /** One card: the shape every card shares (gs-card), its size, its kind's own class, then its parts. */
 function card(size: 's' | 'm' | 'l' | 'd', cls: string, ...kids: Kid[]): HTMLElement {
   return h('div', `gs-card is-${size} ${cls}`, ...kids);
@@ -1145,13 +1076,6 @@ function render(s: Spec): HTMLElement {
     if (s.best) gaps.push(h('span', 'gs-line-gap k-you', s.best));
     // (Round 11, clear4: its number, "Stage 2", small over the name: no reader had met the word "stage" before a gist used it.)
     return card('s', 'gs-line', s.num ? h('span', 'gs-line-n', s.num) : null, h('span', 'gs-card-t gs-line-top', h('span', 'gs-line-k', s.name), h('span', 'gs-line-t gs-num', s.time)), gaps.length ? h('span', 'gs-card-l gs-line-gaps', ...gaps) : null);
-  }
-  if (s.type === 'finish') {
-    const place = s.of > 1 ? h('span', `gs-done-place gs-num${s.rank === 1 ? ' is-first' : ''}`, ordinal(s.rank), h('span', 'gs-done-of', tr('card.finish.of', { n: s.of }))) : null;
-    // (Round 12, q2: a close finish's words, once the beat's hold is over: a card granted after it has them at once.)
-    const c = s.close && !s.close.shown && performance.now() >= s.close.at ? s.close : null;
-    if (c) c.shown = true;
-    return card('l', `gs-done${c ? ' has-close' : ''}`, icon('flag', 'gs-done-ico'), h('span', 'gs-done-k', tr('card.finish')), h('span', 'gs-done-t gs-num', s.time), place, c ? closeLine(c) : null);
   }
   if (s.type === 'warn') {
     const key = eventInfo(s.event).key;

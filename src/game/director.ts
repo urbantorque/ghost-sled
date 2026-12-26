@@ -163,6 +163,11 @@ export interface DirectorRun {
   /** Round 12 (q2, R1): the run's goal (game/goals.ts runGoal, app.ts this.goal): said once after the start-line call,
    *  by the call itself when it names the goal's rider (goalCall); its rider holds the pill in the last stretch. */
   goal?: RunGoal | null;
+  /** The one of The Twelve this run races head to head, by the name on their track (DECISIONS 518): the line is won or
+   *  lost to them, whatever the place in the rest of the field. */
+  rival?: string | null;
+  /** The start's one line is the app's own (a race with one of The Twelve, a Trial): no call and no goal's card after it. */
+  said?: boolean;
 }
 
 export interface DirectorFrame {
@@ -206,6 +211,10 @@ export interface DirectorOutput {
    *  maths' gap this frame. s (round 12, q2): in the last stretch (LAST_STRETCH_M), the gap in seconds, held (gapSecs):
    *  the pill and the edge chip read it in place of the metres. */
   rival: { id: number; gap: number; raw: number; s?: number } | null;
+  /** The gap beside the place (DECISIONS 522; HudModel.nextGhost): the rider you race for the gate or by a friend's link,
+   *  else the next ahead, or the next behind when you lead, however far. gap: as shown, held, in steps of 5 m from 40 m
+   *  and 10 m from 100 m. s: in the last stretch, in seconds, held. */
+  next: { id: number; gap: number; s?: number } | null;
   /** duel: a duel is open on the rival. hold: a duel's result holds the rival on its ghost (the
    *  director's RIVAL_HOLD_S, on its own clock): the HUD gates other ghosts' pill flashes on it. */
   hud: { stake: number; fuse: number; pace: boolean; duel: boolean; hold: boolean; bestIn: number | null; countdown: { event: ChaosEvent; metres: number } | null };
@@ -525,6 +534,11 @@ export class Director {
   private rz = 0;
   /** The rival's gap as shown (C12): the pill and the edge chip read this one held number. */
   private readonly gapRead = new GapReadout();
+  /** The corner's gap: its own held figure, seconds and rider (nextRider). */
+  private readonly nextRead = new GapReadout(true);
+  private readonly nextSecs = { id: -1, v: Number.NaN, at: -1e9 };
+  private nextId: number | null = null;
+  private nextSince = -1e9;
 
   // Milestones.
   private newGroundTick = -1e9;
@@ -623,6 +637,7 @@ export class Director {
       beats: this.beats,
       feel: this.feel,
       rival: null,
+      next: null,
       hud: { stake: 0, fuse: 0, pace: false, duel: false, hold: false, bestIn: null, countdown: null },
       audio: { flow: 0, driftCharge: 0, skillMult: 1, skillChain: 0, earnedFlow: 0, race: 0, duel: 0, shoulder: null, fuse: 0, streak: 0, countIn: false, lift: 0, choir: 0, drafting: false },
     };
@@ -847,6 +862,10 @@ export class Director {
     this.youClear = null;
     this.youPassAt = -1e9;
     this.gapRead.reset();
+    this.nextRead.reset();
+    this.nextSecs.id = -1;
+    this.nextId = null;
+    this.nextSince = -1e9;
     this.youJostled.clear();
     this.newGroundTick = -1e9;
     this.newGroundAt = -1;
@@ -1467,7 +1486,9 @@ export class Director {
           this.finish.setClose(this.close !== null && motion);
           const bt = run?.bestTimeAtStart;
           const pb = typeof bt === 'number' ? e.tick / 60 < bt : (run?.bestDistAtStart ?? 0) > 0;
-          this.push({ type: 'finish', tick: p.tick, bonus: e.bonus, seconds: e.tick / 60, rank: place.rank, of: place.of, pb, ...(this.close ? { close: this.close } : {}) }, sim);
+          const them = run?.rival ? f.tracks.find((t) => t.ready && t.entry.name === run.rival) : undefined;
+          const duel = them ? { duel: them.finishTick >= 0 && them.finishTick < e.tick ? ('lost' as const) : ('won' as const) } : {};
+          this.push({ type: 'finish', tick: p.tick, bonus: e.bonus, seconds: e.tick / 60, rank: place.rank, of: place.of, pb, ...(this.close ? { close: this.close } : {}), ...duel }, sim);
           break;
         }
         case 'grind':
@@ -1671,6 +1692,7 @@ export class Director {
       out.rival = null;
       this.gapRead.reset();
     }
+    out.next = this.nextGap(f, s.speed, left, now);
 
     const timerFrac = c.window > 0 ? c.timer / c.window : 0;
     const draining = c.active && s.grounded && !s.drifting && !s.drafting;
@@ -2118,6 +2140,12 @@ export class Director {
       this.callWaiting = false;
       return;
     }
+    // (DECISIONS 523: the start says one line. The app has said it.)
+    if (run.said) {
+      this.callDone = this.goalDone = true;
+      this.callWaiting = false;
+      return;
+    }
     // (Round 11, first2: a start held for its first gate calls no one until it is lifted, and then after its reveal.)
     if (run.callHeld) return;
     const at = callAtS(run);
@@ -2150,6 +2178,11 @@ export class Director {
     }
     this.callDone = true;
     this.callWaiting = false;
+    // (One line, DECISIONS 523: what the run is for, when it has a goal to say, else who to catch. A friend's race and your
+    // nemesis are their own reason, and come before it.)
+    const rg = run.goal;
+    if (rg && GOAL_CARD.has(rg.kind) && pick.word !== 'racing' && pick.word !== 'nemesis' && !isGoalRider(rg, t.entry) && ((rg.kind !== 'rider' && rg.kind !== 'grudge') || f.tracks.some((k) => isGoalRider(rg, k.entry)))) return;
+    this.goalDone = true;
     this.call = { id: pick.id, at: now };
     const ghost = this.ref(t, f, sim);
     const name = t.entry.kind === 'you' ? tr('hud.pill.best') : t.entry.name;
@@ -2161,16 +2194,14 @@ export class Director {
     else if (t.entry.kind === 'grudge' && g) sr += ` ${g.streak >= 2 ? tr('sr.call.beatRuns', { name, n: g.streak }) : tr('sr.call.beatLast', { name })}`;
     else if (t.entry.kind === 'you') sr += ` ${tr('sr.call.best', { figure: figure({ time: run.bestTimeAtStart ?? null, distance: run.bestDistAtStart }) })}`;
     // (Round 12, q2, R1: a call naming the run's goal is the goal's card.)
-    const rg = run.goal;
     // (Round 12, q2, the critics' recheck s8: a best from before the update says so on the card, as Ride did.)
     const goal = rg && GOAL_CARD.has(rg.kind) && isGoalRider(rg, t.entry) ? { time: rg.time ?? null, ...(rg.old ? { old: true } : {}) } : undefined;
-    if (goal) this.goalDone = true;
     this.push({ type: 'raceCall', tick: sim.tick, ghost, word: pick.word, sr, ...(goal ? { goal } : {}) }, sim);
   }
 
   /**
-   * Round 12 (q2, R1): the run's goal, once, after the start-line call (made, or given up on), when the call did not say
-   * it: the field has spread by then, the race has arrived (callAtS), and the Voice puts it a card after the call's.
+   * Round 12 (q2, R1): the run's goal, once, in the start-line call's place (raceCall) or when no call could be made: the
+   * race has arrived (callAtS).
    * Never on a save's first run (its goal is Ride's alone), nor for The Twelve's duel or last race, whose start cards say
    * them.
    */
@@ -2349,6 +2380,61 @@ export class Director {
     if (!p || p.done || p.finished) return null;
     const gap = p.z - this.rz;
     return gap >= -RIVAL_BEHIND_M ? { id, gap } : null;
+  }
+
+  /** A rider still riding and how far ahead of you (m, behind under 0), however far, or null. */
+  private openGap(id: number | null, f: DirectorFrame): { id: number; gap: number } | null {
+    const p = id === null ? undefined : f.poses.get(id);
+    return !p || p.done || p.finished ? null : { id: id!, gap: p.z - this.rz };
+  }
+
+  /** Who the gap beside the place is to: a race to the pillars' rider; the guard of a gate, or a friend whose link this
+   *  answers, while they still ride; else the next ahead (the place's own next step), or the next behind with nobody
+   *  ahead, held through a bunched pack (steadyNext). */
+  private nextRider(f: DirectorFrame, now: number): { id: number; gap: number } | null {
+    const raced = f.tracks.find((t) => t.ready && (t.entry.duel !== undefined || t.entry.kind === 'friend'));
+    const named = this.openGap(this.showdownId, f) ?? this.openGap(raced ? raced.entry.id : null, f);
+    if (named) return named;
+    let ahead: { id: number; gap: number } | null = null;
+    let behind: { id: number; gap: number } | null = null;
+    for (const t of f.tracks) {
+      const g = t.ready ? this.openGap(t.entry.id, f) : null;
+      if (!g) continue;
+      if (g.gap > 0) {
+        if (!ahead || g.gap < ahead.gap) ahead = g;
+      } else if (!behind || g.gap > behind.gap) behind = g;
+    }
+    return steadyNext(this.openGap(this.nextId, f), ahead ?? behind, now - this.nextSince);
+  }
+
+  /** That gap as the corner shows it: one held figure, in metres, or seconds in the last stretch. */
+  private nextGap(f: DirectorFrame, speed: number, left: number, now: number): DirectorOutput['next'] {
+    const g = this.nextRider(f, now);
+    if ((g ? g.id : null) !== this.nextId) {
+      this.nextId = g ? g.id : null;
+      this.nextSince = now;
+    }
+    if (!g) {
+      this.nextRead.reset();
+      this.nextSecs.id = -1;
+      return null;
+    }
+    const gap = this.nextRead.show(g.id, g.gap, now);
+    const k = this.nextSecs;
+    if (left <= 0 || left > LAST_STRETCH_M) {
+      k.id = -1;
+      return { id: g.id, gap };
+    }
+    if (k.id !== g.id) {
+      k.id = g.id;
+      k.v = Number.NaN;
+    }
+    const v = gapSecs(g.gap, speed, k.v, now - k.at);
+    if (v !== k.v) {
+      k.v = v;
+      k.at = now;
+    }
+    return { id: g.id, gap, s: v };
   }
 
   /** The nearest riding ghost ahead, else the nearest riding ghost behind within RIVAL_BEHIND_M, else

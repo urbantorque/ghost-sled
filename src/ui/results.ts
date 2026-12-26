@@ -5,7 +5,9 @@ import { h, Layer, type Ctx } from './dom';
 import { metres, ordinal } from './fmt';
 import { b9, closeTopSheet, ico9, medalDisc, openSheet, sheetFrame, sheetGivesBack, topSheet } from './kit9';
 import { reduced } from './motion';
+import { paidTotal } from './paid';
 import { SettleOnce, Story, runMedal } from './sequence';
+import { setTodayPicture } from './todayui';
 import { nb } from './words';
 import { adNote, adTag } from './adui';
 import { tr as trAd } from './deck/platform';
@@ -15,9 +17,9 @@ import './meta.css';
 import './screens.css';
 import './story.css';
 
-// Results (DECISIONS 513): the story over the scene (sequence.ts: the place and its sentence, the one card, the one
-// button, the round buttons), and "your run", a short sheet one level down: the three stages with their medals, where
-// the time went, and what to keep of the run (Watch It, Save a Clip, a photo, a link for a friend). A tap or any key
+// Results (DECISIONS 513, 518): the story over the scene (sequence.ts: who won and its sentence, the gap, the one
+// button, the way back), and "your run", a short sheet one level down: the three stages with their medals, where the
+// time went, what it paid, and what to keep of the run (Watch It, Save a Clip, a photo, a link for a friend). A tap or any key
 // lands the story; Escape, Backspace, the pad's B and its own Back close the sheet and give focus back to its button.
 
 /** The results' sound timeline (ms after they open). (Round 10, the load2 lane: in timing.ts, so the game's cues read it
@@ -26,12 +28,6 @@ export { RESULTS_TIMING } from './timing';
 
 /** Challenge is answered by a toast, not by updateResults: it re-arms after this long. */
 const CHAL_LOCK_MS = 1500;
-
-export interface ResultsHooks {
-  /** The garage, opened the way the title opens it, at a piece when given
-   *  ('sled:2', nextUnlock's piece). */
-  openGarage(piece?: string): void;
-}
 
 /** Round 12 (q5, the critic's m2): the results' moment's box as the lens sees it (CSS px from the picture's left). A mirrored
  *  run's canvas is turned over by its style and the lens never is, so there it is the box's distances from the page's right
@@ -76,7 +72,6 @@ export class Results {
     parent: HTMLElement,
     private readonly ctx: Ctx,
     private readonly hd: UIHandlers,
-    private readonly hooks: ResultsHooks,
   ) {
     this.el = h('div', 'gs-results gs9-results');
     this.layer = new Layer(this.el, 200);
@@ -155,6 +150,15 @@ export class Results {
     else this.focusDefault();
   }
 
+  /** Today's Race's picture is drawn: into its frame, without drawing the story again. */
+  picture(url: string): void {
+    const v = this.prev?.today;
+    const art = this.el.querySelector('.gs-td-pic');
+    if (!this.layer.open || !this.prev || !v) return;
+    this.prev.todayPic = url;
+    if (art) setTodayPicture(art, url, v);
+  }
+
   /** Scrolls Details for a scroll key pressed inside the results. The UI root never lets those keys through: Up and
    *  Down are also the game's action keys, which would start the next run here. */
   scrollKey(code: string): void {
@@ -220,7 +224,8 @@ export class Results {
           if (this.settle.pass(kind)) this.hd.onResultsBeat?.(kind, i);
         },
         sendBack: m.canChallenge && m.sendItBack === true ? () => this.hd.onChallenge() : undefined,
-        garage: m.runs !== undefined ? () => this.hooks.openGarage(m.nextUnlock?.kind === 'sled' && m.nextUnlock.gifts <= 0 ? m.nextUnlock.piece : undefined) : undefined,
+        share: m.canChallenge && m.sendItBack !== true ? () => this.hd.onChallenge() : undefined,
+        save: this.hd.onSavePicture ? () => this.hd.onSavePicture?.() : undefined,
       },
       offers,
     );
@@ -395,7 +400,7 @@ function lap(name: string, seconds: number, medal: number, best: number | null, 
   return h('li', `gs9-lap${cls}`, m, n, h('span', 'gs9-lap-t gs9-num', clock(seconds)), vs ? h('span', `gs9-lap-vs${best !== null && seconds < best ? ' is-best' : ''}`, vs) : null);
 }
 
-/** The sheet's one screen: the stages, where the time went, and what to keep of the run. */
+/** The sheet's one screen: the stages, where the time went, what it paid, and what to keep of the run. */
 function runBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, acts: RunActs): void {
   const fin = m.finish ?? null;
   const list = h('ol', 'gs9-laps');
@@ -408,6 +413,8 @@ function runBody(body: HTMLElement, m: ResultsModel, ctx: Ctx, acts: RunActs): v
   if (!fin) body.append(h('p', 'gs9-det-p', tr('results.run.wreck', { what: m.crashCause || tr('results.crash.other'), m: metres(m.distance) })));
   // (Where the time went: the stage with the most to find, and what cost it there.)
   if (m.verdict?.find) body.append(h('p', 'gs9-det-p', m.verdict.find));
+  const paid = paidTotal(m);
+  if (paid > 0) body.append(h('p', 'gs9-det-p is-paid', ico9('gift'), h('span', '', tr('results.run.paid', { n: paid }))));
   const act = (icon: Parameters<typeof ico9>[0], fk: string, label: string, run: (() => void) | null): HTMLElement | null => (run ? b9(ctx, 'secondary', label, { icon, fk, onClick: run }) : null);
   const keep = h(
     'div',

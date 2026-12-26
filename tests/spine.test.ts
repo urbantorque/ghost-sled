@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ALMANAC, LANTERNFALL_PAGE, CHAPTERS, CHAPTER_EXTRAS, CHARM_IDS, GARAGE_EXTRAS, PAGES, STARTER_CHARMS, almanacGates, almanacPool, chapterKey, chapterRewards, mirrorOpen, pageAt, pageCost, shelfExtras, xpToPage } from '../src/game/almanac';
+import { ALMANAC, LANTERNFALL_PAGE, CHAPTERS, CHARM_IDS, PAGES, STARTER_CHARMS, almanacGates, almanacPool, chapterKey, chapterRewards, mirrorOpen, pageAt, pageCost, xpToPage } from '../src/game/almanac';
 import { albumCatalogue, albumCompletion, awardStickers, stickersFor, type AlbumRun } from '../src/game/album';
 import { drawContracts, drawForm, meets, settleContracts, type ContractRun } from '../src/game/contracts';
 import { CALENDAR_XP, flameNow, lightDay } from '../src/game/flame';
 import { isItem, isOrnament, scarfById, trailById } from '../src/game/garage';
 import { nextGoals, primaryButton, type NextGoal } from '../src/game/goals';
 import { DIVISIONS, LEAGUE_SIZE, leagueField, leagueNow, nextDivision, settleLeague } from '../src/game/league';
-import { LANTERNS, lightLantern, litByTown, litIn, readLit } from '../src/game/lanterns';
-import { lanternRow } from '../src/game/spineview';
+import { LANTERNS, litByTown, litIn, readLit } from '../src/game/lanterns';
 import { SWAP_AFTER, applyRun, newMissionState, swapMission, swappable, type RunSummary } from '../src/game/missions';
 import { LEGS, legChaos, legStep, mirrorSteer, settleLongNight } from '../src/game/modes';
 import { OPENER_LEAD, OPENER_MIN, OPENER_STEADY, openerOf, openerRate } from '../src/game/pacer';
@@ -48,19 +47,19 @@ describe('the Almanac', () => {
     for (const p of ALMANAC) expect(p.rewards.length, `step ${p.n}`).toBeGreaterThan(0);
     for (const p of ALMANAC) for (const r of p.rewards) expect(['gate', 'feature', 'legs', 'charm'], `step ${p.n}`).not.toContain(r.kind);
     // (The first six steps each hold something to ride, to wear or to spend.)
-    expect(ALMANAC.slice(0, 6).flatMap((p) => p.rewards.map((r) => r.kind))).toEqual(['gifts', 'hour', 'title', 'flourish', 'gifts', 'sled', 'flourish', 'mirror']);
+    expect(ALMANAC.slice(0, 6).flatMap((p) => p.rewards.map((r) => r.kind))).toEqual(['gifts', 'hour', 'title', 'flourish', 'gifts', 'flourish', 'gifts', 'mirror']);
   });
 
-  it('takes nothing back: a save on any step holds everything the old track had given it there (DECISIONS 512)', () => {
+  it('takes nothing back: a save on any step holds everything the old track had given it there, its sled and its pieces aside (DECISIONS 512, 519)', () => {
     // (The track to December 2026, its gifts and the systems that left it aside.)
     const was: Record<number, string> = {
-      3: 'title.rider', 5: 'sled:1 spinningTop', 8: 'hour:pinecrest', 9: 'mirror:pinecrest', 10: 'title.night-rider', 12: 'hour:frostfang', 14: 'spin', 15: 'mirror:frostfang title.glass-walker', 16: 'hour:gablefall',
-      17: 'almanacknot', 18: 'hour:ember', 20: 'mirror:ember title.ash-runner', 21: 'open:lanternfall backflip', 23: 'hour:oldrun', 24: 'hour:sakura', 25: 'mirror:sakura title.petal-chaser', 27: 'railGrab', 28: 'almanacmoth',
-      29: 'hour:gullhaven', 30: 'mirror:lanternfall title.mirror-walker', 31: 'lanternReach', 32: 'hour:lanternfall', 35: 'title.trial-rider', 37: 'paperWheel', 38: 'almanacdusk', 40: 'title.pathfinder', 41: 'craneFold',
-      42: 'almanacveil', 44: 'emberTwist', 45: 'title.old-hand', 46: 'almanacember', 47: 'spiritKnot', 49: 'crosswind', 50: 'title.lantern-keeper almanackeeper',
+      3: 'title.rider', 5: 'spinningTop', 8: 'hour:pinecrest', 9: 'mirror:pinecrest', 10: 'title.night-rider', 12: 'hour:frostfang', 14: 'spin', 15: 'mirror:frostfang title.glass-walker', 16: 'hour:gablefall',
+      18: 'hour:ember', 20: 'mirror:ember title.ash-runner', 21: 'open:lanternfall backflip', 23: 'hour:oldrun', 24: 'hour:sakura', 25: 'mirror:sakura title.petal-chaser', 27: 'railGrab',
+      29: 'hour:gullhaven', 30: 'mirror:lanternfall title.mirror-walker', 31: 'lanternReach', 32: 'hour:lanternfall', 35: 'title.trial-rider', 37: 'paperWheel', 40: 'title.pathfinder', 41: 'craneFold',
+      44: 'emberTwist', 45: 'title.old-hand', 47: 'spiritKnot', 49: 'crosswind', 50: 'title.lantern-keeper',
     };
     const tag = (r: (typeof ALMANAC)[number]['rewards'][number]): string =>
-      r.kind === 'hour' || r.kind === 'mirror' || r.kind === 'open' ? `${r.kind}:${r.mountain}` : r.kind === 'sled' ? `sled:${r.sled}` : r.kind === 'flourish' ? r.trick : r.kind === 'garage' ? r.id : r.kind === 'title' ? `title.${r.title.toLowerCase().replace(/^the /, '').replace(/ /g, '-')}` : r.kind;
+      r.kind === 'hour' || r.kind === 'mirror' || r.kind === 'open' ? `${r.kind}:${r.mountain}` : r.kind === 'flourish' ? r.trick : r.kind === 'title' ? `title.${r.title.toLowerCase().replace(/^the /, '').replace(/ /g, '-')}` : r.kind;
     for (const [n, list] of Object.entries(was)) {
       const held = new Set(ALMANAC.slice(0, Number(n)).flatMap((p) => p.rewards.map(tag)));
       for (const k of list.split(' ')) expect(held.has(k), `${k} by step ${n}`).toBe(true);
@@ -119,18 +118,14 @@ describe('the Almanac', () => {
     expect(mirrorOpen(d, 'lanternfall')).toBe(true);
   });
 
-  it('has a chapter a month, its set on the shelf from its month on and kept by the garage', () => {
+  it('has a chapter a month, and keeps every piece one ever gave', () => {
     expect(CHAPTERS).toHaveLength(12);
     expect(chapterKey('2027-02-14')).toBe('2027-02');
-    expect(shelfExtras('2026-11-30')).toHaveLength(0);
-    expect(shelfExtras('2026-12-01').map((e) => e.chapter)).toEqual([12]);
-    expect(shelfExtras('2027-02-01').length).toBe(3);
     expect(chapterRewards(12, 10)[0].kind).toBe('title');
-    for (const e of [...CHAPTER_EXTRAS, ...GARAGE_EXTRAS]) {
-      if (e.shelf === 'paint') expect(isPaint(e.id) && paintById(e.id).id === e.id).toBe(true);
-      else if (e.shelf === 'ornament') expect(isOrnament(e.id)).toBe(true);
-      else expect(isItem(e.shelf, e.id)).toBe(true);
+    for (let m = 1; m <= 12; m++) {
+      expect(isItem('scarf', `ch${m}scarf`) && isItem('trail', `ch${m}trail`) && isOrnament(`ch${m}orn`), String(m)).toBe(true);
     }
+    expect(isPaint('almanacdusk') && paintById('almanacdusk').id === 'almanacdusk').toBe(true);
     expect(scarfById('ch12scarf').id).toBe('ch12scarf');
     expect(trailById('almanackeeper').id).toBe('almanackeeper');
   });
@@ -299,22 +294,12 @@ describe('the long night and the mirrors', () => {
 });
 
 describe('the Lantern Row', () => {
-  it('lights a row in order, for gifts, on an open mountain', () => {
-    const d = save();
-    d.gifts = 1000;
-    const open = (m: string): boolean => m === 'pinecrest';
-    expect(lightLantern(d, 'pinecrest:1', open)).toBe(false);
-    expect(lightLantern(d, 'pinecrest:0', open)).toBe(true);
-    expect(lightLantern(d, 'ember:0', open)).toBe(false);
-    expect(litIn(d, 'pinecrest')).toBe(1);
-    expect(d.gifts).toBe(850);
+  it('hangs the lamps a save has lit, a row in order, and reads nothing else', () => {
+    expect(LANTERNS).toHaveLength(40);
     expect(readLit(['pinecrest:0', 'pinecrest:2', 'nope'])).toEqual(['pinecrest:0']);
-    expect(LANTERNS.reduce((a, l) => a + l.price, 0)).toBeGreaterThan(15000);
-    expect(litByTown(d)).toMatchObject({ pinecrest: 1, ember: 0 });
-    const row = lanternRow(d, open);
-    expect(row).toHaveLength(1);
-    expect(row[0]).toMatchObject({ town: 'Old Town', lit: 1, of: 8, next: { id: 'pinecrest:1', price: 225, affordable: true } });
-    expect(row[0].lanterns.filter((l) => l.lit).map((l) => l.index)).toEqual([0]);
+    const d = { ...save(), lit: ['pinecrest:0', 'pinecrest:1'] };
+    expect(litIn(d, 'pinecrest')).toBe(2);
+    expect(litByTown(d)).toMatchObject({ pinecrest: 2, ember: 0 });
   });
 });
 

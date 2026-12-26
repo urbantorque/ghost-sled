@@ -252,7 +252,7 @@ describe('a grudge whose replay is stale', () => {
   it('claims no rematch: the button never names a ghost that will not ride', () => {
     const d = load();
     expect(rideableGrudge(d, 'pinecrest')).toBeNull();
-    expect(runAgainLabel(null, rideableGrudge(d, 'pinecrest'))).toEqual({ text: 'Ride Again', aria: 'Ride Again' });
+    expect(runAgainLabel(null, rideableGrudge(d, 'pinecrest'))).toEqual({ text: 'Again', aria: 'Again' });
     d.grudge.ember = { name: 'Bo', score: 1, record: recordToString(run('Bo', 1, 900)) };
     expect(runAgainLabel(null, rideableGrudge(d, 'ember')).text).toBe('Rematch Bo');
   });

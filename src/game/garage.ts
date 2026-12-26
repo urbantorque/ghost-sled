@@ -15,26 +15,19 @@
 // Pure data: no DOM, render or audio engine imports.
 
 import { SLED_SOUNDS, type SledSoundId } from '../audio/sledsounds';
-import { type From, fromWords, itemLine, itemName } from '../ui/deck/garage';
-import { mountainName } from '../ui/deck/names';
-import { tb } from '../ui/deck/books';
+import { itemLine, itemName } from '../ui/deck/garage';
 
 export type ShelfId = 'scarf' | 'hat' | 'trail' | 'sound';
 
-/** Where a piece comes from. A shop piece's price is on the def; a found piece's price is 0 (a chapter's is its
- *  price on the shelf from its month, and its page gives it too). */
+/** Where a piece comes from. */
 export type Source =
   | { kind: 'free' }
   | { kind: 'shop' }
-  /** Found on an Almanac page, never sold. */
-  | { kind: 'almanac'; page: number }
-  /** A mountain's set: earned at a third, two thirds and all of its mastery board. Never sold. */
-  | { kind: 'set'; mountain: string; piece: 0 | 1 | 2 }
-  /** A month's chapter: sold from its month on, and found on its page. */
-  | { kind: 'chapter'; month: number }
-  /** No longer sold or found (round 9, G6: one of a pair the critics could not tell apart, or a month's scarf): a save
-   *  that holds it keeps it and wears it, as round 8's chapter paints are kept, and its id is never given to another
-   *  piece. It shows on a shelf only to a rider who holds it. */
+  /** No longer sold or found: a save that holds it keeps it and wears it, and its id is never given to another piece.
+   *  It stands in the Old Things drawer, and only for a rider who holds it. (DECISIONS 519, the second independent
+   *  review: "sixty things nobody can tell apart from behind". Of the shelves' eighty-odd pieces the ones whose shape
+   *  says itself from the chase lens are sold, a dozen hats and scarves and three trails; the paints, the sounds, the
+   *  ornaments, the mountains' sets and the months' pieces are kept.) */
   | { kind: 'kept' };
 
 /** The scarf's accent: none, a cream knit or an ink knit (ART.md section 5: at most one). */
@@ -201,33 +194,33 @@ const sc = (id: string, name: string, blurb: string, price: number, look: Partia
 /** The classic knit comes first: every rider has it, and it is what the rider wore before round 6. */
 export const SCARVES: readonly ScarfDef[] = [
   sc('classic', itemName('scarf', 'classic'), itemLine('scarf', 'classic'), 0, { pattern: 'tipStripes' }, FREE),
-  sc('creambar', itemName('scarf', 'creambar'), itemLine('scarf', 'creambar'), 80, { pattern: 'bars', accent: 'cream' }),
+  sc('creambar', itemName('scarf', 'creambar'), itemLine('scarf', 'creambar'), 80, { pattern: 'bars', accent: 'cream' }, KEPT),
   // (Round 9, G6: five rounds of critics took the Chunky Rib for the Ink Bands and the Fringe Knit for the Long
   // Streamer at race distance, each fix to one pair making another; each is kept by those who hold it, no longer
   // sold. The Ink Bands and the Long Streamer stay: the outfit critics named the bands every time.)
   sc('chunky', itemName('scarf', 'chunky'), itemLine('scarf', 'chunky'), 110, { pattern: 'rib', length: 0.62, width: 2.1 }, KEPT),
   sc('tassel', itemName('scarf', 'tassel'), itemLine('scarf', 'tassel'), 150, { pattern: 'plain', accent: 'ink', length: 0.85, ends: 'fringe' }, KEPT),
-  sc('inkband', itemName('scarf', 'inkband'), itemLine('scarf', 'inkband'), 190, { pattern: 'bands', accent: 'ink', length: 1.12 }),
-  sc('snowtip', itemName('scarf', 'snowtip'), itemLine('scarf', 'snowtip'), 240, { pattern: 'tip', accent: 'cream', length: 1.1, width: 1.2, ends: 'tassel' }),
+  sc('inkband', itemName('scarf', 'inkband'), itemLine('scarf', 'inkband'), 190, { pattern: 'bands', accent: 'ink', length: 1.12 }, KEPT),
+  sc('snowtip', itemName('scarf', 'snowtip'), itemLine('scarf', 'snowtip'), 240, { pattern: 'tip', accent: 'cream', length: 1.1, width: 1.2, ends: 'tassel' }, KEPT),
   sc('streamer', itemName('scarf', 'streamer'), itemLine('scarf', 'streamer'), 300, { pattern: 'plain', width: 0.62, length: 1.45, form: 'long' }),
   sc('pomtails', itemName('scarf', 'pomtails'), itemLine('scarf', 'pomtails'), 480, { pattern: 'tipStripes', accent: 'cream', length: 0.92, ends: 'pom' }),
   sc('rope', itemName('scarf', 'rope'), itemLine('scarf', 'rope'), 640, { pattern: 'braid', accent: 'cream', length: 1.35, width: 1.6, form: 'one', ends: 'tassel' }),
   // The Almanac's, never sold.
-  sc('almanacknot', itemName('scarf', 'almanacknot'), itemLine('scarf', 'almanacknot'), 0, { pattern: 'tip', accent: 'ink', length: 0.62, width: 1.05, bow: true }, { kind: 'almanac', page: 17 }),
-  sc('almanacveil', itemName('scarf', 'almanacveil'), itemLine('scarf', 'almanacveil'), 0, { pattern: 'plain', length: 1.35, width: 0.62, ends: 'lamp' }, { kind: 'almanac', page: 42 }),
+  sc('almanacknot', itemName('scarf', 'almanacknot'), itemLine('scarf', 'almanacknot'), 0, { pattern: 'tip', accent: 'ink', length: 0.62, width: 1.05, bow: true }, KEPT),
+  sc('almanacveil', itemName('scarf', 'almanacveil'), itemLine('scarf', 'almanacveil'), 0, { pattern: 'plain', length: 1.35, width: 0.62, ends: 'lamp' }, KEPT),
   // The mountains' sets.
-  sc('firchevron', itemName('scarf', 'firchevron'), itemLine('scarf', 'firchevron'), 0, { pattern: 'chevron', accent: 'cream' }, { kind: 'set', mountain: 'pinecrest', piece: 0 }),
-  sc('fangedge', itemName('scarf', 'fangedge'), itemLine('scarf', 'fangedge'), 0, { pattern: 'teeth', accent: 'ink', ends: 'point', length: 1.05 }, { kind: 'set', mountain: 'frostfang', piece: 0 }),
-  sc('ashmarket', itemName('scarf', 'ashmarket'), itemLine('scarf', 'ashmarket'), 0, { pattern: 'flameBand', accent: 'ink', ends: 'flame', length: 0.95 }, { kind: 'set', mountain: 'ember', piece: 0 }),
-  sc('petalhem', itemName('scarf', 'petalhem'), itemLine('scarf', 'petalhem'), 0, { pattern: 'scallop', accent: 'cream', width: 1.15 }, { kind: 'set', mountain: 'sakura', piece: 0 }),
-  sc('lamproad', itemName('scarf', 'lamproad'), itemLine('scarf', 'lamproad'), 0, { pattern: 'graded', accent: 'cream', form: 'long', width: 0.9 }, { kind: 'set', mountain: 'lanternfall', piece: 0 }),
+  sc('firchevron', itemName('scarf', 'firchevron'), itemLine('scarf', 'firchevron'), 0, { pattern: 'chevron', accent: 'cream' }, KEPT),
+  sc('fangedge', itemName('scarf', 'fangedge'), itemLine('scarf', 'fangedge'), 0, { pattern: 'teeth', accent: 'ink', ends: 'point', length: 1.05 }, KEPT),
+  sc('ashmarket', itemName('scarf', 'ashmarket'), itemLine('scarf', 'ashmarket'), 0, { pattern: 'flameBand', accent: 'ink', ends: 'flame', length: 0.95 }, KEPT),
+  sc('petalhem', itemName('scarf', 'petalhem'), itemLine('scarf', 'petalhem'), 0, { pattern: 'scallop', accent: 'cream', width: 1.15 }, KEPT),
+  sc('lamproad', itemName('scarf', 'lamproad'), itemLine('scarf', 'lamproad'), 0, { pattern: 'graded', accent: 'cream', form: 'long', width: 0.9 }, KEPT),
   // The three new mountains' sets (round 9, G6), each from its own world: the Old Run's bend bells, Gullhaven's fence
   // pennants, Gablefall's market awnings.
-  sc('belltails', itemName('scarf', 'belltails'), itemLine('scarf', 'belltails'), 0, { pattern: 'plain', accent: 'cream', length: 1.2, ends: 'bell' }, { kind: 'set', mountain: 'oldrun', piece: 0 }),
-  sc('pennants', itemName('scarf', 'pennants'), itemLine('scarf', 'pennants'), 0, { pattern: 'tip', accent: 'cream', width: 0.66, length: 1.2, form: 'four', ends: 'fork' }, { kind: 'set', mountain: 'gullhaven', piece: 0 }),
+  sc('belltails', itemName('scarf', 'belltails'), itemLine('scarf', 'belltails'), 0, { pattern: 'plain', accent: 'cream', length: 1.2, ends: 'bell' }, KEPT),
+  sc('pennants', itemName('scarf', 'pennants'), itemLine('scarf', 'pennants'), 220, { pattern: 'tip', accent: 'cream', width: 0.66, length: 1.2, form: 'four', ends: 'fork' }),
   // (Its stripes read with the Fir Chevron, the Rope Braid and the Petal Hem as one candy-striped tail: the awning is
   // now its scalloped valance, hung wide across each tip.)
-  sc('awning', itemName('scarf', 'awning'), itemLine('scarf', 'awning'), 0, { pattern: 'plain', accent: 'cream', width: 1.3, length: 0.95, ends: 'valance' }, { kind: 'set', mountain: 'gablefall', piece: 0 }),
+  sc('awning', itemName('scarf', 'awning'), itemLine('scarf', 'awning'), 160, { pattern: 'plain', accent: 'cream', width: 1.3, length: 0.95, ends: 'valance' }),
   // The months' scarves (round 9, G6, DECISIONS 398's call): four critic rounds could not tell them apart at race
   // distance, so a month's chapter is its trail, its ornament and its title, and the page that gave its scarf gives
   // gifts. None was ever on sale (the chapters arrive from ROUND8_START), but a save that somehow holds one keeps it.
@@ -250,16 +243,16 @@ export const SCARVES: readonly ScarfDef[] = [
 export const HATS: readonly HatDef[] = [
   { id: 'beanie', name: itemName('hat', 'beanie'), blurb: itemLine('hat', 'beanie'), price: 0, source: FREE },
   // (Round 9, G6: perched high on the crown, the hair showing round it; low and plain it read as the Trapper.)
-  { id: 'watch', name: itemName('hat', 'watch'), blurb: itemLine('hat', 'watch'), price: 80, source: SHOP },
+  { id: 'watch', name: itemName('hat', 'watch'), blurb: itemLine('hat', 'watch'), price: 80, source: KEPT },
   { id: 'twinpom', name: itemName('hat', 'twinpom'), blurb: itemLine('hat', 'twinpom'), price: 110, source: SHOP },
   { id: 'trapper', name: itemName('hat', 'trapper'), blurb: itemLine('hat', 'trapper'), price: 150, source: SHOP },
   // (Round 9, G6: the Bobble Hem's bobbles merged with the hood's fur in cream and with the hair in ink, and three
   // critic rounds took it for the Watch Cap; kept by those who hold it, no longer sold.)
   { id: 'bobbles', name: itemName('hat', 'bobbles'), blurb: itemLine('hat', 'bobbles'), price: 200, source: KEPT },
-  { id: 'chullo', name: itemName('hat', 'chullo'), blurb: itemLine('hat', 'chullo'), price: 260, source: SHOP },
+  { id: 'chullo', name: itemName('hat', 'chullo'), blurb: itemLine('hat', 'chullo'), price: 260, source: KEPT },
   { id: 'longcap', name: itemName('hat', 'longcap'), blurb: itemLine('hat', 'longcap'), price: 320, source: SHOP },
   { id: 'muffs', name: itemName('hat', 'muffs'), blurb: itemLine('hat', 'muffs'), price: 440, source: SHOP },
-  { id: 'downcap', name: itemName('hat', 'downcap'), blurb: itemLine('hat', 'downcap'), price: 580, source: SHOP },
+  { id: 'downcap', name: itemName('hat', 'downcap'), blurb: itemLine('hat', 'downcap'), price: 580, source: KEPT },
   { id: 'twintails', name: itemName('hat', 'twintails'), blurb: itemLine('hat', 'twintails'), price: 700, source: SHOP },
 ];
 
@@ -292,31 +285,31 @@ const HONEY = '#FFE6B3';
 
 export const TRAILS: readonly TrailDef[] = [
   tr('powder', itemName('trail', 'powder'), itemLine('trail', 'powder'), 0, {}, FREE),
-  tr('honey', itemName('trail', 'honey'), itemLine('trail', 'honey'), 80, { tint: '#FFE2A8', tintK: 0.7, plume: 2 }),
+  tr('honey', itemName('trail', 'honey'), itemLine('trail', 'honey'), 80, { tint: '#FFE2A8', tintK: 0.7, plume: 2 }, KEPT),
   // (Round 9, G6: too few sparks to see at race distance in five rounds, and the only way to show them, bigger
   // glowing drops arcing off the runners, is Ember Peak's Lava Drops; kept by those who hold it, no longer sold.)
   tr('sparks', itemName('trail', 'sparks'), itemLine('trail', 'sparks'), 130, { tint: '#FFF1D6', tintK: 0.2, mote: MARIGOLD, motes: 140, moteStyle: 'flick' }, KEPT),
-  tr('glints', itemName('trail', 'glints'), itemLine('trail', 'glints'), 180, { form: flakes('leaf', 'rise', 34, 0.2, GOLD, '#FFF0B8', true) }),
+  tr('glints', itemName('trail', 'glints'), itemLine('trail', 'glints'), 180, { form: flakes('leaf', 'rise', 34, 0.2, GOLD, '#FFF0B8', true) }, KEPT),
   tr('stardust', itemName('trail', 'stardust'), itemLine('trail', 'stardust'), 250, { form: flakes('snowflake', 'flutter', 40, 0.24, PAPER, CREAMY) }),
   tr('comet', itemName('trail', 'comet'), itemLine('trail', 'comet'), 340, { form: { kind: 'ribbons', head: AMBER, tail: MARIGOLD } }),
-  tr('petals', itemName('trail', 'petals'), itemLine('trail', 'petals'), 450, { form: flakes('petal', 'sail', 42, 0.2, PAPER, GOLD) }),
-  tr('streamers', itemName('trail', 'streamers'), itemLine('trail', 'streamers'), 580, { form: flakes('strip', 'tumble', 26, 0.26, CREAMY, PAPER) }),
+  tr('petals', itemName('trail', 'petals'), itemLine('trail', 'petals'), 450, { form: flakes('petal', 'sail', 42, 0.2, PAPER, GOLD) }, KEPT),
+  tr('streamers', itemName('trail', 'streamers'), itemLine('trail', 'streamers'), 580, { form: flakes('strip', 'tumble', 26, 0.26, CREAMY, PAPER) }, KEPT),
   tr('kitetails', itemName('trail', 'kitetails'), itemLine('trail', 'kitetails'), 750, { form: { kind: 'kites', shape: 'bow', body: PAPER, alt: MARIGOLD } }),
   // The Almanac's, never sold.
-  tr('almanacmoth', itemName('trail', 'almanacmoth'), itemLine('trail', 'almanacmoth'), 0, { form: { kind: 'moths', body: '#FFE6A8' } }, { kind: 'almanac', page: 28 }),
-  tr('almanacember', itemName('trail', 'almanacember'), itemLine('trail', 'almanacember'), 0, { form: flakes('drop', 'rise', 60, 0.11, '#FFD9A0', '#FFF0C8', true) }, { kind: 'almanac', page: 46 }),
-  tr('almanackeeper', itemName('trail', 'almanackeeper'), itemLine('trail', 'almanackeeper'), 0, { form: { kind: 'keeper', body: PAPER } }, { kind: 'almanac', page: 50 }),
+  tr('almanacmoth', itemName('trail', 'almanacmoth'), itemLine('trail', 'almanacmoth'), 0, { form: { kind: 'moths', body: '#FFE6A8' } }, KEPT),
+  tr('almanacember', itemName('trail', 'almanacember'), itemLine('trail', 'almanacember'), 0, { form: flakes('drop', 'rise', 60, 0.11, '#FFD9A0', '#FFF0C8', true) }, KEPT),
+  tr('almanackeeper', itemName('trail', 'almanackeeper'), itemLine('trail', 'almanackeeper'), 0, { form: { kind: 'keeper', body: PAPER } }, KEPT),
   // The mountains' sets (in the air: DECISIONS 392 keeps marks off the snow).
-  tr('staglights', itemName('trail', 'staglights'), itemLine('trail', 'staglights'), 0, { form: flakes('spark', 'hop', 14, 0.24, '#FFF0C8', MARIGOLD, true) }, { kind: 'set', mountain: 'pinecrest', piece: 1 }),
-  tr('frostfeathers', itemName('trail', 'frostfeathers'), itemLine('trail', 'frostfeathers'), 0, { form: flakes('frond', 'rise', 24, 0.26, '#FFF6E8', GOLD) }, { kind: 'set', mountain: 'frostfang', piece: 1 }),
-  tr('lavadrops', itemName('trail', 'lavadrops'), itemLine('trail', 'lavadrops'), 0, { form: flakes('drop', 'flick', 26, 0.12, AMBER, MARIGOLD, true) }, { kind: 'set', mountain: 'ember', piece: 1 }),
-  tr('papercranes', itemName('trail', 'papercranes'), itemLine('trail', 'papercranes'), 0, { form: flakes('crane', 'rise', 14, 0.38, PAPER, CREAMY) }, { kind: 'set', mountain: 'sakura', piece: 1 }),
-  tr('skylanterns', itemName('trail', 'skylanterns'), itemLine('trail', 'skylanterns'), 0, { form: flakes('lantern', 'rise', 4, 0.26, '#FFF0D0', PAPER, true) }, { kind: 'set', mountain: 'lanternfall', piece: 1 }),
+  tr('staglights', itemName('trail', 'staglights'), itemLine('trail', 'staglights'), 0, { form: flakes('spark', 'hop', 14, 0.24, '#FFF0C8', MARIGOLD, true) }, KEPT),
+  tr('frostfeathers', itemName('trail', 'frostfeathers'), itemLine('trail', 'frostfeathers'), 0, { form: flakes('frond', 'rise', 24, 0.26, '#FFF6E8', GOLD) }, KEPT),
+  tr('lavadrops', itemName('trail', 'lavadrops'), itemLine('trail', 'lavadrops'), 0, { form: flakes('drop', 'flick', 26, 0.12, AMBER, MARIGOLD, true) }, KEPT),
+  tr('papercranes', itemName('trail', 'papercranes'), itemLine('trail', 'papercranes'), 0, { form: flakes('crane', 'rise', 14, 0.38, PAPER, CREAMY) }, KEPT),
+  tr('skylanterns', itemName('trail', 'skylanterns'), itemLine('trail', 'skylanterns'), 0, { form: flakes('lantern', 'rise', 4, 0.26, '#FFF0D0', PAPER, true) }, KEPT),
   // The three new mountains' sets (round 9, G6): the Old Run's bells pealing, Gullhaven's gulls hanging in the sea
   // wind, Gablefall's market pinwheels.
-  tr('pealrings', itemName('trail', 'pealrings'), itemLine('trail', 'pealrings'), 0, { form: flakes('arcs', 'peal', 6, 0.5, PAPER, GOLD) }, { kind: 'set', mountain: 'oldrun', piece: 1 }),
-  tr('gulls', itemName('trail', 'gulls'), itemLine('trail', 'gulls'), 0, { form: flakes('gull', 'hang', 4, 0.6, PAPER, GOLD) }, { kind: 'set', mountain: 'gullhaven', piece: 1 }),
-  tr('pinwheels', itemName('trail', 'pinwheels'), itemLine('trail', 'pinwheels'), 0, { form: flakes('pinwheel', 'pop', 8, 0.3, PAPER, GOLD) }, { kind: 'set', mountain: 'gablefall', piece: 1 }),
+  tr('pealrings', itemName('trail', 'pealrings'), itemLine('trail', 'pealrings'), 0, { form: flakes('arcs', 'peal', 6, 0.5, PAPER, GOLD) }, KEPT),
+  tr('gulls', itemName('trail', 'gulls'), itemLine('trail', 'gulls'), 0, { form: flakes('gull', 'hang', 4, 0.6, PAPER, GOLD) }, KEPT),
+  tr('pinwheels', itemName('trail', 'pinwheels'), itemLine('trail', 'pinwheels'), 0, { form: flakes('pinwheel', 'pop', 8, 0.3, PAPER, GOLD) }, KEPT),
   // The months' trails (round 9, G6): cut, as the months' scarves were. Made twice as big they read as gold shards and
   // stains, and a blind critic matched four of the twelve to their months (the ornaments six), with five of them
   // paired with the shop's own (stars with Paper Snow and Kite Tails, slips with Paper Streamers). None was ever on
@@ -337,34 +330,34 @@ export const TRAILS: readonly TrailDef[] = [
 
 // ---------------------------------------------------------------- sounds and ornaments
 
-export const SOUNDS: readonly SoundDef[] = SLED_SOUNDS.map((s) => ({ id: s.id, name: s.name, blurb: s.blurb, price: s.price, source: s.price === 0 ? FREE : SHOP }));
+export const SOUNDS: readonly SoundDef[] = SLED_SOUNDS.map((s) => ({ id: s.id, name: s.name, blurb: s.blurb, price: s.price, source: s.price === 0 ? FREE : KEPT }));
 
 const orn = (id: string, name: string, blurb: string, lit: boolean, source: Source, price = 0): OrnamentDef => ({ id, name, blurb, price, lit, source });
 
-/** The stern lamp is the post's own; the rest are never sold in the shop (the chapters' from their month). */
+/** The stern lamp is the post's own; the rest are kept by those who hold them. */
 export const ORNAMENTS: readonly OrnamentDef[] = [
   orn('lamp', itemName('ornament', 'lamp'), itemLine('ornament', 'lamp'), true, FREE),
-  orn('cowbell', itemName('ornament', 'cowbell'), itemLine('ornament', 'cowbell'), false, { kind: 'set', mountain: 'pinecrest', piece: 2 }),
-  orn('icefang', itemName('ornament', 'icefang'), itemLine('ornament', 'icefang'), true, { kind: 'set', mountain: 'frostfang', piece: 2 }),
-  orn('basaltcrown', itemName('ornament', 'basaltcrown'), itemLine('ornament', 'basaltcrown'), true, { kind: 'set', mountain: 'ember', piece: 2 }),
-  orn('papercrane', itemName('ornament', 'papercrane'), itemLine('ornament', 'papercrane'), false, { kind: 'set', mountain: 'sakura', piece: 2 }),
-  orn('greatlantern', itemName('ornament', 'greatlantern'), itemLine('ornament', 'greatlantern'), true, { kind: 'set', mountain: 'lanternfall', piece: 2 }),
+  orn('cowbell', itemName('ornament', 'cowbell'), itemLine('ornament', 'cowbell'), false, KEPT),
+  orn('icefang', itemName('ornament', 'icefang'), itemLine('ornament', 'icefang'), true, KEPT),
+  orn('basaltcrown', itemName('ornament', 'basaltcrown'), itemLine('ornament', 'basaltcrown'), true, KEPT),
+  orn('papercrane', itemName('ornament', 'papercrane'), itemLine('ornament', 'papercrane'), false, KEPT),
+  orn('greatlantern', itemName('ornament', 'greatlantern'), itemLine('ornament', 'greatlantern'), true, KEPT),
   // The three new mountains' (round 9, G6): the Old Run's timing house, Gullhaven's lighthouse, a Gablefall house.
-  orn('timingclock', itemName('ornament', 'timingclock'), itemLine('ornament', 'timingclock'), true, { kind: 'set', mountain: 'oldrun', piece: 2 }),
-  orn('lighthouse', itemName('ornament', 'lighthouse'), itemLine('ornament', 'lighthouse'), true, { kind: 'set', mountain: 'gullhaven', piece: 2 }),
-  orn('gablehouse', itemName('ornament', 'gablehouse'), itemLine('ornament', 'gablehouse'), true, { kind: 'set', mountain: 'gablefall', piece: 2 }),
-  orn('ch1orn', itemName('ornament', 'ch1orn'), itemLine('ornament', 'ch1orn'), false, { kind: 'chapter', month: 1 }, 320),
-  orn('ch2orn', itemName('ornament', 'ch2orn'), itemLine('ornament', 'ch2orn'), false, { kind: 'chapter', month: 2 }, 320),
-  orn('ch3orn', itemName('ornament', 'ch3orn'), itemLine('ornament', 'ch3orn'), true, { kind: 'chapter', month: 3 }, 320),
-  orn('ch4orn', itemName('ornament', 'ch4orn'), itemLine('ornament', 'ch4orn'), false, { kind: 'chapter', month: 4 }, 320),
-  orn('ch5orn', itemName('ornament', 'ch5orn'), itemLine('ornament', 'ch5orn'), true, { kind: 'chapter', month: 5 }, 320),
-  orn('ch6orn', itemName('ornament', 'ch6orn'), itemLine('ornament', 'ch6orn'), false, { kind: 'chapter', month: 6 }, 320),
-  orn('ch7orn', itemName('ornament', 'ch7orn'), itemLine('ornament', 'ch7orn'), true, { kind: 'chapter', month: 7 }, 320),
-  orn('ch8orn', itemName('ornament', 'ch8orn'), itemLine('ornament', 'ch8orn'), false, { kind: 'chapter', month: 8 }, 320),
-  orn('ch9orn', itemName('ornament', 'ch9orn'), itemLine('ornament', 'ch9orn'), false, { kind: 'chapter', month: 9 }, 320),
-  orn('ch10orn', itemName('ornament', 'ch10orn'), itemLine('ornament', 'ch10orn'), true, { kind: 'chapter', month: 10 }, 320),
-  orn('ch11orn', itemName('ornament', 'ch11orn'), itemLine('ornament', 'ch11orn'), false, { kind: 'chapter', month: 11 }, 320),
-  orn('ch12orn', itemName('ornament', 'ch12orn'), itemLine('ornament', 'ch12orn'), true, { kind: 'chapter', month: 12 }, 320),
+  orn('timingclock', itemName('ornament', 'timingclock'), itemLine('ornament', 'timingclock'), true, KEPT),
+  orn('lighthouse', itemName('ornament', 'lighthouse'), itemLine('ornament', 'lighthouse'), true, KEPT),
+  orn('gablehouse', itemName('ornament', 'gablehouse'), itemLine('ornament', 'gablehouse'), true, KEPT),
+  orn('ch1orn', itemName('ornament', 'ch1orn'), itemLine('ornament', 'ch1orn'), false, KEPT, 320),
+  orn('ch2orn', itemName('ornament', 'ch2orn'), itemLine('ornament', 'ch2orn'), false, KEPT, 320),
+  orn('ch3orn', itemName('ornament', 'ch3orn'), itemLine('ornament', 'ch3orn'), true, KEPT, 320),
+  orn('ch4orn', itemName('ornament', 'ch4orn'), itemLine('ornament', 'ch4orn'), false, KEPT, 320),
+  orn('ch5orn', itemName('ornament', 'ch5orn'), itemLine('ornament', 'ch5orn'), true, KEPT, 320),
+  orn('ch6orn', itemName('ornament', 'ch6orn'), itemLine('ornament', 'ch6orn'), false, KEPT, 320),
+  orn('ch7orn', itemName('ornament', 'ch7orn'), itemLine('ornament', 'ch7orn'), true, KEPT, 320),
+  orn('ch8orn', itemName('ornament', 'ch8orn'), itemLine('ornament', 'ch8orn'), false, KEPT, 320),
+  orn('ch9orn', itemName('ornament', 'ch9orn'), itemLine('ornament', 'ch9orn'), false, KEPT, 320),
+  orn('ch10orn', itemName('ornament', 'ch10orn'), itemLine('ornament', 'ch10orn'), true, KEPT, 320),
+  orn('ch11orn', itemName('ornament', 'ch11orn'), itemLine('ornament', 'ch11orn'), false, KEPT, 320),
+  orn('ch12orn', itemName('ornament', 'ch12orn'), itemLine('ornament', 'ch12orn'), true, KEPT, 320),
 ];
 
 // ---------------------------------------------------------------- lookups
@@ -410,55 +403,16 @@ export function isOrnament(id: unknown): id is string {
   return typeof id === 'string' && ORNAMENTS.some((o) => o.id === id);
 }
 
-/** Whether the shop sells a piece today: a shop piece always, a chapter's from its month on (almanac.ts monthsOpen
- *  says which), never a found or a kept one. */
-export function onSale(src: Source, months: ReadonlySet<number>): boolean {
-  return src.kind === 'shop' || (src.kind === 'chapter' && months.has(src.month));
+/** The piece every rider has of a shelf: what taking an old piece off puts back. */
+export const freePiece = (shelf: ShelfId | 'finish' | 'ornament' | 'sled'): string => (shelf === 'finish' ? 'natural' : shelf === 'ornament' ? 'lamp' : shelf === 'sled' ? '0' : freeItem(shelf));
+
+/** Whether a rider's garage has anything in it to show: a second sled, or a piece of a shelf (DECISIONS 519). */
+export function garageOpen(d: { ownedSleds: readonly number[]; scarves?: readonly string[]; hats?: readonly string[]; trails?: readonly string[]; paints?: readonly string[]; sounds?: readonly string[]; ornaments?: readonly string[] }): boolean {
+  return d.ownedSleds.length > 1 || [d.scarves, d.hats, d.trails, d.paints, d.sounds, d.ornaments].some((l) => (l?.length ?? 0) > 0);
 }
 
-/** Whether a shelf lists a piece for a rider: what it holds always; else anything but a kept piece (no longer sold)
- *  and a chapter's before its month. */
-export function onShelf(src: Source, held: boolean, months: ReadonlySet<number>): boolean {
-  if (held) return true;
-  if (src.kind === 'kept') return false;
-  return src.kind !== 'chapter' || months.has(src.month);
-}
+/** Whether the shop sells a piece. */
+export const onSale = (src: Source): boolean => src.kind === 'shop';
 
-/** A piece's chapter, set or Almanac source in a few words, for its card ("Almanac page 42", "Frostfang's set"). */
-/** Round 10 (W2, W3): in the deck's words (deck/garage.ts fromWords). A set's piece says the medals that open it. */
-export function sourceLine(src: Source): string {
-  const from: From | null =
-    src.kind === 'almanac' ? { kind: 'almanac', page: src.page } : src.kind === 'set' ? { kind: 'set', mountain: mountainName(src.mountain), medals: SET_MEDALS[src.piece] } : src.kind === 'chapter' ? { kind: 'chapter', name: monthName(src.month) } : src.kind === 'kept' ? { kind: 'kept' } : null;
-  return from ? fromWords(from) : '';
-}
-
-// ---------------------------------------------------------------- the mountains' sets
-
-/** Every mountain's set, a scarf, a trail and an ornament each, opened at a third, two thirds and all of each mastery
- *  board (DECISIONS 391). The three new mountains' were drawn from their own worlds (round 9, G6): a row keyed by a
- *  mountain not yet registered does nothing (syncSets and settleShop go by the mountains a player can ride). */
-export const SETS: Readonly<Record<string, readonly [string, string, string]>> = {
-  pinecrest: ['firchevron', 'staglights', 'cowbell'],
-  frostfang: ['fangedge', 'frostfeathers', 'icefang'],
-  ember: ['ashmarket', 'lavadrops', 'basaltcrown'],
-  sakura: ['petalhem', 'papercranes', 'papercrane'],
-  lanternfall: ['lamproad', 'skylanterns', 'greatlantern'],
-  oldrun: ['belltails', 'pealrings', 'timingclock'],
-  gullhaven: ['pennants', 'gulls', 'lighthouse'],
-  gablefall: ['awning', 'pinwheels', 'gablehouse'],
-};
-/** The medals on a mountain that open each piece of its set (medals.ts worthOn: 12 is gold on every stage and the run). */
-export const SET_MEDALS = [4, 8, 12] as const;
-/** A month's chapter by its number (1 to 12), in the books' words. */
-const monthName = (month: number): string => (month >= 1 && month <= 12 ? tb(`books.ch.${month}.name` as 'books.ch.1.name') : String(month));
-
-/** Set pieces held for a mountain's medals (DECISIONS 512: they were a share of its stars): the first at 4 of its 12,
- *  then 8, then all. */
-export function setPiecesFor(medals: number): number {
-  return SET_MEDALS.filter((n) => medals >= n).length;
-}
-
-/** A chapter's piece, by month: its ornament. (Round 9, G6: its scarf and its trail are kept, no longer a chapter's.) */
-export function chapterPieces(month: number): { ornament: OrnamentDef } {
-  return { ornament: ornamentById(`ch${month}orn`) };
-}
+/** Whether a piece stands on its own shelf (else it is one of the Old Things, for a rider who holds it). */
+export const onShelf = (src: Source): boolean => src.kind !== 'kept';

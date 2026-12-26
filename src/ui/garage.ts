@@ -8,8 +8,8 @@ import { paintById } from '../game/paints';
 import { hatArt, paintArt, scarfArt, soundArt } from './garageart';
 import { trailArt } from './trailart';
 import { sledPicture } from './sledpic';
-import type { LanternTownView } from './contract';
-import type { GarageAct, GarageItemView, GaragePieceShelf, GarageSledView, GarageTierView, GarageView } from './garageview';
+import { clock } from '../game/standing';
+import type { GarageAct, GarageItemView, GaragePieceShelf, GarageSledView, GarageShelfKey, GarageView } from './garageview';
 
 // The garage (round 9 made it a place, render/garagescene.ts; DECISIONS 514 made the place the page): the sled and its
 // rider fill the screen, and what a player reads or presses stands at the edges, where the title has it. Back and the
@@ -17,50 +17,52 @@ import type { GarageAct, GarageItemView, GaragePieceShelf, GarageSledView, Garag
 // right; and under them a tray, the shelves as words and the shelf as a row of pictures. The panel down the left side
 // that stood here covered a third of the sled, and gave its half to words.
 //
-// One button, whatever is picked: Buy, Confirm, Wear It, Ride It, Fit (the next part of the sled that is yours) or
-// Light (a town's next lamp). Where there is nothing to press, a line says why. Buying is two taps, as everywhere in
-// the game (Buy arms, Confirm spends; DECISIONS 262).
+// It is a garage of sleds (DECISIONS 519): the first shelf is the six of them, each with what it does in a sentence and
+// your best time with it on the mountain you have picked, and the ones not yours say who to beat for them. A sled is
+// never sold. Three short shelves sell what shows from behind: hats, scarves, trails. What a rider holds of the pieces
+// no longer sold (paints, sounds, ornaments, the rest of the scarves) is under Old Things, there only for who has some.
+//
+// One button, whatever is picked: Ride It, Wear It, Buy or Confirm. Where there is nothing to press, a line says why.
+// Buying is two taps, as everywhere in the game (Buy arms, Confirm spends; DECISIONS 262).
 //
 // A press on a picture puts the piece on the rider at once and turns the camera to it: everything is tried on before it
-// is bought. A drag on the scene turns the stand. The towns' lamps and the post's ornaments are shelves like the rest.
+// is bought. A drag on the scene turns the stand.
 //
 // Keyboard, pad and touch reach everything: the shelves are a tablist, the pictures a row the arrows move along (one
 // stop for Tab), Escape and the pad's B close it (ui.ts back, the back button's data-fk), and focus returns to the door
 // that opened it (menus.ts). Reduced motion: no slide, and the place's camera and stand cut. Loaded on demand with the
 // place, never in the first download. Every word from the deck (deck/garage.ts).
 
-/** A tab: a shelf, the ornaments of the lamp post (once the worn sled has one), or the towns' lamps. */
-type Tab = GaragePieceShelf | 'lamps';
+/** A tab: the sleds, a shelf that sells, or the pieces no longer sold. */
+type Tab = 'sled' | GarageShelfKey | 'old';
 
 const LABEL: Record<Tab, string> = {
   sled: tg('garage.shelf.sled'),
   hat: tg('garage.shelf.hat'),
   scarf: tg('garage.shelf.scarf'),
   trail: tg('garage.shelf.trail'),
-  finish: tg('garage.shelf.finish'),
-  sound: tg('garage.shelf.sound'),
-  ornament: tg('garage.shelf.ornament'),
-  lamps: tg('garage.shelf.lamps'),
+  old: tg('garage.shelf.old'),
 };
+
+/** A piece's own key: Old Things holds pieces of every shelf. */
+const keyOf = (it: Pick<GarageItemView, 'shelf' | 'id'>): string => `${it.shelf}:${it.id}`;
 
 /** The children worth appending (a null is a part left out). */
 const kids = (...xs: Kid[]): Array<Node | string> => xs.filter((x): x is Node | string => x !== null && x !== undefined && x !== false);
 
-/** A piece's, a sled's or a town's name: never translated (the game's names, as U4 marks them). */
+/** A piece's or a sled's name: never translated (the game's names, as U4 marks them). */
 const noTr = <T extends HTMLElement>(el: T): T => {
   el.setAttribute('translate', 'no');
   return el;
 };
 
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-
 /** What the foot of the screen says and does for the piece picked. */
 interface Foot {
   name: string;
   line: string;
-  /** Under the line: where the piece comes from, or a sled's parts. */
+  /** Under the line: a sled's best time here, or who to beat for it. */
   need?: HTMLElement | null;
-  /** A second thing to press: hear the sound, watch the sled's move. */
+  /** A second thing to press: watch the sled's move. */
   also?: HTMLElement | null;
   /** The one button, or the line that stands in its place. */
   go: HTMLElement | null;
@@ -70,7 +72,7 @@ export class GarageUI {
   readonly el: HTMLElement;
   private view: GarageView | null = null;
   private tab: Tab = 'sled';
-  /** The piece each shelf has picked (a sled's id, a town's mountain). */
+  /** The piece each shelf has picked (a sled's id, a piece's shelf and id). */
   private pick: Partial<Record<Tab, string>> = {};
   private armed = '';
   private armTimer = 0;
@@ -215,7 +217,7 @@ export class GarageUI {
     this.view = v;
     if (first && v.focus) {
       this.tab = v.focus.shelf;
-      this.pick[v.focus.shelf] = v.focus.id;
+      this.pick[v.focus.shelf] = v.focus.shelf === 'sled' ? v.focus.id : `${v.focus.shelf}:${v.focus.id}`;
     }
     this.wallet.replaceChildren(icon('gift'), h('b', '', v.wallet.toLocaleString('en-US')), h('span', 'gs9-sr', tg('garage.wallet', { n: v.wallet })));
     const held = document.activeElement instanceof HTMLElement && this.el.contains(document.activeElement) ? document.activeElement : null;
@@ -249,10 +251,9 @@ export class GarageUI {
     this.edges();
   }
 
-  /** The tabs there are: the ornaments only once the worn sled has its post. */
+  /** The tabs there are: Old Things only for a rider who holds some. */
   private tabList(v: GarageView): Tab[] {
-    const post = v.sleds.some((s) => s.state === 'on' && s.tiers[3]?.state === 'fitted');
-    return ['sled', 'hat', 'scarf', 'trail', 'finish', 'sound', ...(post ? (['ornament'] as const) : []), ...(v.lanterns.length > 0 ? (['lamps'] as const) : [])];
+    return ['sled', 'hat', 'scarf', 'trail', ...(v.old.length > 0 ? (['old'] as const) : [])];
   }
 
   private render(): void {
@@ -264,20 +265,18 @@ export class GarageUI {
     this.words.setAttribute('aria-labelledby', `gs-gar-tab-${this.tab}`);
     let tiles: HTMLElement[];
     let foot: Foot | null;
-    if (this.tab === 'lamps') {
-      const t = this.townPicked(v);
-      tiles = v.lanterns.map((x) => this.town(x, x === t));
-      foot = t ? this.townFoot(t, v.wallet) : null;
-    } else if (this.tab === 'sled') {
+    if (this.tab === 'sled') {
       const s = this.sledPicked(v);
-      tiles = v.sleds.map((x) => this.tile('sled', { ...x, id: String(x.id) }, x === s));
-      foot = s ? this.sledFoot(s, v.wallet) : null;
+      tiles = v.sleds.map((x) => this.sledTile(x, x === s));
+      foot = s ? this.sledFoot(s, v.on) : null;
     } else {
-      const k = this.tab;
-      const it = this.itemPicked(v, k);
-      tiles = this.items(v, k).map((x) => this.tile(k, x, x === it));
-      foot = it ? this.pieceFoot(k, it, v.wallet) : null;
+      const list = this.items(v, this.tab);
+      const it = this.itemPicked(list, this.tab);
+      tiles = list.map((x) => this.pieceTile(x, x === it));
+      foot = it ? this.pieceFoot(it, v.wallet) : null;
     }
+    // (The gifts are said where they are spent.)
+    this.wallet.classList.toggle('is-off', this.tab === 'sled' || this.tab === 'old');
     this.strip.className = `gs-gar-strip is-${this.tab}`;
     this.strip.replaceChildren(...tiles);
     const at = `${this.tab}:${foot?.name ?? ''}`;
@@ -357,26 +356,24 @@ export class GarageUI {
   private tryPicked(): void {
     const v = this.view;
     if (!v) return;
-    if (this.tab === 'lamps') {
-      this.act({ kind: 'rafters', on: true });
-      return;
-    }
     if (this.tab === 'sled') {
       const s = this.sledPicked(v);
       if (s) this.act({ kind: 'try', shelf: 'sled', id: String(s.id) });
       return;
     }
-    if (this.tab === 'ornament') {
-      // (The ornament stands on the worn sled's post: another sled tried on before it has none.)
-      const own = v.sleds.find((s) => s.state === 'on');
-      if (own) this.act({ kind: 'try', shelf: 'sled', id: String(own.id) });
-    }
-    const it = this.itemPicked(v, this.tab);
-    if (it) this.act({ kind: 'try', shelf: this.tab, id: it.id });
+    const it = this.itemPicked(this.items(v, this.tab), this.tab);
+    if (it) this.tryOn(it, v);
   }
 
-  private items(v: GarageView, k: Exclude<GaragePieceShelf, 'sled'>): GarageItemView[] {
-    return k === 'ornament' ? v.ornaments : v.shelves[k];
+  /** Puts a piece on. An ornament stands on the post of the sled you ride: another one tried before it may have none. */
+  private tryOn(it: GarageItemView, v: GarageView): void {
+    const own = it.shelf === 'ornament' ? v.sleds.find((s) => s.state === 'on') : null;
+    if (own) this.act({ kind: 'try', shelf: 'sled', id: String(own.id) });
+    this.act({ kind: 'try', shelf: it.shelf, id: it.id });
+  }
+
+  private items(v: GarageView, k: Exclude<Tab, 'sled'>): GarageItemView[] {
+    return k === 'old' ? v.old : v.shelves[k];
   }
 
   private sledPicked(v: GarageView): GarageSledView | undefined {
@@ -384,14 +381,8 @@ export class GarageUI {
     return v.sleds.find((s) => String(s.id) === id) ?? v.sleds.find((s) => s.state === 'on') ?? v.sleds[0];
   }
 
-  private itemPicked(v: GarageView, k: Exclude<GaragePieceShelf, 'sled'>): GarageItemView | undefined {
-    const list = this.items(v, k);
-    return list.find((i) => i.id === this.pick[k]) ?? list.find((i) => i.state === 'on') ?? list[0];
-  }
-
-  /** The town picked: the first with a lamp still to light, until one is. */
-  private townPicked(v: GarageView): LanternTownView | undefined {
-    return v.lanterns.find((t) => t.mountain === this.pick.lamps) ?? v.lanterns.find((t) => t.next) ?? v.lanterns[0];
+  private itemPicked(list: readonly GarageItemView[], k: Tab): GarageItemView | undefined {
+    return list.find((i) => keyOf(i) === this.pick[k]) ?? list.find((i) => i.state === 'on') ?? list[0];
   }
 
   private disarm(): void {
@@ -401,7 +392,7 @@ export class GarageUI {
 
   // ---------------------------------------------------------------- the one button
 
-  /** A purchase: Buy, Fit or Light, its price beside it. The first press arms it (Confirm), the second spends; the arm
+  /** A purchase, its price beside it. The first press arms it (Confirm), the second spends; the arm
    *  lapses after a few seconds. */
   private spend(key: string, verb: string, price: number, go: () => void): HTMLElement {
     const armed = this.armed === key;
@@ -448,70 +439,40 @@ export class GarageUI {
 
   // ---------------------------------------------------------------- what is picked
 
-  private pieceFoot(k: Exclude<GaragePieceShelf, 'sled'>, it: GarageItemView, wallet: number): Foot {
-    const worn = k === 'hat' || k === 'scarf';
+  private pieceFoot(it: GarageItemView, wallet: number): Foot {
+    const worn = it.shelf === 'hat' || it.shelf === 'scarf';
     const go =
       it.state === 'on'
-        ? this.status('check', tg(worn ? 'garage.wearing' : 'garage.onSled'))
+        ? this.tab === 'old'
+          ? this.use(tg('garage.go.off'), () => this.act({ kind: 'off', shelf: it.shelf }))
+          : this.status('check', tg(worn ? 'garage.wearing' : 'garage.onSled'))
         : it.state === 'owned'
-          ? this.use(tg(worn ? 'garage.wear' : 'garage.go.use'), () => this.act({ kind: 'wear', shelf: k, id: it.id }))
+          ? this.use(tg(worn ? 'garage.wear' : 'garage.go.use'), () => this.act({ kind: 'wear', shelf: it.shelf, id: it.id }))
           : it.state === 'buy'
-            ? this.spend(`${k}:${it.id}`, tg('garage.go.buy'), it.price, () => this.act({ kind: 'buy', shelf: k, id: it.id }))
-            : it.state === 'short'
-              ? this.short(it.price, wallet)
-              : this.status('lock', tg(it.state === 'later' ? 'garage.onSale' : 'garage.state.found'));
-    return {
-      name: it.name,
-      line: it.blurb,
-      need: it.from && it.state !== 'on' && it.state !== 'owned' ? h('p', 'gs-gar-need', curly(it.from)) : null,
-      also: k === 'sound' ? b9(this.ctx, 'secondary', tg('garage.listen'), { icon: 'speaker', fk: 'g-listen', cls: 'gs-gar-also', onClick: () => this.act({ kind: 'listen', id: it.id }) }) : null,
-      go,
-    };
+            ? this.spend(keyOf(it), tg('garage.go.buy'), it.price, () => this.act({ kind: 'buy', shelf: it.shelf as GarageShelfKey, id: it.id }))
+            : this.short(it.price, wallet);
+    return { name: it.name, line: it.blurb, go };
   }
 
-  private sledFoot(s: GarageSledView, wallet: number): Foot {
-    const owned = s.state === 'on' || s.state === 'owned';
-    // (Its five parts: a dot for each, and the next one named. The one button fits it, on the sled that is yours.)
-    const at = s.tiers.findIndex((t) => t.state !== 'fitted');
-    const next = at < 0 ? null : s.tiers[at];
-    let go: HTMLElement;
-    if (s.state === 'owned') go = this.use(tg('garage.go.ride'), () => this.act({ kind: 'ride', sled: s.id }));
-    else if (s.state === 'buy') go = this.spend(`sled:${s.id}`, tg('garage.go.buy'), s.price, () => this.act({ kind: 'buy', shelf: 'sled', id: String(s.id) }));
-    else if (s.state === 'short') go = this.short(s.price, wallet);
-    else if (s.state === 'found') go = this.status('lock', tg('garage.state.found'));
-    else if (next?.state === 'open') go = this.spend(`fit:${s.id}:${at}`, tg('garage.go.fit'), next.price, () => this.act({ kind: 'fit', sled: s.id }));
-    else if (next?.state === 'short') go = this.short(next.price, wallet);
-    else go = this.status('check', tg('garage.yourSled'));
+  private sledFoot(s: GarageSledView, on: string): Foot {
+    const need =
+      s.state === 'locked'
+        ? null
+        : s.best === null
+          ? h('p', 'gs-gar-need', curly(tg('garage.noTime', { mountain: on })))
+          : h('p', 'gs-gar-need', h('b', 'gs-gar-time', clock(s.best)), curly(tg('garage.bestOn', { mountain: on })));
+    const go =
+      s.state === 'owned'
+        ? this.use(tg('garage.go.ride'), () => this.act({ kind: 'ride', sled: s.id }))
+        : s.state === 'on'
+          ? this.status('check', tg('garage.yourSled'))
+          : this.status('lock', curly(s.from ? tg('garage.beat', { rider: s.from.rider, mountain: s.from.on }) : tg('garage.state.locked')));
     return {
       name: s.name,
-      line: s.trait,
-      need: owned ? this.parts(s, next) : s.from ? h('p', 'gs-gar-need', curly(s.from)) : null,
-      also: b9(this.ctx, 'secondary', tg('garage.watch'), { icon: 'play', fk: 'g-watch', cls: 'gs-gar-also', aria: tg('garage.watchMove', { name: s.signature }), onClick: () => this.act({ kind: 'watch', sled: s.id }) }),
+      line: s.does,
+      need,
+      also: b9(this.ctx, 'secondary', tg('garage.watch'), { icon: 'play', fk: 'g-watch', cls: 'gs-gar-also', aria: tg('garage.watchMove', { name: s.move }), onClick: () => this.act({ kind: 'watch', sled: s.id }) }),
       go,
-    };
-  }
-
-  /** A sled's five parts: a dot each, filled once fitted, and the next one with what it waits on. */
-  private parts(s: GarageSledView, next: GarageTierView | null): HTMLElement {
-    const n = s.tiers.filter((t) => t.state === 'fitted').length;
-    const dots = h('span', 'gs-gar-dots', ...s.tiers.map((t) => h('i', t.state === 'fitted' ? 'is-fitted' : t === next ? 'is-next' : '')));
-    dots.setAttribute('role', 'img');
-    dots.setAttribute('aria-label', tg('garage.partsAria', { n, of: s.tiers.length }));
-    const word = !next ? tg('garage.partsAll') : next.state === 'ride' ? tg('garage.part.ride', { part: next.name, n: next.linesToGo }) : tg('garage.part.next', { part: next.name });
-    return h('p', 'gs-gar-parts', dots, h('span', '', curly(word)));
-  }
-
-  private townFoot(t: LanternTownView, wallet: number): Foot {
-    const n = t.next;
-    return {
-      name: cap(t.town),
-      line: tg('garage.towns.lit', { lit: t.lit, of: t.of }),
-      need: h('p', 'gs-gar-need', tg('garage.towns.line')),
-      go: !n
-        ? this.status('check', tg('garage.towns.all'))
-        : n.affordable
-          ? this.spend(`light:${t.mountain}`, tg('garage.go.light'), n.price, () => this.act({ kind: 'light', town: n.id }))
-          : this.short(n.price, wallet),
     };
   }
 
@@ -529,23 +490,25 @@ export class GarageUI {
     return pic;
   }
 
-  private tile(k: GaragePieceShelf, p: { id: string; name: string; price: number; state: GarageItemView['state']; isNew?: boolean }, on: boolean): HTMLElement {
-    const priced = p.state === 'buy' || p.state === 'short';
-    const word = p.isNew ? tg('garage.new') : priced ? p.price.toLocaleString('en-US') : p.state === 'on' ? tg('garage.tile.on') : p.state === 'owned' ? tg('garage.state.owned') : tg('garage.tile.found');
-    const glyph = priced ? icon('gift') : p.state === 'on' ? icon('check') : p.state === 'owned' ? null : icon('lock');
-    const said = priced ? tg('garage.gifts', { n: p.price }) : word;
-    return this.cell(k, p.id, `is-${p.state}${p.isNew ? ' is-new' : ''}`, on, `${curly(p.name)}, ${said}`, this.picture(k, p), h('span', 'gs-gar-tile-state', glyph, word), () => {
-      this.act({ kind: 'try', shelf: k, id: p.id });
-      this.live.textContent = tg('garage.tried', { name: curly(p.name) });
+  /** A sled: its portrait over your best time with it, or whose it is until you beat them (by first name: the tile has room for one). */
+  private sledTile(s: GarageSledView, on: boolean): HTMLElement {
+    const word = s.state === 'locked' ? (s.from?.rider.split(' ')[0] ?? tg('garage.state.locked')) : s.best === null ? tg('garage.tile.noTime') : clock(s.best);
+    const said = s.state === 'locked' ? (s.from ? tg('garage.beat', { rider: s.from.rider, mountain: s.from.on }) : word) : s.state === 'on' ? `${tg('garage.yourSled')}, ${word}` : word;
+    const glyph = s.state === 'locked' ? icon('lock') : s.state === 'on' ? icon('check') : null;
+    return this.cell('sled', String(s.id), `is-${s.state}`, on, `${curly(s.name)}, ${curly(said)}`, this.picture('sled', { id: String(s.id), name: s.name }), h('span', 'gs-gar-tile-state', glyph, word), () => {
+      this.act({ kind: 'try', shelf: 'sled', id: String(s.id) });
+      this.live.textContent = tg('garage.tried', { name: curly(s.name) });
     });
   }
 
-  /** A town: its eight lamps, the lit ones lit. */
-  private town(t: LanternTownView, on: boolean): HTMLElement {
-    const pic = h('span', 'gs-gar-pic is-lamps', ...Array.from({ length: t.of }, (_, i) => icon('lantern', i < t.lit ? 'is-lit' : '')));
-    pic.setAttribute('aria-hidden', 'true');
-    return this.cell('lamps', t.mountain, t.next ? 'is-owned' : 'is-on', on, `${cap(t.town)}, ${tg('garage.towns.lit', { lit: t.lit, of: t.of })}`, pic, noTr(h('span', 'gs-gar-tile-state', cap(t.town))), () => {
-      this.live.textContent = cap(t.town);
+  private pieceTile(p: GarageItemView, on: boolean): HTMLElement {
+    const priced = p.state === 'buy' || p.state === 'short';
+    const word = priced ? p.price.toLocaleString('en-US') : p.state === 'on' ? tg('garage.tile.on') : tg('garage.state.owned');
+    const glyph = priced ? icon('gift') : p.state === 'on' ? icon('check') : null;
+    const said = priced ? tg('garage.gifts', { n: p.price }) : word;
+    return this.cell(this.tab, keyOf(p), `is-${p.state}`, on, `${curly(p.name)}, ${said}`, this.picture(p.shelf, p), h('span', 'gs-gar-tile-state', glyph, word), () => {
+      if (this.view) this.tryOn(p, this.view);
+      this.live.textContent = tg('garage.tried', { name: curly(p.name) });
     });
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOOST_CALM_S, BOOST_DONE_S, BOOST_SETTLE_S, BOOST_SHOWS, BOOST_UP_S, COMBO_AFTER_S, CROUCH_HELD_S, CROUCH_UP_S, GAP_S, GATE_TIP_M, HINT_HOLD_S, HintCoach, JUMP_AIR_TICKS, LAND_SHOWS, LENS_WAIT_S, LIP_SHOWS, REST_S, RETIRE_RING_RUNS, RETIRE_RUNS, STEER_REST_S, STEER_SHOWS, STEER_UP_S, TIP_READ_S, TIP_RETIRE_RUNS, WAKE_HOLD_S, type HintCounts, type HintFrame, type HintStep } from '../src/game/hints';
+import { BOOST_CALM_S, BOOST_DONE_S, BOOST_SETTLE_S, BOOST_SHOWS, BOOST_UP_S, COMBO_AFTER_S, CROUCH_HELD_S, CROUCH_UP_S, GAP_S, GATE_TIP_M, HINT_HOLD_S, HintCoach, JUMP_AIR_TICKS, LAND_SHOWS, LENS_WAIT_S, LIP_SHOWS, REST_S, RETIRE_RING_RUNS, RETIRE_RUNS, STEER_REST_S, STEER_SHOWS, STEER_UP_S, TIP_READ_S, TIP_RETIRE_RUNS, TRACKS_AFTER_RUN1_S, TRACKS_AFTER_S, TRACKS_HELD_S, TRACKS_OFF_S, WAKE_HOLD_S, type HintCounts, type HintFrame, type HintStep } from '../src/game/hints';
 import { defaultSave, merge } from '../src/game/save';
 import type { HintKind } from '../src/ui/contract';
 
@@ -41,6 +41,35 @@ function play(c: HintCoach, h: HintCounts, frames: (i: number) => HintFrame, sec
   return out;
 }
 const shows = (xs: Array<{ show: HintKind | null }>): Array<HintKind | null> => xs.map((x) => x.show);
+
+describe('the tracks (DECISIONS 527)', () => {
+  // A rider who can steer, on open snow with a track in reach for as long as the run has been on.
+  const done: HintCounts = { steer: 1, crouch: 1, pop: 1, dash: 1, wall: 2 };
+  const open = (runs: number, from: number, o: Partial<HintFrame> = {}) => (i: number): HintFrame => ground({ runs, timer: from + i * DT, offTracks: i * DT, ...o });
+
+  it('says they are faster to a rider on open snow beside one, and is done once one is held', () => {
+    const c = new HintCoach();
+    const h = { ...done };
+    const up = play(c, h, open(1, TRACKS_AFTER_S), TRACKS_OFF_S + 0.5);
+    expect(shows(up)).toEqual(['tracks']);
+    expect(up[0].t).toBeGreaterThanOrEqual(TRACKS_OFF_S - DT);
+    const held = play(c, h, (i) => ground({ runs: 1, timer: 20 + i * DT, onTracks: true, offTracks: 0 }), TRACKS_HELD_S + HINT_HOLD_S);
+    expect(held[0].show).toBeNull();
+    expect(held[0].st.done).toBe('tracks');
+    expect(h.tracks).toBe(1);
+    expect(shows(play(c, h, open(1, 40), 6))).toEqual([]);
+  });
+
+  it('leaves the first twenty seconds of a first ride to steering and the crouch', () => {
+    expect(shows(play(new HintCoach(), { ...done }, open(0, 0), TRACKS_AFTER_RUN1_S - 0.5))).toEqual([]);
+    expect(shows(play(new HintCoach(), { ...done }, open(0, 0), TRACKS_AFTER_RUN1_S + 0.5))).toEqual(['tracks']);
+  });
+
+  it('says nothing to a rider in a track, or with none in reach', () => {
+    expect(shows(play(new HintCoach(), { ...done }, (i) => ground({ runs: 1, timer: 10 + i * DT, onTracks: true, offTracks: 0 }), 8))).toEqual([]);
+    expect(shows(play(new HintCoach(), { ...done }, (i) => ground({ runs: 1, timer: 10 + i * DT }), 8))).toEqual([]);
+  });
+});
 
 describe('the first ride: steer, crouch, jump', () => {
   const first = (o: Partial<HintFrame> = {}): HintFrame => ground({ runs: 0, timer: 0, z: 0, ...o });

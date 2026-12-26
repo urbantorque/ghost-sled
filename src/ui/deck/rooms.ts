@@ -10,10 +10,7 @@ export const ROOMS = {
   'rooms.title.progress': 'Progress',
   'rooms.close': 'Close',
   'rooms.back': 'Back',
-  'rooms.picked': 'Picked',
-  // (Round 10, wave B: the button says what it picks; "Choose" said nothing.)
-  'rooms.pick.daily': 'Pick This Race',
-  'rooms.choose.daily': 'Pick today’s race',
+  'rooms.how.head': 'Ride {mountain} Another Way',
   // (DECISIONS 504: Progress's one goal, and a long count's figure on its tile.)
   'rooms.goal.beat': 'Beat {name}',
   'rooms.goal.last': 'The Last Race',

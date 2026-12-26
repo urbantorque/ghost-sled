@@ -33,6 +33,7 @@ export class SettingsPanel {
   private readonly cap: HTMLElement;
   private readonly hintsBtn: HTMLButtonElement;
   private readonly rumbleBtn: HTMLButtonElement;
+  private readonly steerBtn: HTMLButtonElement;
 
   constructor(
     private readonly ctx: Ctx,
@@ -75,6 +76,12 @@ export class SettingsPanel {
       this.paintSwitches();
       this.hd.onSettings({ hints: this.m.hints });
     });
+    // (The Ghost Tracks, DECISIONS 516: off after the first race; whoever wants the old hand on the sled asks for it.)
+    this.steerBtn = this.switchRow('steer', ts('settings.steer'), ts('settings.steerLine'), () => {
+      this.m = { ...this.m, steer: !this.m.steer };
+      this.paintSwitches();
+      this.hd.onSettings({ steer: this.m.steer });
+    });
     // The pad's rumble and a phone's touch pulse (round 12, b1: game/rumble.ts). The row shows once a gamepad has been
     // used (.gs-has-pad on the UI root), and from the start on a touch screen whose browser can vibrate (Android's Chrome;
     // not iOS Safari, which has no vibration to turn off).
@@ -86,7 +93,7 @@ export class SettingsPanel {
     this.rumbleBtn.classList.add('gs9-set-rumble');
     if (canBuzz()) this.rumbleBtn.classList.add('gs9-set-buzz');
 
-    this.el.append(sound, h('div', 'gs9-sep'), qual, h('div', 'gs9-sep'), this.hintsBtn, this.rumbleBtn);
+    this.el.append(sound, h('div', 'gs9-sep'), qual, h('div', 'gs9-sep'), this.steerBtn, this.hintsBtn, this.rumbleBtn);
     this.set(this.m);
   }
 
@@ -154,8 +161,9 @@ export class SettingsPanel {
   private paintSwitches(): void {
     this.hintsBtn.setAttribute('aria-checked', String(this.m.hints));
     this.rumbleBtn.setAttribute('aria-checked', String(this.m.rumble));
+    this.steerBtn.setAttribute('aria-checked', String(this.m.steer === true));
     // (Its state in words beside the pill: a pill alone read as a form's control with no state.)
-    for (const [b, on] of [[this.hintsBtn, this.m.hints], [this.rumbleBtn, this.m.rumble]] as const) {
+    for (const [b, on] of [[this.steerBtn, this.m.steer === true], [this.hintsBtn, this.m.hints], [this.rumbleBtn, this.m.rumble]] as const) {
       const v = b.querySelector('.gs9-switch-v');
       if (v) v.textContent = ts(on ? 'settings.on' : 'settings.off');
     }

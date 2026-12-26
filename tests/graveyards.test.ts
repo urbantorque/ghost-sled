@@ -42,35 +42,36 @@ describe('graveyards', () => {
     // Pinecrest; its own are in tests/fixtures/pools-r12.)
     // (DECISIONS 507: and again on the big walls. The core ride's were 941 5, 2258 6, 2455 10, 3334 8 on Pinecrest; its own
     // are in tests/fixtures/pools-core. The 24 at 2477 are the glade's trees, the same trees that took 10 before.)
+    // (DECISIONS 516: and again on the Ghost Tracks. The big walls' own are in tests/fixtures/pools-big.)
     expect(at(pinecrest)).toEqual([
-      [1167, 3],
-      [1914, 6],
-      [2477, 24],
-      [3345, 8],
+      [944, 10],
+      [1179, 5],
+      [2479, 9],
+      [2868, 5],
     ]);
     expect(at(frostfang)).toEqual([
-      [1673, 9],
-      [2876, 6],
-      [3148, 7],
-      [3955, 10],
+      [1656, 6],
+      [2129, 8],
+      [2793, 6],
+      [3330, 8],
     ]);
     expect(at(ember)).toEqual([
-      [1216, 3],
-      [1993, 9],
-      [2240, 6],
-      [3494, 3],
+      [2036, 10],
+      [3168, 5],
+      [3345, 5],
+      [3843, 5],
     ]);
     expect(at(sakura)).toEqual([
-      [935, 3],
-      [1957, 5],
-      [2451, 10],
-      [3549, 6],
+      [843, 6],
+      [1820, 20],
+      [2435, 6],
+      [3593, 5],
     ]);
     expect(at(lanternfall)).toEqual([
-      [2009, 9],
-      [2328, 6],
-      [3539, 9],
-      [3905, 3],
+      [801, 6],
+      [1385, 6],
+      [1883, 4],
+      [3898, 10],
     ]);
   });
 
@@ -183,16 +184,17 @@ describe('the names stand still (round 9)', () => {
     // (Round 12, p1, F3: the pools made again on the window put the five's places elsewhere, and a place is named in the
     // order the five's places are ridden, so these are F3's. The rule this holds is the one above: adding a mountain or
     // a name renames none of them. Round 11's, read on tests/fixtures/pools-r11, are pinned beside them.)
-    // (DECISIONS 504, 507: and the core ride's pools put them elsewhere again, and the big walls'; these are theirs.)
+    // (DECISIONS 504, 507, 516: and the core ride's pools put them elsewhere again, the big walls' and the Ghost Tracks'; these
+    // are the last's.)
     const fixture = (id: string): PoolGhostData[] => (JSON.parse(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'pools-r11', `${id}.json`), 'utf8')) as { ghosts: PoolGhostData[] }).ghosts;
     const five = ['pinecrest', 'frostfang', 'ember', 'sakura', 'lanternfall'];
     const named = bundledGraveyards(five.map((key) => ({ key, pool: withSlowRiders(pool(key), key) })));
     const names = (key: string) => (named.get(key) ?? []).map((g) => g.name);
-    expect(names('pinecrest')).toEqual(['Bonepile Bend', 'Rattle Run', 'Thin Prayer', 'Still Water']);
-    expect(names('frostfang')).toEqual(['Candle End', 'Sorrow Shelf', 'Pale Rest', 'Snuffed Wick']);
-    expect(names('ember')).toEqual(['Widow’s Bend', 'Long Sleep', 'Lantern Rest', 'Wreck Hollow']);
-    expect(names('sakura')).toEqual(['Quiet Drop', 'Hush Hollow', 'Frost Mercy', 'Tumbler’s Gate']);
-    expect(names('lanternfall')).toEqual(['Broken Rein', 'Grim Gully', 'Hollow Bell', 'Last Orders']);
+    expect(names('pinecrest')).toEqual(['Long Sleep', 'Grim Gully', 'Cold Comfort', 'Rattle Run']);
+    expect(names('frostfang')).toEqual(['Still Water', 'Frost Mercy', 'Snuffed Wick', 'Sorrow Shelf']);
+    expect(names('ember')).toEqual(['Candle End', 'Pale Rest', 'Bonepile Bend', 'Last Light']);
+    expect(names('sakura')).toEqual(['Wreck Hollow', 'Widow’s Bend', 'Hollow Bell', 'Quiet Drop']);
+    expect(names('lanternfall')).toEqual(['Broken Rein', 'Lantern Rest', 'Hush Hollow', 'Last Orders']);
     const old = bundledGraveyards(five.map((key) => ({ key, pool: withSlowRiders(fixture(key), key) })));
     const was = (key: string) => (old.get(key) ?? []).map((g) => g.name);
     expect(was('pinecrest')).toEqual(['Tumbler’s Gate', 'Quiet Drop', 'Last Orders', 'Cold Comfort']);

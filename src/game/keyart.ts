@@ -62,6 +62,9 @@ export const TITLE_SHOTS: Readonly<Record<string, TitleShot>> = {
     light: null,
     desk: { r: 6.2, up: 1.9, sweep: 0.42, drift: 0.16, ahead: 34, lift: 0.4, crane: 0.45, hero: [0.08, 0.2] },
     phone: { r: 7.6, up: 1.7, sweep: 0.2, drift: 0.05, ahead: 26, lift: 0.3, crane: 0, hero: [-0.06, -0.06] },
+    // (DECISIONS 526: Suki Ember, Nessa Lumen and Kaito Mori, who take the street down its middle. On the Ghost Tracks the
+    // riders picked before ran along the house fronts, and the lens beside them stood inside a house.)
+    field: [0.775, 0.83, 0.841],
   },
   // The Fang over the aurora: the polar night of the Crevasse Fields, the lens low so the sky owns two
   // thirds of the frame and the aurora lights the snow.
@@ -146,7 +149,9 @@ export const TITLE_SHOTS: Readonly<Record<string, TitleShot>> = {
     phone: { r: 7.4, up: 2.4, sweep: 0.16, drift: 0.05, ahead: 30, lift: 0.4, crane: 0, hero: [-0.06, -0.06] },
     // (22 December 2026, DECISIONS 504: drawn again from the core ride's pool, three quick neighbours, 94 to 97% on
     // the roofs: Suki_on_Skis, Mila Frost and liv_sleds.)
-    field: [0.89, 0.9, 0.91],
+    // (DECISIONS 516: and from the Ghost Tracks', the three quickest: tariq.drift, BreezeBjorn and Ravi_on_Fire, who leap
+    // from row to row over the street and are down in it for 0, 10 and 5% of the stretch.)
+    field: [0.973, 0.982, 0.992],
   },
 };
 

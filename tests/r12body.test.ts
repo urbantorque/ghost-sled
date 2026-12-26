@@ -37,12 +37,13 @@ const DT = 1 / 60;
 describe('the finish wait (finishWaitMs: the results follow it; the finish card and the score are joined to it at the merge)', () => {
   it('is FINISH_RESULTS_MS when the finish is not close, and longer for a close one', () => {
     expect(finishWaitMs(false)).toBe(FINISH_RESULTS_MS);
-    expect(FINISH_RESULTS_MS).toBe(3000);
+    // (DECISIONS 518: 3 s before; the results' first line is who won, so nothing is waited for past the crossing itself.)
+    expect(FINISH_RESULTS_MS).toBe(620);
     expect(finishWaitMs(true)).toBe(FINISH_CLOSE_MS);
     expect(FINISH_CLOSE_MS).toBeGreaterThan(FINISH_RESULTS_MS);
   });
 
-  it('a close finish waits out its hold, and leaves less of its ease under the results than today\'s wait does', () => {
+  it('a close finish holds its picture before the results open, and a plain one opens them as it slows', () => {
     // Real seconds until each curve is back to full speed, and its rate when the results open.
     const run = (close: boolean, waitMs: number) => {
       const c = new FinishClock();
@@ -60,10 +61,10 @@ describe('the finish wait (finishWaitMs: the results follow it; the finish card 
     };
     const today = run(false, finishWaitMs(false));
     const close = run(true, finishWaitMs(true));
-    // Today's results open at 3 s with the world still at 0.42 and 1.3 s of its ease to come.
+    // A plain finish's results come in over the slowed crossing.
     expect(today.atWait).toBeLessThan(0.5);
-    // A close one opens them with the world nearly back to speed.
-    expect(close.atWait).toBeGreaterThan(0.95);
+    // A close one is held for its photo first: the hold is over, and the world on its way back, when they open.
+    expect(finishWaitMs(true) / 1000).toBeGreaterThan(CLOSE_HOLD_S / 0.9);
     expect(close.left).toBeLessThan(today.left);
   });
 });

@@ -20,6 +20,10 @@ export class Sky {
   private dome: Mesh;
   private domeMat: ShaderMaterial;
   private massif: Massif;
+  /** The mountain's own peak on the skyline (massif.ts peakAz). */
+  get peakAz(): number | null {
+    return this.massif.peakAz;
+  }
   /** The valley mist below the run (Medium and High). */
   private mist = new ValleyMist();
   private sea = makeSeaUniforms();
@@ -61,6 +65,7 @@ export class Sky {
         uMoon: { value: 0 },
         uMoonPhase: { value: 0 },
         uComet: { value: 0 },
+        uBolt: { value: new Vector4() },
         uTime: shared.uTime,
         uCometDir: { value: COMET_DIR.clone() },
         uCloudLow: { value: 0 },
@@ -134,6 +139,8 @@ export class Sky {
         uniform float uMoon;
         uniform float uMoonPhase;
         uniform float uComet;
+        // (DECISIONS 525) A blizzard's lightning: its light (0 to 1), its bearing, its shape, and how bright its stroke is.
+        uniform vec4 uBolt;
         uniform float uTime;
         uniform vec3 uCometDir;
         uniform float uCloudLow;
@@ -634,6 +641,23 @@ export class Sky {
               col += mix(vec3(1.0, 0.88, 0.72), vec3(1.0, 0.56, 0.64), smoothstep(0.0, 0.45, da)) * (exp(-dx * dx) * 0.95 * lead + exp(-abs(dx) * 1.1) * 0.2) * fall * uComet;
             }
           }
+          if (uBolt.x > 0.002) {
+            float baz = atan(d.x, -d.z) - uBolt.y;
+            baz -= 6.2831853 * floor(baz / 6.2831853 + 0.5);
+            // The cloud lit from inside, round the stroke and a little everywhere, the darkest billows least.
+            col += mix(vec3(0.62, 0.7, 1.0), vec3(1.0), 0.35) * uBolt.x * (0.06 + 0.3 * exp(-baz * baz * 2.6)) * (0.35 + 0.65 * smoothstep(-0.02, 0.2, h)) * (0.7 + 0.5 * col.g) * max(0.0, 1.15 - col.g);
+            if (uBolt.w > 0.002 && abs(baz) < 0.5 && h > -0.05 && h < 0.52) {
+              float zig = (gnoise(vec2(h * 16.0, uBolt.z)) - 0.5) * 0.3 + (gnoise(vec2(h * 52.0, uBolt.z + 7.0)) - 0.5) * 0.09;
+              float bx = abs(baz - zig);
+              float span = 1.0 - smoothstep(0.4, 0.5, h);
+              float stroke = smoothstep(0.0055, 0.0018, bx) + exp(-bx / 0.016) * 0.28;
+              // One fork, off its middle.
+              float lean = uBolt.y > 0.0 ? -1.0 : 1.0;
+              float fx = abs(baz - zig - lean * (0.24 - h) * 0.9 - (gnoise(vec2(h * 60.0, uBolt.z + 3.0)) - 0.5) * 0.06);
+              stroke += step(h, 0.24) * smoothstep(0.02, 0.1, h) * smoothstep(0.0035, 0.001, fx) * 0.7;
+              col += vec3(1.0, 0.97, 1.0) * stroke * span * uBolt.w * 2.6;
+            }
+          }
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -703,6 +727,14 @@ export class Sky {
     u.uPosterSky.value.copy(this.posterSky).multiplyScalar(this.poster ? 1 : 0);
     this.massif.setPalette(p);
     this.mist.setPalette(p);
+  }
+
+  /** DECISIONS 525: a blizzard's bolt this frame: how far it opens the storm, which side of the peak it stands on (-1 to
+   *  1), its shape and its stroke's light. */
+  setStorm(k: number, side = 0, seed = 0, stroke = 0): void {
+    const b = this.domeMat.uniforms.uBolt.value as Vector4;
+    b.set(k, (this.massif.peakAz ?? 0) + side * 0.42, seed, stroke);
+    this.massif.setStorm(k);
   }
 
   /** Holds the two motions Clear Skies adds to the sky, the smoke deck's drift and the aurora's

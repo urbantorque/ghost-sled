@@ -494,6 +494,13 @@ export const NAMES = {
   'sled.comet': 'Comet Bob',
   'sled.wisp': 'Wisp',
   'sled.crumpet': 'Tea Tray',
+  // (What its button does, in one sentence: sim/ghosttracks.ts RIDES.)
+  'sled.does.flyer': 'Hold to crouch. No sled crouches faster.',
+  'sled.does.whirl': 'Bounces off rocks instead of falling over.',
+  'sled.does.lodge': 'Nothing knocks it over, not even a tree. It turns wide.',
+  'sled.does.comet': 'Hold to smash through small trees and snow walls.',
+  'sled.does.wisp': 'Slips through one solid thing, then rests nine seconds.',
+  'sled.does.crumpet': 'Hold to stay on a big wall as long as you like.',
 
   // ---------------------------------------------------------------- moods and events: a name, its rule, and the card's short line
   'mood.plain': 'Clear Skies',
@@ -869,6 +876,11 @@ export function overWords(kind: string): string | null {
 export function sledName(key: string): string {
   const k = `sled.${key}`;
   return has(k) ? nm(k) : key;
+}
+/** What a sled's button does, in one sentence. */
+export function sledDoes(key: string): string {
+  const k = `sled.does.${key}`;
+  return has(k) ? nm(k) : '';
 }
 /** A sled's own move: its signature trick's name. */
 const MOVE: Readonly<Record<string, string>> = { flyer: 'pineBow', whirl: 'spinningTop', lodge: 'fireside', comet: 'cometTail', wisp: 'willowisp', crumpet: 'teacup' };

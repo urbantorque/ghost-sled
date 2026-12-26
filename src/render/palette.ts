@@ -85,8 +85,9 @@ export interface Palette {
    *  the sea as a lake of lava, crust on cracks of the seaWarm glow (Ember's Caldera Leap; 0 everywhere else). seaLake 1
    *  paints it as open water, a lake far below with the sky and the low sun in it (the Old Run, round 9; 0 elsewhere).
    *  seaOcean 1 paints it as the open sea at its own level (Gullhaven, round 9: sky.ts setSeaLevel), its swell rolling
-   *  in, the sun's path broken on it and whitecaps under the storm, in the water's own colour (0 elsewhere). */
-  massif: { peak: HeroPeak; rock: Color; glow: Color; glowK: number; glowLine: number; veil: number; sea: number; lava: number; flow: number; heroAz: number; seaIce: number; seaWarm: number; seaLava: number; bands: number; seaLake: number; seaOcean: number; water: Color };
+   *  in, the sun's path broken on it and whitecaps under the storm, in the water's own colour (0 elsewhere). loom
+   *  (DECISIONS 525) stands the hero through a veil as one flat dark shape, in the colour `shape`: a blizzard's. */
+  massif: { peak: HeroPeak; rock: Color; glow: Color; glowK: number; glowLine: number; veil: number; sea: number; lava: number; flow: number; heroAz: number; seaIce: number; seaWarm: number; seaLava: number; bands: number; seaLake: number; seaOcean: number; water: Color; loom: number; shape: Color };
   /** grain: film grain strength (night moods run light, where grain reads as digital noise in the
    *  dark). foot: how much the bottom edge of the frame darkens and cools (see post.ts). */
   grade: Grade;
@@ -327,7 +328,7 @@ function base(): Palette {
     ridge: [c('#C8B4DE'), c('#9A8AC6'), c('#6660A6')],
     mist: null,
     mistK: 0,
-    massif: { peak: 'summit', rock: c('#5A4E7A'), glow: c('#FF9AA2'), glowK: 0, glowLine: -6000, veil: 0, sea: 1, lava: 0, flow: 0, heroAz: 0, seaIce: 0, seaWarm: 0, seaLava: 0, bands: 0, seaLake: 0, seaOcean: 0, water: c('#2C4A5E') },
+    massif: { peak: 'summit', rock: c('#5A4E7A'), glow: c('#FF9AA2'), glowK: 0, glowLine: -6000, veil: 0, sea: 1, lava: 0, flow: 0, heroAz: 0, seaIce: 0, seaWarm: 0, seaLava: 0, bands: 0, seaLake: 0, seaOcean: 0, water: c('#2C4A5E'), loom: 0, shape: c('#7084A8') },
     grade: { lift: c('#0A0F2A'), gain: c('#FFF8F0'), saturation: 1.08, contrast: 1.04, grain: 1, foot: 0.3, shafts: 1, lens: 1, focal: 1, gust: 0, glitter: 0.15 },
     clouds: { low: 0.8, high: 0.6, top: 0.3, lit: c('#FFE6CF'), shade: c('#A48CC0'), rim: c('#FFB088'), shadow: 0.3 },
     deck: { k: 0, lit: c('#FFFFFF'), shade: c('#FFFFFF'), glow: c('#FFFFFF'), edge: 0 },

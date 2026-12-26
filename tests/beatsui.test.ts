@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CRASH_PACK_MAX_MS, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, FINISH_RESULTS_MS, finishWaitMs, type Beat, type GhostRef } from '../src/game/beats';
+import { CRASH_PACK_MAX_MS, CRASH_RESULTS_MS, CRASH_RESULTS_REDUCED_MS, type Beat, type GhostRef } from '../src/game/beats';
 import { ChaosEvent } from '../src/sim/chaos';
-import { BeatRouter, CLOSE_WORDS_MS, CLOSE_WORDS_REDUCED_MS, closeOf, momentPaid, splitWords } from '../src/ui/beatsui';
+import { BeatRouter, momentPaid, splitWords } from '../src/ui/beatsui';
 import { Fx, OWED_WAIT_MS } from '../src/ui/fx';
-import { CHIP_SAY_MS, CHIP_SAY_WAIT_MS, Hud, hudAsks, LEAD_KEY, MANY_KEY, PAID_WAIT_MS, PaidHold, SLOW_WHY_MS, PillWords, sayKeep, sayStep, ScoreRide, SCORE_MS, writePaid, PassBook, type SayLine, type SideWord } from '../src/ui/hud';
+import { CHIP_SAY_MS, CHIP_SAY_WAIT_MS, Hud, hudAsks, LEAD_KEY, MANY_KEY, PAID_WAIT_MS, PaidHold, SLOW_WHY_MS, GapWords, sayKeep, sayStep, ScoreRide, SCORE_MS, writePaid, PassBook, type SayLine, type SideWord } from '../src/ui/hud';
 import { Txt } from '../src/ui/dom';
 import { cardAsk, COMBO_CARD, grudgeCopy, Notices } from '../src/ui/notices';
 import { REVEAL_TIMING } from '../src/ui/timing';
@@ -11,7 +11,6 @@ import { ride } from '../src/ui/presence';
 import { SCORE_RUN, scoreSaid } from '../src/game/reached';
 import { DEST, NEWS_MS, PLACE_GAP_MS, RANK, Voice, voice, type Ask } from '../src/game/voice';
 import { cardKey, Teacher } from '../src/game/teach';
-import { tr } from '../src/ui/deck/hud';
 
 // The overlay's half of the beats contract, against recording stand-ins for the HUD, the fx layer
 // and the card slot: every beat the director emits lands in exactly one picture. (Round 10: passes,
@@ -44,7 +43,7 @@ function rig(firsts: string[] = [], hudMore: Record<string, unknown> = {}) {
     ...hudMore,
   } as unknown as Hud;
   const fx = { pop: rec('fx.pop'), side: rec('fx.side'), flowIn: rec('fx.flowIn'), stomp: rec('fx.stomp'), stamp: rec('fx.stamp'), cashIn: rec('fx.cashIn'), lost: rec('fx.lost'), retireStamp: rec('fx.retireStamp'), ward: rec('fx.ward'), gate: rec('fx.gate'), take: rec('fx.take') } as unknown as Fx;
-  const notices = { toast: rec('notices.toast'), race: rec('notices.race'), passed: rec('notices.passed'), grudge: rec('notices.grudge'), grudgeSettled: rec('notices.grudgeSettled'), finale: rec('notices.finale'), unlock: rec('notices.unlock'), yieldToCrash: rec('notices.yieldToCrash'), stageLine: rec('notices.stageLine'), finish: rec('notices.finish'), marquee: rec('notices.marquee'), momentLive: rec('notices.momentLive'), momentDone: rec('notices.momentDone'), hasFirst: (w: string) => firsts.includes(w) } as unknown as Notices;
+  const notices = { toast: rec('notices.toast'), race: rec('notices.race'), passed: rec('notices.passed'), overLine: rec('notices.overLine'), grudge: rec('notices.grudge'), grudgeSettled: rec('notices.grudgeSettled'), finale: rec('notices.finale'), unlock: rec('notices.unlock'), yieldToCrash: rec('notices.yieldToCrash'), stageLine: rec('notices.stageLine'), finish: rec('notices.finish'), marquee: rec('notices.marquee'), momentLive: rec('notices.momentLive'), momentDone: rec('notices.momentDone'), hasFirst: (w: string) => firsts.includes(w) } as unknown as Notices;
   const router = new BeatRouter(hud, fx, notices);
   return { calls, router, of: (tag: string) => calls.filter((c) => c[0] === tag) };
 }
@@ -168,20 +167,17 @@ describe('the new moments of a descent', () => {
     expect(r.of('notices.stageLine')).toHaveLength(1);
   });
 
-  it('the finish shows the time and the place', () => {
-    const r = rig();
-    r.router.handle([{ ...base, type: 'finish', bonus: 1400, seconds: 151.46, rank: 3, of: 6 }]);
-    expect(r.of('notices.finish')).toEqual([['notices.finish', '2:31.4', 3, 6, FINISH_RESULTS_MS, undefined]]);
-    // The banner band speaks for itself: said twice, it reads twice.
-    expect(r.of('hud.say')).toHaveLength(0);
-  });
-
-  it('a close finish holds the card as long as the results wait for its beat (the main lane, at q1\'s merge)', () => {
-    const r = rig();
+  // (DECISIONS 518: the results open 0.6 s after the line and their first line says who won, so nothing is said on the run.)
+  it('the finish says nothing on the run: the picture holds and the results speak', () => {
     const close = { id: 2, name: 'Juno Vale', kind: 'pool' as const, gap: 0.2 };
-    r.router.handle([{ ...base, type: 'finish', bonus: 1400, seconds: 151.46, rank: 3, of: 6, close } as Beat]);
-    // (Round 12, q2: with its words for the card, after the beat's hold.)
-    expect(r.of('notices.finish')).toEqual([['notices.finish', '2:31.4', 3, 6, finishWaitMs(true), expect.objectContaining({ won: true, name: 'Juno Vale' })]]);
+    for (const runNo of [1, SCORE_RUN + 1]) for (const c of [undefined, close]) {
+      const r = rig([], { runNo });
+      r.router.handle([{ ...base, type: 'finish', bonus: 1400, seconds: 151.46, rank: 3, of: 6, ...(c ? { close: c } : {}) } as Beat]);
+      expect(r.of('notices.overLine')).toHaveLength(1);
+      expect(r.of('fx.pop')).toEqual([]);
+      expect(r.of('hud.say')).toHaveLength(0);
+      expect(r.of('hud.showScore')).toHaveLength(0);
+    }
   });
 
   it('splits read as a number and a word, never a bare sign', () => {
@@ -943,60 +939,12 @@ describe('Notices with the Voice', () => {
     expect(voice.drops).toEqual([]);
   });
 
-  // (The critics, n13: "Finish +N" asked for the top alone, the finish's card outranked it, and it was dropped every time.)
-  it('"Finish +N" rides under the finish card, and its figure reaches the screen', () => {
-    voice.start(SCORE_RUN);
-    voice.log = true;
-    voice.frame(60_000);
-    const { n, up } = band();
-    const slot = new FakeEl('div');
-    const noop = (): void => undefined;
-    const hud = { calloutSlot: slot, onComboIn: null, draftSaid: false, comboShown: false, flowOn: false, flowNamed: false, beat: noop, showScore: noop, holdScore: noop, say: noop, rankNow: noop, runNo: SCORE_RUN } as unknown as Hud;
-    const fx = new Fx(new FakeEl('div') as unknown as HTMLElement, hud);
-    const router = new BeatRouter(hud, fx, n);
-    router.handle([{ type: 'finish', tick: 1, bonus: 1500, seconds: 72.4, rank: 2, of: 6 }]);
-    for (let t = 60_016; t < 61_000; t += 16) {
-      vi.advanceTimersByTime(16);
-      voice.frame(t);
-    }
-    expect(up()).toContain('gs-done');
-    const text = (e: FakeEl): string => e.textContent + e.children.map(text).join(' ');
-    expect(text(slot)).toContain('Finish');
-    expect(text(slot)).toContain('+1,500');
-    expect(voice.drops).toEqual([]);
-    expect(voice.count).toBe(2);
-  });
 });
 
 // Round 11 (clear3): nothing a new player reads in the first five minutes contradicts the run or names what was never told.
 describe('the first five minutes say what was done', () => {
   const base = { tick: 1 };
   const call = (source: string, label: string, points = 80) => ({ ...base, type: 'callout' as const, source, say: { label, points, tone: 'normal' as const } }) as unknown as Beat;
-
-  // (Round 12, q1: from run 11, reached.ts SCORE_RUN; before it the results say the points.)
-  it('the finish says its points and holds the score up to the results', () => {
-    const r = rig([], { runNo: SCORE_RUN });
-    r.router.handle([{ ...base, type: 'finish', bonus: 13250, seconds: 147.1, rank: 6, of: 6 } as Beat]);
-    expect(r.of('fx.pop').map((c) => [c[1], c[2]])).toEqual([['Finish', 13250]]);
-    expect(r.of('hud.showScore')).toHaveLength(1);
-  });
-
-  it('in the first ten runs the finish says its place and time, not its points (a points Trial or a score mission says them)', () => {
-    for (const runNo of [1, 3, SCORE_RUN - 1]) {
-      const r = rig([], { runNo });
-      r.router.handle([{ ...base, type: 'finish', bonus: 13250, seconds: 147.1, rank: 6, of: 6 } as Beat]);
-      expect(r.of('fx.pop')).toEqual([]);
-      expect(r.of('hud.showScore')).toHaveLength(0);
-    }
-    voice.points = true;
-    try {
-      const r = rig([], { runNo: 1 });
-      r.router.handle([{ ...base, type: 'finish', bonus: 13250, seconds: 147.1, rank: 6, of: 6 } as Beat]);
-      expect(r.of('fx.pop').map((c) => [c[1], c[2]])).toEqual([['Finish', 13250]]);
-    } finally {
-      voice.points = false;
-    }
-  });
 
   it('a fall with a cell lit under Comet’s Tail says why the lantern did not save it', () => {
     const r = rig([], { lanternEmpty: false });
@@ -1462,7 +1410,7 @@ describe("The critics' recheck (q1)", () => {
       book: new PassBook(),
       passWhy: null,
       rivalSaid: { name: '', at: -1e9 },
-      pw: { wantName: pill },
+      gw: { wantName: pill },
       wreckNowF: false,
       say: noop,
       onSideLine: (w: SideWord) => s.fx.side(w),
@@ -2041,30 +1989,6 @@ describe("The critics' recheck (q1)", () => {
     }
   });
 
-  // (n4, n26: from run 11 the finish showed the score short of its bonus, and a combo's score stood about 0.5 s.)
-  it('on run 11 the finish shows the score with its bonus, under the card, until the results', () => {
-    const s = sit(SCORE_RUN + 1);
-    s.warm(3000);
-    const f = s.t();
-    s.router.handle([{ type: 'finish', tick: ++tick, bonus: 1500, seconds: 72.4, rank: 2, of: 6 } as unknown as Beat]);
-    // (The sim adds the bonus on the finish tick; the HUD updates after the beats.)
-    s.m.score = 21_500;
-    let up = -1;
-    let cardAt = -1;
-    let fin = false;
-    while (s.t() < f + FINISH_RESULTS_MS) {
-      s.step();
-      if (cardAt < 0 && s.card()?.includes('gs-done')) cardAt = s.t();
-      if (s.score() > 0 && up < 0) up = s.t();
-      if (up > 0) expect(s.score()).toBe(21_500);
-      if (s.said().includes('+1,500')) fin = true;
-    }
-    expect(cardAt).toBeGreaterThan(0);
-    expect(up - cardAt).toBeLessThanOrEqual(200);
-    expect(fin).toBe(true);
-    expect(voice.drops).toEqual([]);
-  });
-
   it('on run 11 a bank shows "Combo +N" with the score within 0.2 s, for 1.5 s and more', () => {
     const s = sit(SCORE_RUN + 1);
     s.warm(3000);
@@ -2190,25 +2114,6 @@ describe("The critics' recheck (q1)", () => {
     expect(Math.abs(up - chip)).toBeLessThanOrEqual(200);
   });
 
-  // (Seen in the recheck's sitting, touch run 11: a new best score at the finish showed the score with nothing to ride, so
-  // it was counted beside the card and "Finish +N", and waited 1.7 s for "Finish +N" to go.)
-  it('on run 11 a new best score at the finish keeps the score riding the card: up with it', () => {
-    const s = sit(SCORE_RUN + 1);
-    s.warm(3000);
-    const f = s.t();
-    s.router.handle([{ type: 'finish', tick: ++tick, bonus: 1500, seconds: 72.4, rank: 2, of: 6 } as unknown as Beat, { type: 'newBest', tick: tick, score: 21_500 } as unknown as Beat]);
-    s.m.score = 21_500;
-    let up = -1;
-    let cardAt = -1;
-    while (s.t() < f + FINISH_RESULTS_MS) {
-      s.step();
-      if (cardAt < 0 && s.card()?.includes('gs-done')) cardAt = s.t();
-      if (s.score() > 0 && up < 0) up = s.t();
-    }
-    expect(cardAt).toBeGreaterThan(0);
-    expect(up - cardAt).toBeLessThanOrEqual(200);
-  });
-
   // (Seen in the recheck's sitting, run 11 on Gullhaven: a lamplit line's card took the paid line's place after its 0.6 s,
   // and the score riding it went with it at 0.8 s. Once up it is one of the HUD's four, under the time: it stays.)
   it('on run 11 the score stays its time once up, when a higher card takes its paid line after 0.6 s', () => {
@@ -2265,24 +2170,6 @@ describe("The critics' recheck (q1)", () => {
     expect(s.score()).toBe(-1);
     expect((gone < 0 ? s.t() : gone) - up).toBeGreaterThanOrEqual(1500);
     expect(voice.drops).toEqual([]);
-  });
-
-  // (n17, n19: "Finish +N" fell back to a landing's tag, and was dropped, when the finish card could not take the slot.)
-  it('"Finish +N" has its own tag and rides the finish card, even with a set piece\'s card up at the line', () => {
-    const s = sit(SCORE_RUN + 1);
-    s.warm(3000);
-    s.notices.legend('The Long Night', 'Ride it out');
-    s.warm(400);
-    expect(s.card()).not.toBeNull();
-    s.router.handle([{ type: 'finish', tick: ++tick, bonus: 1500, seconds: 72.4, rank: 2, of: 6 } as unknown as Beat]);
-    let fin = false;
-    for (let i = 0; i < 90; i++) {
-      s.step();
-      if (s.said().includes('+1,500')) fin = true;
-    }
-    expect(s.card()).toContain('gs-done');
-    expect(fin).toBe(true);
-    expect(voice.drops.map((d) => d.words)).not.toContain('Finish');
   });
 
   // (n5, n20: the card queue did not keep the Voice's rules.)
@@ -2645,51 +2532,6 @@ describe("The critics' recheck (q1)", () => {
     expect(generic).toBe(true);
   });
 
-  // Round 12 (q2, R3): a close finish's words on the finish card, after the beat's hold, never over it.
-  it('q2: a close finish says who crossed first on the finish card once the hold is over, by the clocks\' tenths; reduced motion keeps the words', () => {
-    const cardText = (s: ReturnType<typeof sit>): string => {
-      const c = s.notices.current as unknown as FakeEl | null;
-      return c ? text(c) : '';
-    };
-    // (gap: theirs less yours; the words' parts, as the card's spans hold them.)
-    const cases: Array<[number, 'pool' | 'you', string[]]> = [
-      // (The critics' recheck s4: four words, the name's counted: where the rider stood as you crossed, the pill's words.)
-      [0.23, 'pool', ['Juno Vale', '0.2\u00a0s', 'behind']],
-      // (Their 72.09 reads 1:12.0 on the clock against your 1:12.4: 0.4 s, as the results count it.)
-      [-0.31, 'pool', ['Juno Vale', '0.4\u00a0s', 'ahead']],
-      [0.04, 'pool', ['Juno Vale', 'just behind']],
-      [-0.2, 'you', ['Your best', '0.2\u00a0s', 'ahead']],
-      [0.2, 'you', ['Your best', '0.2\u00a0s', 'behind']],
-    ];
-    for (const [gap, kind, parts] of cases) {
-      const s = sit(3);
-      s.warm(3000);
-      const f = s.t();
-      s.router.handle([{ type: 'finish', tick: ++tick, bonus: 0, seconds: 72.4, rank: 2, of: 6, close: { id: 1, name: kind === 'you' ? 'Your best' : 'Juno Vale', kind, gap } } as unknown as Beat]);
-      let early = false;
-      while (s.t() < f + CLOSE_WORDS_MS - 100) {
-        s.step();
-        if (/ahead|behind/.test(cardText(s))) early = true;
-      }
-      expect(early, parts.join(' ')).toBe(false);
-      s.warm(300);
-      for (const w of parts) expect(cardText(s), parts.join(' ')).toContain(w);
-    }
-    // (In the pill's order, four words by ART.md 10's count with a two-word name: the critics' recheck s4.)
-    for (const k of ['card.finish.won', 'card.finish.lost', 'card.finish.wonHair', 'card.finish.lostHair'] as const) {
-      const line = tr(k, { name: 'Juno Vale', gap: '0.2 s' });
-      expect(line.startsWith('Juno Vale '), line).toBe(true);
-      expect(line.replace('0.2 s', '0.2').split(' ').length, line).toBe(4);
-    }
-    // (Their time under reduced motion; a dead heat says none.)
-    expect(closeOf({ seconds: 72.4, close: { name: 'Juno Vale', kind: 'pool', gap: 0.23 } }, 1000, false)).toEqual({ won: true, name: 'Juno Vale', kind: 'pool', gap: '0.2\u00a0s', at: 1000 + CLOSE_WORDS_MS });
-    expect(closeOf({ seconds: 72.4, close: { name: 'Juno Vale', kind: 'pool', gap: -0.31 } }, 1000, true)).toEqual({ won: false, name: 'Juno Vale', kind: 'pool', gap: '0.4\u00a0s', at: 1000 + CLOSE_WORDS_REDUCED_MS });
-    expect(closeOf({ seconds: 72.4, close: { name: 'Juno Vale', kind: 'pool', gap: 0 } }, 1000, false)).toBeUndefined();
-    expect(closeOf({ seconds: 72.4 }, 1000, false)).toBeUndefined();
-    expect(CLOSE_WORDS_MS).toBeLessThan(finishWaitMs(true) - 1500);
-    expect(CLOSE_WORDS_REDUCED_MS).toBeLessThan(finishWaitMs(false) - 1500);
-  });
-
   // Round 12 (q2, the critics' recheck v7): the goal's card through the real router, Notices and Voice.
   const goalBeat = (): Beat => ({ type: 'goal', tick: ++tick, goal: { kind: 'unlock', key: 'k', name: 'Pinecrest', text: 'Frostfang' }, kind: 'pool' }) as unknown as Beat;
   const cardText = (s: ReturnType<typeof sit>): string => {
@@ -2857,7 +2699,7 @@ describe("The critics' recheck (q1)", () => {
     s.step();
     expect(srOf(s.notices)).toBe('');
     const before = voice.drops.length;
-    s.notices.finish('2:07.0', 1, 6);
+    s.notices.overLine();
     expect(voice.drops.length).toBeGreaterThan(before);
     expect(srOf(s.notices)).toBe('');
     // (And at a crash.)
@@ -2927,81 +2769,71 @@ describe("the chip's name line", () => {
   });
 });
 
-// Round 12 (q2, the critics' recheck c1): the race pill's words, the HUD's own (PillWords), with the real Voice.
-describe('the race pill coming back in the last 300 m', () => {
+// DECISIONS 522: the gap beside the place, the HUD's own words (GapWords).
+describe('the gap beside the place', () => {
   const FRAME = 1000 / 60;
   function rig() {
-    const v = new Voice();
-    v.start(11);
-    const asks = hudAsks();
-    const pw = new PillWords();
+    const gw = new GapWords();
     let t = 0;
     let on = false;
-    let drawn = '';
-    /** One HUD frame with the pill wanted (`g`) or not (null), as Hud.update asks and draws it. */
-    const frame = (g: { name: string; gap: number; secs?: number } | null, also: Ask[] = []): void => {
+    /** One HUD frame with a rider to name (`g`) or none (null), as Hud.update draws it. */
+    const frame = (g: { name: string; gap: number; secs?: number } | null, raced = false): void => {
       t += FRAME;
-      v.frame(t);
-      for (const a of also) v.state(a);
-      if (!g) {
-        on = false;
-        return;
-      }
-      const appearing = !on;
-      asks.pill.words = appearing || pw.nameShown === '' ? g.name : pw.nameShown;
-      on = v.state(asks.pill);
-      if (!on) return;
-      pw.frame(g, t, appearing, false, drawn === '', v);
-      if (pw.drawName) drawn = g.name;
+      if (g) gw.frame(g, t, !on, raced);
+      on = g !== null;
     };
-    const ride = (ms: number, g: { name: string; gap: number; secs?: number } | null, also: Ask[] = []): void => {
-      for (let e = 0; e < ms; e += FRAME) frame(g, also);
+    const ride = (ms: number, g: { name: string; gap: number; secs?: number } | null, raced = false): void => {
+      for (let e = 0; e < ms; e += FRAME) frame(g, raced);
     };
-    return { v, pw, frame, ride, drawn: () => drawn, on: () => on };
+    return { gw, frame, ride };
   }
 
-  it('a pill that had hidden comes back on its new rider, side and seconds at once, not the rider it last named', () => {
+  it('says how far to the rider ahead, how far you lead the one behind, and level inside a metre and a half', () => {
     const s = rig();
-    // (Pip Thistle 4 m ahead at 124.7 s; the pill hides; at 148.7 s, with the line to the finish just up, it comes back
-    // for vik_rides: touch run 1 in the final count showed "Pip Thistle 4 m ahead" for 1.6 s.)
-    s.ride(3000, { name: 'Pip Thistle', gap: 4 });
-    expect(s.pw.words()).toBe('Pip Thistle 4 m ahead');
-    s.ride(20000, null);
-    const line = hudAsks().toLine;
-    s.ride(400, null, [line]);
-    let waited = 0;
-    while (!s.on() && waited < 3000) {
-      s.frame({ name: 'vik_rides', gap: 30, secs: 1.2 }, [line]);
-      waited += FRAME;
-    }
-    expect(s.on()).toBe(true);
-    expect(s.drawn()).toBe('vik_rides');
-    expect(s.pw.words()).toBe('vik_rides 1.2 s ahead');
-    // (Behind you, the other side, as touch run 2's "Tundra Xavi 23 m ahead" was when the rider stood behind.)
-    const t = rig();
-    t.ride(3000, { name: 'Tundra Xavi', gap: 23 });
-    t.ride(20000, null);
-    for (let e = 0; !t.on() && e < 3000; e += FRAME) t.frame({ name: 'Tundra Xavi', gap: -40, secs: 1.8 });
-    expect(t.on()).toBe(true);
-    expect(t.pw.words()).toBe('Tundra Xavi 1.8 s behind you');
+    s.ride(100, { name: 'Pip', gap: 12 });
+    expect(s.gw.words()).toBe('12\u00a0m to Pip'.replace(/\s+/g, ' '));
+    s.ride(400, { name: 'Pip', gap: 1 });
+    expect(s.gw.words()).toBe('Level with Pip');
+    s.ride(400, { name: 'Pip', gap: -8 });
+    expect(s.gw.words()).toBe('8 m ahead of Pip');
   });
 
-  it('a pill that stays up changes rider on the 1.5 s rule, and the gap beside a name is always its own', () => {
+  it('is in seconds in the last 300 m, and comes back on its new rider, side and figure at once', () => {
     const s = rig();
-    s.ride(3000, { name: 'Juno Vale', gap: 12 });
-    expect(s.pw.words()).toBe('Juno Vale 12 m ahead');
-    // (A new rider: Juno keeps her words while the new name settles; nothing reads "Juno Vale 7 s".)
-    let mixed = false;
+    s.ride(3000, { name: 'Pip', gap: 4 });
+    s.ride(20000, null);
+    s.frame({ name: 'vik_rides', gap: 30, secs: 1.2 });
+    expect(s.gw.words()).toBe('1.2 s to vik_rides');
+    s.ride(2000, { name: 'vik_rides', gap: -40, secs: 1.8 });
+    expect(s.gw.words()).toBe('1.8 s ahead of vik_rides');
+  });
+
+  it('changes rider once the new one has settled, at most every 1.2 s, and never puts one rider’s figure on another', () => {
+    const s = rig();
+    s.ride(3000, { name: 'Juno', gap: 12 });
     let at = -1;
+    let mixed = false;
     for (let e = 0; e < 3000; e += FRAME) {
-      s.frame({ name: 'Bram Oakhollow', gap: -20, secs: 0.7 });
-      const w = s.pw.words();
-      if (w.startsWith('Juno Vale') && w !== 'Juno Vale 12 m ahead') mixed = true;
-      if (at < 0 && w.startsWith('Bram')) at = e;
+      s.frame({ name: 'Bram', gap: -20 });
+      const w = s.gw.words();
+      if (w.includes('Juno') && w !== '12 m to Juno') mixed = true;
+      if (at < 0 && w.includes('Bram')) at = e;
     }
     expect(mixed).toBe(false);
-    expect(s.pw.words()).toBe('Bram Oakhollow 0.7 s behind you');
+    expect(s.gw.words()).toBe('20 m ahead of Bram');
     expect(at).toBeGreaterThan(150);
+    expect(at).toBeLessThan(260);
+    // (A pack swapping every frame never flickers it, and a rider you race comes at once.)
+    let changes = 0;
+    let was = s.gw.nameShown;
+    for (let i = 0; i < 120; i++) {
+      s.frame({ name: i % 2 ? 'Mila' : 'Tess', gap: 3 });
+      if (s.gw.nameShown !== was) changes++;
+      was = s.gw.nameShown;
+    }
+    expect(changes).toBeLessThanOrEqual(1);
+    s.frame({ name: 'Old Wren', gap: 9 }, true);
+    expect(s.gw.words()).toBe('9 m to Old Wren');
   });
 });
 

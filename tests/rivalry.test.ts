@@ -142,9 +142,9 @@ describe('Ride Again', () => {
     expect(r.aria).toBe('Race KestrelHailstone, ride again');
   });
 
-  it('says Ride Again only with nobody to name', () => {
-    expect(runAgainLabel(null, null, null).text).toBe('Ride Again');
-    expect(runAgainLabel(null, null).text).toBe('Ride Again');
+  it('says Again only with nobody to name', () => {
+    expect(runAgainLabel(null, null, null).text).toBe('Again');
+    expect(runAgainLabel(null, null).text).toBe('Again');
   });
 });
 

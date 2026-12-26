@@ -1,5 +1,4 @@
-import { ADDED_HOURS, ALMANAC, CHAPTER_EXTRAS, CHAPTER_PAGES, CHAPTER_PAGE_XP, GARAGE_EXTRAS, PAGES, type Reward, chapterKey, chapterOf, chapterRewards, featureOpen, owedRewards, pageAt, rewardName } from './almanac';
-import { giveTiers, setFitted, sledShop, trackOf, trackPrice } from './tracks';
+import { ADDED_HOURS, ALMANAC, CHAPTER_PAGES, CHAPTER_PAGE_XP, PAGES, type Reward, chapterKey, chapterOf, chapterRewards, featureOpen, owedRewards, pageAt, rewardName } from './almanac';
 import { type AlbumRun, awardStickers, stickersFor } from './album';
 import { type ContractRun, settleContracts } from './contracts';
 import { lightDay } from './flame';
@@ -167,10 +166,6 @@ export interface SpineOutcome {
 export interface SpineSettlement {
   snapshot: string;
   gifts: number;
-  items: Array<{ list: 'scarves' | 'trails' | 'paints' | 'ornaments'; id: string }>;
-  sleds: number[];
-  /** Round 9: tiers a sled was given (the Almanac's sled on a save that had bought it), and what it had before. */
-  tiers?: Array<{ sled: number; was: number }>;
 }
 
 const SPINE_KEYS = ['rank', 'chapters', 'album', 'flame', 'contracts', 'league', 'longNight', 'recent'] as const;
@@ -213,49 +208,12 @@ function recentOf(run: SpineRun, xp: number): RecentRun {
   return { k: run.key, t: run.time, ss: run.stageSeconds.slice(0, 3).map((x) => Math.round(x * 10) / 10), s, won: run.moments.filter((m) => m.won).length, tricks: new Set(run.tricks.map((k) => k.key)).size, xp };
 }
 
-/** Applies a reward to the save (what is not implied by the pages opened), recording what it granted. Round 9: a reward
- *  the save already holds is never silent (DECISIONS 392): a sled bought before its page gets its first two tiers
- *  fitted, and a chapter piece bought before its page pays its price back. Returns what the card says instead of the
- *  reward's own name, or null. */
-function grant(d: SaveData, r: Reward, st: SpineSettlement): string | null {
-  if (r.kind === 'gifts') {
-    d.gifts += r.gifts;
-    d.lifetimeGifts += r.gifts;
-    st.gifts += r.gifts;
-  } else if (r.kind === 'sled') {
-    if (!d.ownedSleds.includes(r.sled)) {
-      d.ownedSleds = [...d.ownedSleds, r.sled];
-      st.sleds.push(r.sled);
-      return null;
-    }
-    const name = sledShop(r.sled).name;
-    const was = trackOf(d, r.sled).fitted;
-    if (giveTiers(d, r.sled, 2) > 0) {
-      (st.tiers ??= []).push({ sled: r.sled, was });
-      return td('details.grant.fitted', { name });
-    }
-    const back = trackPrice(r.sled, 0) + trackPrice(r.sled, 1);
-    d.gifts += back;
-    d.lifetimeGifts += back;
-    st.gifts += back;
-    return td('details.grant.back', { name, n: back });
-  } else if (r.kind === 'garage') {
-    const list = r.shelf === 'scarf' ? 'scarves' : r.shelf === 'trail' ? 'trails' : r.shelf === 'ornament' ? 'ornaments' : 'paints';
-    const have = d[list] ?? [];
-    if (!have.includes(r.id)) {
-      d[list] = [...have, r.id];
-      st.items.push({ list, id: r.id });
-      return null;
-    }
-    const piece = [...GARAGE_EXTRAS, ...CHAPTER_EXTRAS].find((g) => g.id === r.id);
-    if (piece && piece.price > 0) {
-      d.gifts += piece.price;
-      d.lifetimeGifts += piece.price;
-      st.gifts += piece.price;
-      return td('details.grant.back', { name: piece.name, n: piece.price });
-    }
-  }
-  return null;
+/** Applies a reward to the save (what is not implied by the pages opened), recording what it granted. */
+function grant(d: SaveData, r: Reward, st: SpineSettlement): void {
+  if (r.kind !== 'gifts') return;
+  d.gifts += r.gifts;
+  d.lifetimeGifts += r.gifts;
+  st.gifts += r.gifts;
 }
 
 /** Takes back what an earlier settle of this same run paid and granted, and restores the spine's fields. */
@@ -267,9 +225,6 @@ function undo(d: SaveData, prior: SpineSettlement): void {
   }
   d.gifts -= prior.gifts;
   d.lifetimeGifts -= prior.gifts;
-  for (const it of prior.items) d[it.list] = (d[it.list] ?? []).filter((x) => x !== it.id);
-  d.ownedSleds = d.ownedSleds.filter((s) => !prior.sleds.includes(s));
-  for (const t of prior.tiers ?? []) setFitted(d, t.sled, t.was);
 }
 
 /**
@@ -281,7 +236,7 @@ export function settleSpine(d: SaveData, run: SpineRun, prior: SpineSettlement |
   if (prior) undo(d, prior);
   const snap: Record<string, unknown> = {};
   for (const k of SPINE_KEYS) if (d[k] !== undefined) snap[k] = d[k];
-  const st: SpineSettlement = { snapshot: JSON.stringify(snap), gifts: 0, items: [], sleds: [] };
+  const st: SpineSettlement = { snapshot: JSON.stringify(snap), gifts: 0 };
   const gains: SpineGain[] = [];
 
   // The flame: any run lights the day.
@@ -366,8 +321,8 @@ export function settleSpine(d: SaveData, run: SpineRun, prior: SpineSettlement |
   const opened: OpenedReward[] = [];
   for (let n = claimedBefore + 1; n <= claimed; n++) {
     for (const r of ALMANAC[n - 1].rewards) {
-      const said = grant(d, r, st);
-      opened.push({ page: n, reward: r, name: said ?? rewardName(r) });
+      grant(d, r, st);
+      opened.push({ page: n, reward: r, name: rewardName(r) });
       if (r.kind === 'open') gains.push({ kind: 'unlock', text: mountainName(r.mountain), durable: true });
       // (Round 9: a new mountain's hour, given on its page, is told as it is given: almanac.ts hourOpen.)
       if (r.kind === 'hour' && ADDED_HOURS[r.mountain] !== undefined) tell(d, `hour:${r.mountain}`);
@@ -401,8 +356,8 @@ export function settleSpine(d: SaveData, run: SpineRun, prior: SpineSettlement |
     const month = chapterOf(key)!.month;
     for (let n = ch.claimed + 1; n <= to; n++) {
       for (const r of chapterRewards(month, n)) {
-        const said = grant(d, r, st);
-        opened.push({ page: n, chapter: key, reward: r, name: said ?? rewardName(r) });
+        grant(d, r, st);
+        opened.push({ page: n, chapter: key, reward: r, name: rewardName(r) });
       }
       gains.push({ kind: 'chapter', text: td('details.gain.month', { name: chapterOf(key)!.name, n }), durable: true });
     }

@@ -46,6 +46,8 @@ export interface PoolOptions {
   /** Riders added at the fast end (round 7; default FAST_RIDERS on a named mountain, none otherwise): the
    *  quickest of FAST_TRIES times as many runs by the best bots, plain chaos so they can ride any run. */
   fast?: number;
+  /** Everyone on this one sled, for Today's Race (DECISIONS 520): the crowd and the fast end alike. */
+  sled?: number;
   /** Runs tried for each of them (default FAST_TRIES; a Daily's worker pool asks for fewer). */
   fastTries?: number;
   /** Bot runs to choose from (default about 2.4 per ghost). */
@@ -61,7 +63,7 @@ export interface PoolOptions {
    *  rider of the pool, so a Daily's and a Cup's field ride the player's rules, the lines as a player has them from run
    *  6. Absent: round 10's rules, as the bundled pools were made. */
   window?: boolean;
-  /** The core ride (core.ts), beside the window; 2, the big walls beside it (pipes.ts). */
+  /** The core ride (core.ts), beside the window; 2, the big walls beside it (pipes.ts); 3, the Ghost Tracks (ghosttracks.ts). */
   core?: CourseRules;
 }
 
@@ -148,6 +150,13 @@ export function generatePool(seed: number, count: number, salt: number, opts: Po
     opts.progress?.(done, steps);
   };
 
+  // (The Ghost Tracks: a rider with a name is sent down again, up to four times, until it gets there.)
+  const home = (ride: (k: number) => ReturnType<typeof runBot>): ReturnType<typeof runBot> => {
+    let r = ride(0);
+    for (let k = 1; opts.core === 3 && !r.sim.s.finished && k < 5; k++) r = ride(k);
+    return r;
+  };
+
   // The signature riders ride first (round 8), so the crowd after them can meet them in a showdown, as a player
   // does: each rides once at its own level and style, on its own sled, plain chaos.
   const signed: PoolRun[] = [];
@@ -163,7 +172,7 @@ export function generatePool(seed: number, count: number, salt: number, opts: Po
     for (const rd of cast.slice(0, Math.min(riders, cast.length))) {
       const skill = riderSkill(rd, opts.mountain ?? -1);
       const chaos = { mood: Mood.None, event: ChaosEvent.None, seed: hash32(seed, salt, 0xc4a1, rd.key.length) };
-      const { record, sim, track } = runBot(seed, chaos, { skill, seed: hash32(seed, salt, 0x51d0, ROSTER.indexOf(rd)), sled: rd.sled, name: rd.name, style: rd.style, charmPool: ALL_CHARMS }, maxTicks, fieldFor(made, skill), rules);
+      const { record, sim, track } = home((k) => runBot(seed, chaos, { skill, seed: hash32(seed, salt, 0x51d0 + k * 0x101, ROSTER.indexOf(rd)), sled: rd.sled, name: rd.name, style: rd.style, charmPool: ALL_CHARMS }, maxTicks, fieldFor(made, skill), rules));
       made.push({ skill, track, signature: true });
       signed.push({ skill, record, sim, selected: true });
       step();
@@ -174,7 +183,7 @@ export function generatePool(seed: number, count: number, salt: number, opts: Po
       if (rd.home !== opts.mountain) continue;
       const skill = riderSkill(rd, opts.mountain);
       const chaos = { mood: Mood.None, event: ChaosEvent.None, seed: hash32(seed, salt, 0x40e1, HOME_RIDERS.indexOf(rd)) };
-      const { record, sim, track } = runBot(seed, chaos, { skill, seed: hash32(seed, salt, 0x40e2, HOME_RIDERS.indexOf(rd)), sled: rd.sled, name: rd.name, style: rd.style, charmPool: ALL_CHARMS }, maxTicks, fieldFor(made, skill), rules);
+      const { record, sim, track } = home((k) => runBot(seed, chaos, { skill, seed: hash32(seed, salt, 0x40e2 + k * 0x101, HOME_RIDERS.indexOf(rd)), sled: rd.sled, name: rd.name, style: rd.style, charmPool: ALL_CHARMS }, maxTicks, fieldFor(made, skill), rules));
       made.push({ skill, track, signature: true });
       signed.push({ skill, record, sim, selected: true });
       step();
@@ -187,13 +196,17 @@ export function generatePool(seed: number, count: number, salt: number, opts: Po
     // (Round 8: the crowd's skills reach CROWD_REACH of the old range. Riders who draft their field, take charms and
     // win lanterns off rivals ride faster than round 7's at the same skill, and the pool lost its slow end.)
     const skill = clamp(u * (1.25 - 0.25 * u) * CROWD_REACH, 0, 1);
-    const sled = rng.chance(0.65) ? 0 : rng.int(1, 5);
-    const chaos = chaosFor(rng, seed, salt, i);
+    // (On the Ghost Tracks each sled is its own way of riding, so the crowd is on all six alike.)
+    const sled = opts.sled ?? (opts.core === 3 ? rng.int(0, 5) : rng.chance(0.65) ? 0 : rng.int(1, 5));
+    const chaos = opts.sled !== undefined ? { mood: Mood.None, event: ChaosEvent.None, seed: hash32(seed, salt, i, 0xc4a0) } : chaosFor(rng, seed, salt, i);
     const { record, sim, track } = runBot(seed, chaos, { skill, seed: hash32(seed, salt, i, 0xb075), sled, name: '', charmPool: poolCharms(skill) }, maxTicks, fieldFor(made, skill), rules);
     made.push({ skill, track, signature: false });
     runs.push({ skill, record, sim, selected: false });
     step();
   }
+
+  // (The Ghost Tracks: nobody is kept who never got down. A stored rider who stops half way was a race of one: DECISIONS 516.)
+  if (opts.core === 3 && runs.filter((r) => r.sim.s.finished).length >= Math.min(count, 3)) for (let i = runs.length - 1; i >= 0; i--) if (!runs[i].sim.s.finished) runs.splice(i, 1);
 
   // Race order, weakest first: riders who never finished by distance, then finishers by time. The pool
   // steps evenly through that order, and always keeps the best run, so every pace has a rival near it.
@@ -222,7 +235,7 @@ export function generatePool(seed: number, count: number, salt: number, opts: Po
       const chaos = { mood: Mood.None, event: ChaosEvent.None, seed: hash32(seed, salt, 0xfa57, i) };
       // (Racers, round 7's simfix: tucked on every straight, every set piece tried, every lantern a dash. They
       // are two to four seconds quicker at the top than the best of the crowd's own kind.)
-      const { record, sim, track } = runBot(seed, chaos, { skill, seed: hash32(seed, salt, 0xfa58, i), sled: i % 6, name: '', style: 'racer', charmPool: ALL_CHARMS }, maxTicks, fieldFor(made, skill), rules);
+      const { record, sim, track } = runBot(seed, chaos, { skill, seed: hash32(seed, salt, 0xfa58, i), sled: opts.sled ?? i % 6, name: '', style: 'racer', charmPool: ALL_CHARMS }, maxTicks, fieldFor(made, skill), rules);
       made.push({ skill, track, signature: false });
       if (sim.s.finished) tries.push({ skill, record, sim, selected: false });
       step();

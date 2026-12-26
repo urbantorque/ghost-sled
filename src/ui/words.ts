@@ -1,14 +1,11 @@
 import type { RewardCard } from './contract';
-import { GARAGE_EXTRAS } from '../game/almanac';
 import { tb } from './deck/books';
 import { tr } from './deck/results';
 
 // Round 9 (U1, U2): an Almanac reward named as a player would name the prize, for the title's quiet line, the
-// Progress room and the results' reward card. "Power-up: Snowball" reads "The Snowball power-up"; a garage piece names
-// its shelf ("The Almanac Knot scarf"); never "+1", never "Page 5". From prototypes/r9/words.ts (milestone 0).
+// Progress room and the results' reward card. "Power-up: Snowball" reads "The Snowball power-up"; never "+1", never "Page 5". From prototypes/r9/words.ts (milestone 0).
 
 // (Round 10: the words are the books' and the results' decks'.)
-const SHELF: Record<string, string> = { scarf: tb('books.shelf.scarf'), trail: tb('books.shelf.trail'), paint: tb('books.shelf.paint') };
 
 /** The prize, as a noun phrase that can start a sentence. */
 export function prize(r: { kind?: RewardCard['kind']; name: string }): string {
@@ -16,9 +13,6 @@ export function prize(r: { kind?: RewardCard['kind']; name: string }): string {
   if (charm) return tb('books.card.charm', { name: charm[1] });
   const title = /^Title: (.+)$/.exec(r.name);
   if (title) return tb('books.card.title', { name: title[1] });
-  // (Without a kind, a name alone: fmt.ts rewardsLine names a page's rewards from their names.)
-  const g = r.kind === 'garage' || r.kind === undefined ? GARAGE_EXTRAS.find((x) => x.name === r.name) : undefined;
-  if (g) return (SHELF[g.shelf] ? tb('books.card.piece', { name: g.name, shelf: SHELF[g.shelf] }) : tb('books.card.pieceBare', { name: g.name })).trim();
   if (r.kind === 'mirror' || (r.kind === undefined && /^Mirror /.test(r.name))) return tb('books.prize.mirror', { mountain: r.name.replace(/^Mirror /, '') });
   return r.name.charAt(0).toUpperCase() + r.name.slice(1);
 }

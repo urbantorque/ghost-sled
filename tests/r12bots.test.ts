@@ -7,7 +7,7 @@ import { GhostManager, JOB_WINDOW, poolAsk, trialAsk } from '../src/game/ghosts'
 import { trialConfig, trialFor } from '../src/game/trial';
 import { trialField } from '../src/game/trialfield';
 import { hashString } from '../src/sim/prng';
-import { dailyKey, dailyMountain, MOUNTAINS } from '../src/sim/mountains';
+import { MOUNTAINS } from '../src/sim/mountains';
 import { courseFor } from '../src/sim/course';
 import { rollForVariant } from '../src/sim/moments';
 import { isWindowRecord, recordFromString, recordToString } from '../src/sim/replay';
@@ -24,7 +24,8 @@ describe('round 12: a bot job carries the window', () => {
 
   it('is on for the game', () => expect(JOB_WINDOW).toBe(true));
 
-  it("a Daily's, a Cup's and a Trial's job, as the game asks them, carry window: true", async () => {
+  // (Today's Race has a stored field of its own since DECISIONS 520 and asks for no job.)
+  it("a Cup's and a Trial's job, as the game asks them, carry window: true", async () => {
     const sent: WorkerIn[] = [];
     class FakeWorker {
       onmessage: ((e: MessageEvent<WorkerOut>) => void) | null = null;
@@ -42,17 +43,14 @@ describe('round 12: a bot job carries the window', () => {
     vi.stubGlobal('Worker', FakeWorker);
     const gm = new GhostManager();
     const day = new Date(Date.UTC(2026, 11, 9));
-    const daily = dailyMountain(dailyKey(day));
     const cup = cupMountain(weekKey(day));
-    // As app.ts generateDaily, generateCup and generateTrial ask them.
-    void gm.generatePool(daily.seed, 10, hashString(daily.tagline), 16, 60 * 60 * 3.5);
+    // As app.ts generateCup and generateTrial ask them.
     void gm.generatePool(cup.seed, 10, hashString(cup.tagline), 16, 60 * 60 * 3.5);
     await gm.generateTrial(weekKey(day), 60 * 60 * 3.5);
     const jobs = sent.filter((m) => m.type === 'pool' || m.type === 'trial');
-    expect(jobs.map((m) => m.type)).toEqual(['pool', 'pool', 'trial']);
+    expect(jobs.map((m) => m.type)).toEqual(['pool', 'trial']);
     for (const m of jobs) expect(m).toMatchObject({ window: true });
-    expect(sent[0]).toMatchObject({ type: 'pool', seed: daily.seed, count: 10 });
-    expect(sent[1]).toMatchObject({ type: 'pool', seed: cup.seed, count: 10 });
+    expect(sent[0]).toMatchObject({ type: 'pool', seed: cup.seed, count: 10 });
   });
 
   it('the builders say so for every job', () => {

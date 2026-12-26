@@ -147,6 +147,8 @@ describe('The chaos moods', () => {
   it('see nothing of Clear Skies', () => {
     for (const b of BIOMES) {
       for (const m of CHAOS) {
+        // (A blizzard has a storm of the mountain's own, its peak where clear weather stands it: DECISIONS 525, below.)
+        if (m === Mood.Blizzard) continue;
         const p = getPalette(b, m);
         expect(p.deck.k).toBe(0);
         expect(p.massif.flow).toBe(0);

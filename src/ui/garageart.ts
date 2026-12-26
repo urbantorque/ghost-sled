@@ -23,28 +23,66 @@ function mix(a: string, b: string, k: number): string {
   return `#${c.map((x) => x.toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** A scarf tail streaming from its knot: its length, width, knit pattern and tassels, as rider.ts paints it. */
+/** The tails a scarf's form has (meshes.ts): how far each hangs off the first, and its share of the length. */
+const TAILS: Record<ScarfDef['form'], readonly (readonly [number, number])[]> = {
+  one: [[0, 1]],
+  long: [[0, 1]],
+  two: [[7, 0.8], [-3, 1]],
+  four: [[13, 0.66], [7, 0.82], [-9, 0.8], [-1, 1]],
+};
+
+/** What hangs at the end of a tail, at `x`,`y`, the tail `w` wide there. */
+function tailEnd(d: ScarfDef, x: number, y: number, w: number): string {
+  const tc = d.accent === 'cream' ? CREAM : d.accent === 'ink' ? INK : V_DEEP;
+  const dot = (cx: number, cy: number, r: number, fill = tc): string => `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="${fill}"/>`;
+  switch (d.ends) {
+    case 'pom':
+    case 'ball':
+      return dot(x + 5, y + 1, 5.6);
+    case 'lamp':
+    case 'bell':
+      return dot(x + 4, y + 1, 4, '#F5C542');
+    case 'fringe':
+    case 'tassel': {
+      let s = d.ends === 'tassel' ? dot(x + 1, y, w / 2 + 1) : '';
+      for (let j = 0; j < 4; j++) s += `<path d="M${f(x)} ${f(y - w / 2 + ((j + 0.5) / 4) * w)}l${f(10 + (j % 2) * 2)} ${f((j - 1.5) * 1.3 + 1)}" stroke="${tc}" stroke-width="1.8" stroke-linecap="round"/>`;
+      return s;
+    }
+    case 'valance': {
+      let s = '';
+      for (let j = 0; j < 3; j++) s += dot(x + 0.5, y - w / 2 + ((j + 0.5) / 3) * w, w / 5.4);
+      return s;
+    }
+    case 'fork':
+      return `<path d="M${f(x - 0.5)} ${f(y - w / 2)}L${f(x + 11)} ${f(y - w / 2 - 1)}L${f(x + 4)} ${f(y + 0.5)}L${f(x + 11)} ${f(y + w / 2 + 3)}L${f(x - 0.5)} ${f(y + w / 2)}Z" fill="${tc}"/>`;
+    case 'point':
+    case 'drop':
+    case 'flame':
+      return `<path d="M${f(x - 0.5)} ${f(y - w / 2)}L${f(x + 10)} ${f(y + 1)}L${f(x - 0.5)} ${f(y + w / 2)}Z" fill="${tc}"/>`;
+    default:
+      return '';
+  }
+}
+
+/** A scarf streaming from its knot: its tails, their length and width, its knit and what hangs at each end, as rider.ts
+ *  paints it. */
 export function scarfArt(id: string): string {
   const d: ScarfDef = scarfById(id);
   const N = 22;
-  const len = 70 + 52 * Math.min(1, (d.length - 0.8) / 0.7);
+  const full = 64 + 48 * Math.max(0, Math.min(1, (d.length - 0.8) / 0.7));
   const x0 = 18;
-  const w0 = 13 * d.width;
-  const pts: { x: number; y: number; w: number }[] = [];
-  for (let i = 0; i <= N; i++) {
-    const t = i / N;
-    const s = Math.min(1, t / 0.18);
-    const w = w0 * (0.5 + 0.5 * s * s * (3 - 2 * s)) * (1 - 0.62 * Math.pow(t, 1.4));
-    pts.push({ x: x0 + t * len, y: 30 + 7 * Math.sin(t * Math.PI * 2.1 + 0.4) * t, w });
-  }
-  const rowColor = (t: number): string => {
+  const w0 = 12 * d.width;
+  const rowColor = (t: number, shade: number): string => {
     const R = 17;
     const r = Math.round(t * (R - 1));
     let k = r < 3 ? 0.86 : 1;
     let accent = false;
     switch (d.pattern) {
       case 'tipStripes':
-        if (r === R - 6 || r === R - 3) k = 0.7;
+        if (r === R - 6 || r === R - 3) {
+          k = 0.7;
+          accent = d.accent !== 'none';
+        }
         break;
       case 'bars':
         accent = r === R - 7 || r === R - 6 || r === R - 4 || r === R - 3;
@@ -58,28 +96,37 @@ export function scarfArt(id: string): string {
       case 'rib':
         k = r % 2 === 0 ? 0.8 : 1;
         break;
-      case 'plain':
+      default:
         break;
     }
     if (accent) return d.accent === 'cream' ? CREAM : d.accent === 'ink' ? INK : V;
-    return k >= 1 ? V : mix(V, '#000000', 1 - k);
+    return mix(V, '#000000', 1 - k * shade);
   };
   let body = '';
-  for (let i = 0; i < N; i++) {
-    const a = pts[i];
-    const b = pts[i + 1];
-    body += `<path d="M${f(a.x)} ${f(a.y - a.w / 2)}L${f(b.x + 0.4)} ${f(b.y - b.w / 2)}L${f(b.x + 0.4)} ${f(b.y + b.w / 2)}L${f(a.x)} ${f(a.y + a.w / 2)}Z" fill="${rowColor((i + 0.5) / N)}"/>`;
-  }
-  if (d.tassels) {
-    const e = pts[N];
-    const tc = d.accent === 'cream' ? CREAM : V_DEEP;
-    for (let j = 0; j < 4; j++) {
-      const y = e.y - e.w / 2 + ((j + 0.5) / 4) * e.w;
-      body += `<path d="M${f(e.x)} ${f(y)}l${f(9 + (j % 2) * 2)} ${f(1.5 + j * 0.6 - 1.4)}" stroke="${tc}" stroke-width="1.6" stroke-linecap="round"/>`;
+  TAILS[d.form].forEach(([drop, share], n, all) => {
+    const front = n === all.length - 1;
+    const len = full * share;
+    const at = (t: number): { x: number; y: number; w: number } => {
+      const s = Math.min(1, t / 0.18);
+      const wave = 7 * Math.sin(t * Math.PI * 2.1 + 0.4 + n * 0.5) * t;
+      return { x: x0 + t * len, y: 30 + wave + drop * t, w: w0 * (0.5 + 0.5 * s * s * (3 - 2 * s)) * (1 - 0.5 * Math.pow(t, 1.4)) * (front ? 1 : 0.9) };
+    };
+    for (let i = 0; i < N; i++) {
+      const p = at(i / N);
+      const q = at((i + 1) / N);
+      body += `<path d="M${f(p.x)} ${f(p.y - p.w / 2)}L${f(q.x + 0.4)} ${f(q.y - q.w / 2)}L${f(q.x + 0.4)} ${f(q.y + q.w / 2)}L${f(p.x)} ${f(p.y + p.w / 2)}Z" fill="${rowColor((i + 0.5) / N, front ? 1 : 0.82)}"/>`;
     }
-  }
+    // (A braid: its strands cross all the way down.)
+    if (d.pattern === 'braid') for (let i = 2; i < 13; i++) {
+      const p = at(i / 13.5);
+      const up = i % 2 ? 1 : -1;
+      body += `<path d="M${f(p.x - 3.5)} ${f(p.y + (up * p.w) / 2.4)}L${f(p.x + 3.5)} ${f(p.y - (up * p.w) / 2.4)}" stroke="${CREAM}" stroke-width="2.2" stroke-linecap="round"/>`;
+    }
+    const e = at(1);
+    body += tailEnd(d, e.x, e.y, e.w);
+  });
   body += `<ellipse cx="${x0}" cy="30" rx="${f(6 + 2 * d.width)}" ry="${f(5 + 2 * d.width)}" fill="${V_DEEP}"/>`;
-  return svg('0 0 150 60', body);
+  return svg('6 6 138 50', body);
 }
 
 /** The back of the rider's head and shoulders, wearing a hat (meshes.ts playerHat). */
@@ -121,6 +168,17 @@ export function hatArt(id: string): string {
     case 'longcap':
       front = dome() + stripe() + seam() + cuff() + flaps() + `<path d="M46 26 C50 12 70 12 80 22 C86 32 88 44 86 56 L81 56 C82 46 79 36 72 31 C64 26 56 28 54 34 Z" fill="${V}"/>` + pom(84, 59, 5.5);
       break;
+    case 'muffs':
+      front = `<path d="M31 50 C31 25 69 25 69 50" stroke="${V_DEEP}" stroke-width="9" fill="none"/><path d="M31.5 48 C32 27 68 27 68.5 48" stroke="${V}" stroke-width="4" fill="none"/>` + pom(28, 56, 12) + pom(72, 56, 12);
+      break;
+    case 'downcap':
+      front = `<path d="M26 50 C20 22 38 13 50 13 C62 13 80 22 74 50 Z" fill="${V}"/><path d="M38 47 C32 32 40 18 50 14 M62 47 C68 32 60 18 50 14" stroke="${V_DEEP}" stroke-width="2" fill="none"/><path d="M25 38 C38 43 62 43 75 38" stroke="${V_DEEP}" stroke-width="2" fill="none"/>` + cuff(47, 7);
+      break;
+    case 'twintails': {
+      const tail = (k: number): string => `<path d="M${f(50 + k * 6)} 27 C${f(50 + k * 22)} 16 ${f(50 + k * 34)} 30 ${f(50 + k * 34)} 66 L${f(50 + k * 27)} 66 C${f(50 + k * 27)} 40 ${f(50 + k * 20)} 34 ${f(50 + k * 6)} 38 Z" fill="${V}"/>` + pom(50 + k * 30.5, 70, 6.5);
+      front = dome() + stripe() + seam() + cuff() + flaps() + tail(-1) + tail(1);
+      break;
+    }
     case 'beanie':
     default:
       front = dome() + stripe() + seam() + cuff() + flaps() + pom(50, 20, 7);

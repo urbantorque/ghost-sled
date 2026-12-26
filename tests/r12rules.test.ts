@@ -18,6 +18,8 @@ describe('the rules the game hands a run', () => {
       expect(r.core, `${runs}`).toBe(true);
       // (DECISIONS 507: and the big walls.)
       expect(r.big, `${runs}`).toBe(true);
+      // (DECISIONS 516: and the Ghost Tracks.)
+      expect(r.tracks, `${runs}`).toEqual({});
       expect(r.mech, `${runs}`).toEqual({ lines: runs + 1 >= LINES_RUN });
     }
     expect(LINES_RUN).toBe(6);
@@ -26,7 +28,9 @@ describe('the rules the game hands a run', () => {
   });
 
   it("the dev switches: ?lamps stands the lines, ?r10rules rides round 10's and so no window, ?r11rules round 11's", () => {
-    expect(liveRules(0, { lamps: true })).toEqual({ mech: { lines: true }, window: true, core: true, big: true });
+    expect(liveRules(0, { lamps: true })).toEqual({ mech: { lines: true }, window: true, core: true, big: true, tracks: {} });
+    expect(liveRules(9, {}, { help: true, gold: [1, 2] }).tracks).toEqual({ help: true, gold: [1, 2] });
+    expect(liveRules(9, { r14: true })).toEqual({ mech: { lines: true }, window: true, core: true, big: true });
     expect(liveRules(9, { r13: true })).toEqual({ mech: { lines: true }, window: true, core: true });
     expect(liveRules(9, { r12: true })).toEqual({ mech: { lines: true }, window: true });
     expect(liveRules(9, { r10: true })).toEqual({});
@@ -44,6 +48,8 @@ describe('the rules the game hands a run', () => {
     expect(recordRules({ mech: { lines: false } })).toEqual({ mech: { lines: false } });
     expect(recordRules({ mech: { lines: true }, window: true, core: true })).toEqual({ mech: { lines: true }, window: true, core: true });
     expect(recordRules({ mech: { lines: true }, window: true, core: true, big: true })).toEqual({ mech: { lines: true }, window: true, core: true, big: true });
+    expect(recordRules({ mech: { lines: true }, window: true, core: true, big: true, tracks: { help: true } }).tracks).toEqual({ help: true });
+    expect(recordRules({ mech: { lines: true }, window: true, core: true, tracks: {} }).tracks).toBeUndefined();
     expect(recordRules({ mech: { lines: true }, window: true, big: true })).toEqual({ mech: { lines: true }, window: true });
     expect(recordRules({ window: true, core: true })).toEqual({});
     expect(recordRules({ window: true })).toEqual({});
@@ -52,7 +58,7 @@ describe('the rules the game hands a run', () => {
 
   it("a Trial keeps the player's round 11 rules and the window, and drops the rest of the run's extra", () => {
     const live = { ...liveRules(2), charmPool: 7, firstRun: true };
-    expect(trialRules(live)).toEqual({ mech: { lines: false }, window: true, core: true, big: true });
+    expect(trialRules(live)).toEqual({ mech: { lines: false }, window: true, core: true, big: true, tracks: {} });
     expect(trialRules(liveRules(2, { r11: true }))).toEqual({ mech: { lines: false } });
     expect(trialRules(liveRules(2, { r10: true }))).toEqual({});
   });
@@ -69,7 +75,7 @@ describe('the rules the game hands a run', () => {
   it('app.ts reaches the window through these alone, each once, where a run is made', () => {
     const app = readFileSync(resolve(__dirname, '../src/game/app.ts'), 'utf8');
     const count = (re: RegExp): number => (app.match(re) ?? []).length;
-    expect(count(/Object\.assign\(extra, liveRules\(d\.runs, \{ lamps: DEV_ON && DEV\.has\('lamps'\), r10: DEV_ON && DEV\.has\('r10rules'\), r11: import\.meta\.env\.DEV && DEV\.has\('r11rules'\), r12: import\.meta\.env\.DEV && DEV\.has\('r12rules'\), r13: import\.meta\.env\.DEV && DEV\.has\('r13rules'\) \}\)\);/g)).toBe(1);
+    expect(count(/Object\.assign\(extra, liveRules\(even \? EVEN_RUNS : d\.runs, \{ lamps: DEV_ON && DEV\.has\('lamps'\), r10: DEV_ON && DEV\.has\('r10rules'\), r11: import\.meta\.env\.DEV && DEV\.has\('r11rules'\), r12: import\.meta\.env\.DEV && DEV\.has\('r12rules'\), r13: import\.meta\.env\.DEV && DEV\.has\('r13rules'\), r14: import\.meta\.env\.DEV && DEV\.has\('r14rules'\) \}, this\.ownTracks\(\)\)\);/g)).toBe(1);
     expect(count(/\.\.\.recordRules\(rec\) \};/g)).toBe(1);
     expect(count(/const rules = trialRules\(extra\);/g)).toBe(1);
     expect(count(/Object\.assign\(extra, rules\);/g)).toBe(1);

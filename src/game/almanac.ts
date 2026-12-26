@@ -1,11 +1,9 @@
 import { HOME_RIDERS, ROSTER } from '../bot/roster';
 import { MOUNTAINS } from '../sim/mountains';
 import type { SaveData } from './save';
-import { SCARVES, type Source, TRAILS, chapterPieces } from './garage';
 import { readMastery } from './mastery';
-import { PAINTS } from './paints';
 import { tb } from '../ui/deck/books';
-import { charmName, hourWords, mountainName, nm, sledName, titleName, trickName } from '../ui/deck/names';
+import { charmName, hourWords, mountainName, nm, titleName, trickName } from '../ui/deck/names';
 
 // (22 December 2026, DECISIONS 512: medals climb this track now, not experience. medals.ts says how many a step costs;
 // the pages, their rewards and what a save has claimed are as they were.)
@@ -72,11 +70,9 @@ export type Reward =
   | { kind: 'charm'; charm: string }
   | { kind: 'gate'; gates: 2 | 3 }
   | { kind: 'feature'; feature: Feature }
-  | { kind: 'sled'; sled: number }
   | { kind: 'mirror'; mountain: string }
   | { kind: 'hour'; mountain: string }
   | { kind: 'flourish'; trick: string }
-  | { kind: 'garage'; shelf: 'scarf' | 'trail' | 'paint' | 'ornament'; id: string }
   | { kind: 'title'; title: string }
   | { kind: 'gifts'; gifts: number }
   | { kind: 'legs'; legs: number }
@@ -96,7 +92,8 @@ const hour = (mountain: string): Reward => ({ kind: 'hour', mountain });
 const mirror = (mountain: string): Reward => ({ kind: 'mirror', mountain });
 
 /** The fifty steps medals open (medals.ts). Each is a thing to have or a way to ride: a mountain at another hour, a
- *  mountain mirrored, a sled, a trick's flourish, a piece the garage never sells, a title, gifts. (DECISIONS 512: the
+ *  mountain mirrored, a trick's flourish, a title, gifts. (DECISIONS 519: the Whirl Saucer left step 5, it is won from its
+ *  rider, and the six pieces the garage never sold are gifts; a save past them keeps them. DECISIONS 512: the
  *  gates, the daily goals, the album, the rival, the Long Night and the Trials left it with the systems they opened;
  *  what took their steps came from further along, so a save's step holds everything it held. ADDED_HOURS keep theirs.) */
 export const ALMANAC: readonly Page[] = (
@@ -105,7 +102,7 @@ export const ALMANAC: readonly Page[] = (
     [hour('pinecrest')],
     [t('title.rider'), f('spin')],
     [g(100)],
-    [{ kind: 'sled', sled: 1 }, f('spinningTop')],
+    [f('spinningTop'), g(200)],
     [mirror('pinecrest')],
     [g(150)],
     [hour('frostfang')],
@@ -117,7 +114,7 @@ export const ALMANAC: readonly Page[] = (
     [f('lanternReach')],
     [mirror('ember'), t('title.glass-walker')],
     [hour('gablefall')],
-    [{ kind: 'garage', shelf: 'scarf', id: 'almanacknot' }],
+    [g(250)],
     [f('paperWheel')],
     [g(150)],
     [mirror('sakura'), t('title.ash-runner')],
@@ -128,7 +125,7 @@ export const ALMANAC: readonly Page[] = (
     [mirror('lanternfall'), t('title.petal-chaser')],
     [g(150)],
     [hour('lanternfall')],
-    [{ kind: 'garage', shelf: 'trail', id: 'almanacmoth' }],
+    [g(250)],
     [hour('gullhaven')],
     [f('emberTwist'), t('title.mirror-walker')],
     [g(200)],
@@ -138,19 +135,19 @@ export const ALMANAC: readonly Page[] = (
     [g(250), t('title.trial-rider')],
     [g(150)],
     [g(200)],
-    [{ kind: 'garage', shelf: 'paint', id: 'almanacdusk' }],
+    [g(250)],
     [g(150)],
     [t('title.pathfinder'), g(200)],
     [g(200)],
-    [{ kind: 'garage', shelf: 'scarf', id: 'almanacveil' }],
+    [g(250)],
     [g(150)],
     [g(200)],
     [g(300), t('title.old-hand')],
-    [{ kind: 'garage', shelf: 'trail', id: 'almanacember' }],
+    [g(250)],
     [g(300)],
     [g(300)],
     [g(300)],
-    [t('title.lantern-keeper'), { kind: 'garage', shelf: 'trail', id: 'almanackeeper' }],
+    [t('title.lantern-keeper'), g(250)],
   ] as Reward[][]
 ).map((rewards, i) => ({ n: i + 1, rewards }));
 
@@ -294,8 +291,6 @@ export function rewardName(r: Reward): string {
       return tb(r.gates === 2 ? 'books.reward.gate2.name' : 'books.reward.gate3.name');
     case 'feature':
       return tb(`books.reward.${r.feature}.name` as const);
-    case 'sled':
-      return r.sled === 1 ? tb('books.reward.sled.name', { name: sledName('whirl') }) : tb('books.reward.newSled.name');
     case 'mirror':
       return tb('books.reward.mirror.name', { mountain: mountainName(r.mountain) });
     case 'hour': {
@@ -304,8 +299,6 @@ export function rewardName(r: Reward): string {
     }
     case 'flourish':
       return tb('books.reward.flourish.name', { trick: trickName(r.trick) });
-    case 'garage':
-      return [...GARAGE_EXTRAS, ...CHAPTER_EXTRAS].find((g) => g.id === r.id)?.name ?? r.id;
     case 'title':
       return tb('books.reward.title.name', { name: titleName(r.title) });
     case 'gifts':
@@ -316,38 +309,6 @@ export function rewardName(r: Reward): string {
       return tb('books.reward.open.name', { name: mountainName(r.mountain) });
   }
 }
-
-// ---------------------------------------------------------------- the garage's pieces
-
-/** A piece the Almanac or a chapter adds to the garage, as the app lists it: a scarf, a trail, a finish or an
- *  ornament (garage.ts and paints.ts hold the looks). `page`: found only on that Almanac page (never sold).
- *  `chapter`: a chapter's set, sold for gifts from its month on and found on its pages. */
-export interface GarageExtra {
-  id: string;
-  shelf: 'scarf' | 'trail' | 'paint' | 'ornament';
-  name: string;
-  blurb: string;
-  price: number;
-  page?: number;
-  chapter?: number;
-}
-
-const extraOf = (shelf: GarageExtra['shelf'], d: { id: string; name: string; blurb: string; price: number; source: Source }): GarageExtra => ({
-  id: d.id,
-  shelf,
-  name: d.name,
-  blurb: d.blurb,
-  price: d.price,
-  ...(d.source.kind === 'almanac' ? { page: d.source.page } : {}),
-  ...(d.source.kind === 'chapter' ? { chapter: d.source.month } : {}),
-});
-
-/** The Almanac's own pieces: things the shop never sells (pages 17, 28, 38, 42, 46 and 50). */
-export const GARAGE_EXTRAS: readonly GarageExtra[] = [
-  ...SCARVES.filter((s) => s.source.kind === 'almanac').map((s) => extraOf('scarf', s)),
-  ...TRAILS.filter((s) => s.source.kind === 'almanac').map((s) => extraOf('trail', s)),
-  ...PAINTS.filter((s) => s.source.kind === 'almanac').map((s) => extraOf('paint', s)),
-].sort((a, b) => (a.page ?? 0) - (b.page ?? 0));
 
 // ---------------------------------------------------------------- chapters
 
@@ -390,31 +351,20 @@ export function chapterOf(key: string): Chapter | null {
   return m ? (CHAPTERS[Number(m[1]) - 1] ?? null) : null;
 }
 
-/** A chapter's set: its ornament, which looks like its month (garage.ts), sold for gifts from its month on and found
- *  on its page. (Round 8's were one pattern list and two colour lists turned, so they repeated the shop; a chapter's
- *  third piece was a paint, the piece least seen at race distance. Round 9, G6: its scarf and its trail are cut; four
- *  critic rounds could not tell the months' scarves apart, and a blind critic matched a third of the months' trails to
- *  their months; a chapter is its ornament and its title.) */
-export function chapterSet(month: number): GarageExtra[] {
-  return [extraOf('ornament', chapterPieces(month).ornament)];
-}
-
 /** What the pages that gave a month's scarf and its trail give instead (round 9, G6): a page of gifts each, more than
  *  the pages between. */
 export const CHAPTER_PAGE3_GIFTS = 100;
 
-/** A chapter's ten pages: gifts on pages 3 and 6 (its scarf's and its trail's, until round 9), its ornament on page 8
- *  and its title on page 10; gifts between. */
+/** What page 8 gives (its ornament's, until DECISIONS 519). */
+export const CHAPTER_PAGE8_GIFTS = 200;
+
+/** A chapter's ten pages: gifts, more of them on pages 3, 6 and 8, and its title on page 10. */
 export function chapterRewards(month: number, page: number): Reward[] {
-  const set = chapterSet(month);
   if (page === 3 || page === 6) return [{ kind: 'gifts', gifts: CHAPTER_PAGE3_GIFTS }];
-  if (page === 8) return [{ kind: 'garage', shelf: 'ornament', id: set[0].id }];
+  if (page === 8) return [{ kind: 'gifts', gifts: CHAPTER_PAGE8_GIFTS }];
   if (page === 10) return [{ kind: 'title', title: CHAPTERS[month - 1].title }];
   return [{ kind: 'gifts', gifts: 25 + 5 * page }];
 }
-
-/** Every chapter piece, every month: what the garage must know to keep an owned one. */
-export const CHAPTER_EXTRAS: readonly GarageExtra[] = CHAPTERS.flatMap((ch) => chapterSet(ch.month));
 
 /** The months whose chapters have arrived by a day (chapters arrive from ROUND8_START: none before the game had
  *  them), at most a year back (a year holds all twelve). */
@@ -434,12 +384,4 @@ export function monthsOpen(day: string): Set<number> {
     }
   }
   return seen;
-}
-
-/** The pieces on the garage's shelf for gifts on a day: every chapter's set from its first month on. Almanac pieces
- *  are never sold. */
-export function shelfExtras(day: string): GarageExtra[] {
-  const out: GarageExtra[] = [];
-  for (const month of monthsOpen(day)) out.push(...chapterSet(month));
-  return out;
 }

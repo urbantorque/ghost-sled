@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BEST_IN_M, callName, COMBO_MOVES, COMBO_STAKE, comboWorth, FINISH_M, FLOW_SNUFF_MS, GAP_DWELL_MS, gapShown, isNewsKey, lanternShown, metresToLine, newsKey, OF_STABLE_MS, OF_WAIT_MS, PILL_LINGER_MS, PILL_NEAR_M, pillGap, pillWanted, placeSettled, RANK_SETTLE_MS, rankSettled, SCORE_MS } from '../src/ui/hud';
+import { BEST_IN_M, callName, COMBO_MOVES, COMBO_STAKE, comboWorth, FLOW_SNUFF_MS, GAP_DWELL_MS, gapShown, isNewsKey, lanternShown, metresToLine, newsKey, OF_STABLE_MS, OF_WAIT_MS, pillGap, placeSettled, RANK_SETTLE_MS, rankSettled, SCORE_MS } from '../src/ui/hud';
 import { HUD, tr } from '../src/ui/deck/hud';
 import { slotsOf } from '../src/ui/deck';
 
@@ -8,32 +8,15 @@ import { slotsOf } from '../src/ui/deck';
 // routing and the score's hold for a flying cash-in: passes and a paid combo are callout lines now, fx.ts.)
 
 describe('the four things always on', () => {
-  // (Round 11, DECISIONS 435: run 1 brings the lantern in once its three lessons are done, or as a cell first lights; from
-  // run 2 it is there from the start.)
-  it('brings the lantern in on run 1 once its lessons are done or a cell lights, and from the start of run 2 on', () => {
-    expect(lanternShown(1, false)).toBe(false);
-    expect(lanternShown(1, false, true)).toBe(true);
-    expect(lanternShown(1, true)).toBe(true);
-    expect(lanternShown(2, false)).toBe(true);
-    expect(lanternShown(3, false)).toBe(true);
-    expect(lanternShown(50, false)).toBe(true);
+  // (DECISIONS 522: from its first use on any run. It stood empty from the start of every run from the second.)
+  it('brings the lantern in the first time it has something in it: a cell lit, or a power waiting', () => {
+    expect(lanternShown(0, false)).toBe(false);
+    expect(lanternShown(1, false)).toBe(true);
+    expect(lanternShown(0, true)).toBe(true);
   });
 });
 
 describe('when a transient shows', () => {
-  it('shows the race pill for a rider within 10 m, a race on, or the last 300 m, and never with no rider', () => {
-    expect(PILL_NEAR_M).toBe(10);
-    expect(FINISH_M).toBe(300);
-    expect(PILL_LINGER_MS).toBeLessThanOrEqual(2000);
-    expect(pillWanted(null, true, 50)).toBe(false);
-    expect(pillWanted(8, false, null)).toBe(true);
-    expect(pillWanted(-10, false, null)).toBe(true);
-    expect(pillWanted(-10.5, false, null)).toBe(false);
-    expect(pillWanted(40, true, null)).toBe(true);
-    expect(pillWanted(40, false, 1200)).toBe(false);
-    expect(pillWanted(40, false, 300)).toBe(true);
-  });
-
   it('shows the combo once it is worth keeping: 3 moves or 1,500 at stake', () => {
     expect(COMBO_MOVES).toBe(3);
     expect(COMBO_STAKE).toBe(1500);

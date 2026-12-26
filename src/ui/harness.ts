@@ -100,8 +100,8 @@ function titleModel(over: Partial<TitleModel> = {}): TitleModel {
     mountains: [
       { id: 'pinecrest', name: 'Pinecrest', tagline: 'Spruce woods and big kickers', biome: 'alpine', locked: false, unlockText: '', best: 14280 },
       { id: 'frostfang', name: 'Frostfang Glacier', tagline: 'Glass ice and big drops', biome: 'glacier', locked: false, unlockText: '', best: 6315 },
-      { id: 'ember', name: 'Ember Peak', tagline: 'Ash snow over a lava glow', biome: 'volcanic', locked: true, unlockText: 'Finish Gablefall to unlock', best: 0 },
-      { id: 'sakura', name: 'Sakura Ridge', tagline: 'Petals and spirit gates', biome: 'blossom', locked: true, unlockText: 'Finish Old Run to unlock', best: 0 },
+      { id: 'ember', name: 'Ember Peak', tagline: 'Ash snow over a lava glow', biome: 'volcanic', locked: true, unlockText: 'Beat Rosa on Gablefall to unlock', best: 0 },
+      { id: 'sakura', name: 'Sakura Ridge', tagline: 'Petals and spirit gates', biome: 'blossom', locked: true, unlockText: 'Beat Old Wren on the Old Run to unlock', best: 0 },
       { id: 'lanternfall', name: 'Lanternfall', tagline: 'Where the spirit lights come from', biome: 'lantern', locked: true, unlockText: 'Reach level 22 or beat 9 more of The Twelve to unlock', best: 0 },
     ],
     selected,
@@ -130,11 +130,11 @@ function eightTitle(): Partial<TitleModel> {
     open(pine, { unlockGhosts: 0, bestTime: 124.6 }),
     open(frost, { unlockGhosts: 4, bestTime: 118.2 }),
     open(ember, { unlockGhosts: 12, bestTime: 121.9 }),
-    { ...sakura, unlockGhosts: 24, unlockText: 'Finish Old Run to unlock' },
+    { ...sakura, unlockGhosts: 24, unlockText: 'Beat Old Wren on the Old Run to unlock' },
     { ...lantern, unlockGhosts: 48, finale: true },
     { id: 'gablefall', name: 'Gablefall', tagline: 'A snowed-in town: ride its roofs down', biome: 'gablefall', locked: false, unlockText: '', best: 0, bestTime: 96.4, unlockGhosts: 8 },
     { id: 'oldrun', name: 'The Old Run', tagline: 'An old banked ice track through the forest', biome: 'glacier', locked: false, unlockText: '', best: 0, unlockGhosts: 18 },
-    { id: 'gullhaven', name: 'Gullhaven', tagline: 'From the beacon to the harbour, on the wind', biome: 'blossom', locked: true, unlockText: 'Finish Sakura to unlock', best: 0, unlockGhosts: 32 },
+    { id: 'gullhaven', name: 'Gullhaven', tagline: 'From the beacon to the harbour, on the wind', biome: 'blossom', locked: true, unlockText: 'Beat Nessa on Sakura to unlock', best: 0, unlockGhosts: 32 },
   ];
   return { mountains, selected: 'frostfang', nextRung: null, twelve: null, ghostsPassed: 18 };
 }
@@ -636,7 +636,7 @@ const SCENARIOS: Record<string, () => void> = {
     goTitle({
       wallet: 0,
       best: 0,
-      mountains: titleModel().mountains.map((m) => ({ ...m, best: 0, locked: m.id !== 'pinecrest', unlockText: m.id === 'pinecrest' ? '' : `Finish ${m.id === 'frostfang' ? 'Pinecrest' : m.id === 'ember' ? 'Gablefall' : 'Old Run'} to unlock` })),
+      mountains: titleModel().mountains.map((m) => ({ ...m, best: 0, locked: m.id !== 'pinecrest', unlockText: m.id === 'pinecrest' ? '' : `Beat ${m.id === 'frostfang' ? 'Bram on Pinecrest' : m.id === 'ember' ? 'Rosa on Gablefall' : 'Old Wren on the Old Run'} to unlock` })),
       daily: { key: '2026-10-24', best: 0, ready: true },
     }),
   hud: () => staticHud(),

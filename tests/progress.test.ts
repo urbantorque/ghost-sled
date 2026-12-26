@@ -1,64 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { challengeShareTitle, crashLine, ellipsize, eventNote, friendBeatenText, friendLine, liveMissionViews, livePassed, nextUnlock, resultsRaceLine, revealGoal, runAgainLabel, titleGreeting } from '../src/game/progress';
+import { challengeShareTitle, crashLine, ellipsize, eventNote, friendBeatenText, friendLine, liveMissionViews, livePassed, nextUnlock, resultsRaceLine, revealGoal, runAgainLabel } from '../src/game/progress';
 import type { MissionState, RunSummary } from '../src/game/missions';
 import { defaultSave } from '../src/game/save';
 import { progFigures } from '../src/ui/fmt';
 import { ChaosEvent } from '../src/sim/chaos';
 
-function returning(p: Partial<ReturnType<typeof defaultSave>> = {}) {
-  return { ...defaultSave('Rider'), runs: 3, ...p };
-}
-
-describe('title greeting', () => {
-  it('says nothing on a first visit', () => {
-    expect(titleGreeting(defaultSave('New'), 'pinecrest', 'Pinecrest')).toBeNull();
-  });
-
-  it('a grudge on this mountain comes first, a nemesis says so', () => {
-    const d = returning({ ghostsPassed: 3 });
-    d.grudge.pinecrest = { name: 'Mila', score: 900, record: 'rec' };
-    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Mila beat you and waits on Pinecrest');
-    d.grudge.pinecrest.streak = 3;
-    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Mila beat you 3\u00a0times and waits on Pinecrest');
-    // Another mountain's grudge does not greet here; a grudge that can no longer ride does not either.
-    expect(titleGreeting(d, 'frostfang', 'Frostfang Glacier')).not.toContain('Mila');
-    d.grudge.pinecrest.record = '';
-    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).not.toContain('Mila');
-  });
-
-  it('a daily grudge waits on today’s mountain', () => {
-    const d = returning();
-    d.grudge['daily:2026-10-26'] = { name: 'Tess', score: 1, record: 'rec' };
-    expect(titleGreeting(d, 'daily:2026-10-26', 'Daily Mountain')).toBe('Tess beat you and waits on today’s mountain');
-  });
-
-  it('then the next mountain, on the one whose finish opens it and nowhere else', () => {
-    expect(titleGreeting(returning(), 'pinecrest', 'Pinecrest')).toBe('Finish Pinecrest to open Frostfang Glacier');
-    expect(titleGreeting(returning({ opened: 4 }), 'frostfang', 'Frostfang Glacier')).toBe('Finish Frostfang Glacier to open Gablefall');
-    expect(titleGreeting(returning({ opened: 4 }), 'pinecrest', 'Pinecrest') ?? '').not.toContain('to open');
-  });
-
-  it('then the closest open mission, with how far along it is', () => {
-    const d = returning({ ghostsPassed: 5 });
-    d.missions.active = [{ id: 'dist800', best: 540.6 }, { id: 'perfect2', best: 1 }, { id: 'pass1', best: 0 }];
-    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Ride 800\u00a0m in one run: 540\u00a0of\u00a0800\u00a0m');
-    d.missions.active[1].best = 1.9;
-    d.missions.active[0].best = 0;
-    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Land 2\u00a0jumps perfectly: 1\u00a0of\u00a02');
-    d.missions.active = [{ id: 'air15', best: 1.24 }];
-    // (Round 10, W2: the missions' words are the deck's, a figure and its unit joined by a non-breaking space.)
-    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Stay in the air for 1.5\u00a0seconds: 1.2\u00a0of\u00a01.5\u00a0s');
-    d.missions.active = [{ id: 'pass3', best: 0, tier: 2 }];
-    expect(titleGreeting(d, 'pinecrest', 'Pinecrest')).toBe('Beat 4\u00a0ghosts in one run');
-  });
-});
-
 describe('run again label', () => {
   it('rematches an unbeaten friend, else the grudge, else runs again', () => {
     expect(runAgainLabel({ name: 'Mila', beaten: false }, { name: 'Tess' })).toEqual({ text: 'Rematch Mila', aria: 'Rematch Mila, ride again' });
     expect(runAgainLabel({ name: 'Mila', beaten: true }, { name: 'Tess' })).toEqual({ text: 'Rematch Tess', aria: 'Rematch Tess, ride again' });
-    expect(runAgainLabel({ name: 'Mila', beaten: true }, null)).toEqual({ text: 'Ride Again', aria: 'Ride Again' });
-    expect(runAgainLabel(null, null)).toEqual({ text: 'Ride Again', aria: 'Ride Again' });
+    expect(runAgainLabel({ name: 'Mila', beaten: true }, null)).toEqual({ text: 'Again', aria: 'Again' });
+    expect(runAgainLabel(null, null)).toEqual({ text: 'Again', aria: 'Again' });
   });
 
   it('ellipsizes a long name on the button and keeps it whole in the accessible name', () => {
@@ -212,16 +164,12 @@ describe('live missions (the pause card)', () => {
 });
 
 describe('next unlock', () => {
-  it('moves from the next mountain to the next sled to nothing', () => {
-    expect(nextUnlock({ ...defaultSave('A'), ghostsPassed: 2 })).toEqual({ kind: 'mountain', name: 'Frostfang Glacier', biome: 'glacier', from: 'pinecrest' });
+  it('is the next mountain, then nothing: a sled is won, never saved for', () => {
+    expect(nextUnlock({ ...defaultSave('A'), opened: 0 })).toEqual({ kind: 'mountain', name: 'Frostfang Glacier', biome: 'glacier', from: 'pinecrest' });
     // (Round 9: the Old Run opens before Sakura.)
-    expect(nextUnlock({ ...defaultSave('A'), ghostsPassed: 13 })).toEqual({ kind: 'mountain', name: 'The Old Run', biome: 'oldrun', from: 'ember' });
-    expect(nextUnlock({ ...defaultSave('A'), ghostsPassed: 19 })).toEqual({ kind: 'mountain', name: 'Sakura Ridge', biome: 'blossom', from: 'oldrun' });
-    // (Round 9: the garage's prices, and the Whirl Saucer is the Almanac's, never the shop's.)
-    expect(nextUnlock({ ...defaultSave('A'), ghostsPassed: 60, gifts: 50 })).toEqual({ kind: 'sled', name: 'Lodge Toboggan', gifts: 250, price: 300, piece: 'sled:2' });
-    expect(nextUnlock({ ...defaultSave('A'), ghostsPassed: 60, gifts: 500, ownedSleds: [0, 1] })).toEqual({ kind: 'sled', name: 'Lodge Toboggan', gifts: 0, price: 300, piece: 'sled:2' });
-    expect(nextUnlock({ ...defaultSave('A'), ghostsPassed: 60, gifts: 500, ownedSleds: [0, 2] })).toEqual({ kind: 'sled', name: 'Comet Bob', gifts: 100, price: 600, piece: 'sled:3' });
-    expect(nextUnlock({ ...defaultSave('A'), ghostsPassed: 60, ownedSleds: [0, 1, 2, 3, 4, 5] })).toBeNull();
+    expect(nextUnlock({ ...defaultSave('A'), opened: 13 })).toEqual({ kind: 'mountain', name: 'The Old Run', biome: 'oldrun', from: 'ember' });
+    expect(nextUnlock({ ...defaultSave('A'), opened: 19 })).toEqual({ kind: 'mountain', name: 'Sakura Ridge', biome: 'blossom', from: 'oldrun' });
+    expect(nextUnlock({ ...defaultSave('A'), opened: 60, gifts: 500 })).toBeNull();
   });
 });
 

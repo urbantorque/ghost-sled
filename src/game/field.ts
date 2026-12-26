@@ -73,7 +73,7 @@ export interface FieldInput {
   friend: { name: string; score: number; record: string } | null;
   /** The rider the last results promised by name (the Run Again button): it rides next, whatever the
    *  mood, and it is the rival. The app promises nobody while an unbeaten friend or a grudge rides. */
-  promised?: { name: string; score: number; record: string } | null;
+  promised?: { name: string; score: number; record: string; /** The time it rides here, where that is not its record's (gates.ts). */ time?: number } | null;
   /** The mountain's save key (round 8): a very first run's field is laid round FIRST_RUN_PACE for it. */
   key?: string;
   /** The records of real people's rides in the pool (a Daily's board, dailyboard.ts): one whose pace suits a place in the
@@ -118,9 +118,9 @@ export const ANCHOR_DEFAULT = 150;
  *  (firstRoles): three riders quicker than it, so the podium is earned, and two slower, whom a beginner beats and a sled
  *  left alone does not (tests/r8bars.test.ts holds both). (Round 8 took it from a run that only steers; since the core
  *  ride, DECISIONS 504, that run is far slower and the pace is about a beginner's; Gablefall's was set again on the
- *  big walls' pools, DECISIONS 507.) The riders still read you (pacer.ts)
+ *  big walls' pools, DECISIONS 507, and all but Pinecrest's on the Ghost Tracks', DECISIONS 516.) The riders still read you (pacer.ts)
  *  until the last stage, which they ride on their own pace. A Daily or a Cup is shared and keeps ANCHOR_DEFAULT. */
-export const FIRST_RUN_PACE: Readonly<Record<string, number>> = { pinecrest: 138, frostfang: 138, ember: 128, sakura: 132, lanternfall: 136, oldrun: 92, gullhaven: 157, gablefall: 108 };
+export const FIRST_RUN_PACE: Readonly<Record<string, number>> = { pinecrest: 138, frostfang: 126, ember: 124, sakura: 128, lanternfall: 118, oldrun: 80, gullhaven: 148, gablefall: 108 };
 /** Predicted times the anchor reads per key (the most recent). */
 export const ANCHOR_RUNS = 5;
 /** One quick run pulls the next anchor to this multiple of it at most (anchorFor). */
@@ -387,6 +387,7 @@ export function pickField(i: FieldInput): FieldPick[] {
   const friend = i.friend && friendRec ? i.friend : null;
   // The promised rider rides like a grudge: its own record, in the pack slot nearest its pace (placed below).
   const promisedRec = i.promised ? check(i.promised.record) : null;
+  if (promisedRec && i.promised?.time) promisedRec.time = i.promised.time;
   // (Never a withheld rider, whoever promised them: Run Again's promise of the ladder's next rider took The Hollow King
   // into a field before his duel. r1, the recheck's n16, n18.)
   const promised = i.promised && promisedRec && i.promised.record !== you?.record && !i.withheld?.includes(i.promised.name) ? i.promised : null;

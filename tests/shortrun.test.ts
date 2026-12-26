@@ -23,12 +23,14 @@ import { Sim } from '../src/sim/sim';
 import type { ResultsModel } from '../src/ui/contract';
 import { momentText, resultsMoment, storyButton, storyReward } from '../src/ui/sequence';
 import { titleRide } from '../src/ui/title';
+import { openGate } from '../src/game/unlock';
 
 // A save's very first run ends at the first stage's line (21 December 2026, the owner's word: "Shorten first run"):
 // game/shortrun.ts. These pin when it is one, that nothing else about a run or a record moved, and what it is worth.
 
 const PINE = MOUNTAINS[0];
-const LINE_Z = 1450;
+// (The first stage ends past its big wall since 26 December 2026: 1,450 m until then.)
+const LINE_Z = 1758;
 // (Riders who reached the line: a pool may hold one who did not.)
 const pool = (JSON.parse(readFileSync('src/data/ghosts/pinecrest.json', 'utf8')) as { ghosts: { record: string; finishTick: number }[] }).ghosts.filter((g) => g.finishTick > 0);
 const fresh = () => defaultSave('Ada');
@@ -118,7 +120,7 @@ describe('the ghosts of a short run', () => {
     const g = field(5, 25, SHORT_STAGE);
     const whole = field(5, 25, null);
     for (const [i, t] of g.tracks.entries()) {
-      expect(trackStanding(t).time).toBeLessThan(65);
+      expect(trackStanding(t).time).toBeLessThan(80);
       expect(trackStanding(whole.tracks[i]).time).toBeGreaterThan(170);
       expect(realStanding(t).time).toBe(realStanding(whole.tracks[i]).time);
     }
@@ -141,19 +143,15 @@ describe('what it is worth', () => {
   const sum = (p: Partial<RunSummary> = {}): RunSummary => ({ mountain: 'pinecrest', biome: 'alpine', score: 4000, distance: LINE_Z, gifts: 12, lights: 20, perfects: 1, maxAirtime: 1, maxHalfTurns: 0, flips: 0, driftSeconds: 0, draftSeconds: 0, nearMisses: 0, bestCombo: 0, maxSpeed: 30, smashes: 0, gates: 0, yetiHop: false, outranAvalanche: false, ghostsPassed: 5, grudgeBeaten: false, chaos: false, seconds: 52, finished: false, finishSeconds: 0, tumbles: 0, wallRides: 0, grinds: 0, finishZ: 4500, ...p }) as RunSummary;
   const opens = (d: ReturnType<typeof fresh>) => MOUNTAINS.filter((m) => mountainOpen(d, m)).map((m) => m.id);
 
-  it('opens no mountain, by its line or by the ghosts beaten to it, and the next run’s finish does', () => {
+  it('opens no mountain, by its line or by the ghosts beaten to it; nor does a finish: only the guard beaten does', () => {
     const d = fresh();
     settleRun(d, sum({ short: true }), null, 'pinecrest');
     expect(d.runs).toBe(1);
     expect(d.ghostsPassed).toBe(0);
     expect(opens(d)).toEqual(['pinecrest']);
-    settleRun(d, sum({ distance: 4500, ghostsPassed: 1, seconds: 160, finished: true, finishSeconds: 160 }), null, 'pinecrest');
-    expect(opens(d)).toEqual(['pinecrest', 'frostfang']);
-  });
-
-  it('the same passes on a whole run open one, as they always did', () => {
-    const d = fresh();
-    settleRun(d, sum(), null, 'pinecrest');
+    settleRun(d, sum({ distance: 4500, ghostsPassed: 9, seconds: 160, finished: true, finishSeconds: 160 }), null, 'pinecrest');
+    expect(opens(d)).toEqual(['pinecrest']);
+    openGate(d, 'pinecrest');
     expect(opens(d)).toEqual(['pinecrest', 'frostfang']);
   });
 
@@ -162,7 +160,7 @@ describe('what it is worth', () => {
     const g = runGoal(fresh(), { ...i, short: true })!;
     expect(g.kind).toBe('short');
     expect(runGoalWords(g)).toBe('A short first race to the line');
-    expect(runGoalWords(runGoal({ ...fresh(), runs: 1 }, i)!)).toBe('Finish Pinecrest to open Frostfang');
+    expect(runGoalWords(runGoal({ ...fresh(), runs: 1 }, i)!)).toBe('Beat Bram to open Frostfang');
     const t = titleRide({ firstVisit: true, selected: 'pinecrest', goal: g, mountains: [], twelve: null, daily: {}, missions: [] } as unknown as Parameters<typeof titleRide>[0]);
     expect(t.why).toBe('A short first race to the line');
   });
@@ -188,13 +186,15 @@ describe('its results', () => {
     expect(b.label).toBe('The Full Run');
     expect(b.why).toBe('All the way to the town');
     expect(b.aria.toLowerCase().startsWith(b.label.toLowerCase())).toBe(true);
-    expect(storyReward(model({ runs: 1 }))).toEqual({ kind: 'lantern' });
+    expect(storyReward(model({ runs: 1 }))).toBeNull();
+    // (Bram rides the whole mountain next, and the button says where they are.)
+    expect(storyButton(model({ nextGoal: { kind: 'duel', key: 'pinecrest', name: 'Bram Oakhollow', id: 'frostfang', text: 'Frostfang' } as never }))).toMatchObject({ label: 'The Full Run', why: 'Bram is waiting at the top' });
   });
 });
 
 describe('the arch at its line', () => {
   it('stands on Pinecrest’s first line, over the air, with nothing solid in the run but the paint', () => {
-    const c = courseFor(PINE.seed);
+    const c = courseFor(PINE.seed, false, 3);
     const s = new SitePlan(c, Mood.None).stageSite(SHORT_STAGE);
     expect(s.z).toBe(LINE_Z);
     // (No overlook's fall under its towers.)

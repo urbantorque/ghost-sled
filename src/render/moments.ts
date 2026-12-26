@@ -145,6 +145,8 @@ const LOAD_AHEAD = 0.55;
 
 export class Moments {
   /** The rider's acting this frame (rider.ts). */
+  /** The line was lost to the rider raced (the finish beat's `duel`). */
+  private lostRace = false;
   readonly act: RiderAct = { tumble: 0, grind: false, wall: 0, finish: false, finT: 0, rank: 0, load: 0, cue: null, cueN: 0, cueSide: 0 };
   /** True from the finish line until the next run: the lens and the rider belong to the finish. */
   finishing = false;
@@ -179,6 +181,7 @@ export class Moments {
     this.act.grind = false;
     this.act.wall = 0;
     this.act.finish = false;
+    this.lostRace = false;
     this.act.finT = 0;
     this.act.rank = 0;
     this.act.load = 0;
@@ -328,8 +331,12 @@ export class Moments {
           if (!b.last) this.stageFx(s);
           break;
         case 'finish':
-          this.act.rank = b.rank;
-          this.startFinish(s, finishScale(b.rank, !!b.pb));
+          // (A race with one of The Twelve is won or lost to them alone. Lost, no arms go up: the shoulders drop, and the
+          // sky keeps to an ordinary finish's few lights. DECISIONS 518.)
+          this.lostRace = b.duel === 'lost';
+          this.act.rank = b.duel === 'won' ? 1 : b.rank;
+          this.startFinish(s, this.lostRace ? finishScale(0, false) : finishScale(this.act.rank, !!b.pb));
+          if (this.lostRace) this.cue('slump', 1);
           break;
         case 'crash':
           // A wreck ends the run gently: the snow it threw settles round the rider (no shells, no crowd).
@@ -603,7 +610,7 @@ export class Moments {
       if (FALL_CUTS) act.tumbleCuts = FALL_CUTS;
       act.grind = st.grinding;
       act.wall = st.wallTicks > 0 && !st.finished ? (s.x > w.course.centerX(s.z) ? 1 : -1) : 0;
-      act.finish = st.finished;
+      act.finish = st.finished && !this.lostRace;
       if (st.finished && !this.finishing) this.startFinish(s);
       act.load = v.mode === 'run' && !st.finished && !st.crashed && act.tumble === 0 ? this.loadFor(s) : 0;
     }

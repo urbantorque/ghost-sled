@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { FINISH_CARD, cardAsk } from '../src/ui/notices';
+import { cardAsk } from '../src/ui/notices';
 import { lineTag, WARD_TAG } from '../src/ui/fx';
 import { hudAsks } from '../src/ui/hud';
 import { askLesson, lessonAsk } from '../src/game/hints';
@@ -59,18 +59,17 @@ describe('what a first run says', () => {
     q.stop();
   });
 
-  it('your fall, your save, a danger and the finish, always', () => {
+  it('your fall, your save and a danger, always', () => {
     for (const run of [1, 2, 3]) {
       expect(heldBack({ id: 'x', ...WARD_TAG }, run)).toBe(false);
-      expect(heldBack({ id: FINISH_CARD, ...cardAsk({ spec: { type: 'finish' } as never, pri: 0, key: 'finish', at: 0 }, 0) }, run)).toBe(false);
       for (const what of ['ward', 'falls']) expect(heldBack({ id: 'c', ...cardAsk({ spec: { type: 'first', what, text: 'x' } as never, pri: 0, key: 'f', at: 0 }, 0) }, run)).toBe(false);
       expect(heldBack(hudAsks().danger, run)).toBe(false);
     }
   });
 
-  it('no points, combo, landing, race pill, set piece or first card', () => {
+  it('no points, combo, landing, race line, set piece or first card', () => {
     const asks = hudAsks();
-    for (const a of [asks.pill, asks.raceLine, asks.toLine, asks.combo, asks.paid, asks.score]) expect(heldBack(a, 1), a.id).toBe(true);
+    for (const a of [asks.raceLine, asks.toLine, asks.combo, asks.paid, asks.score]) expect(heldBack(a, 1), a.id).toBe(true);
     for (const rank of [RANK.piece, RANK.first, RANK.take, RANK.raceCard, RANK.stage, RANK.landing, RANK.jump, RANK.name, RANK.grave, RANK.world]) expect(heldBack({ id: 'x', rank }, 1)).toBe(true);
     const good = lineTag('normal', undefined, {});
     expect(heldBack({ id: 'line', ...good }, 1)).toBe(true);
@@ -103,9 +102,9 @@ describe('what a first run says', () => {
 });
 
 describe('what a second run adds', () => {
-  it('the race pill, the lantern’s card, the gate’s row, the set pieces and the way to the line; no points or combos yet', () => {
+  it('the race’s line, the lantern’s card, the gate’s row, the set pieces and the way to the line; no points or combos yet', () => {
     const asks = hudAsks();
-    for (const a of [asks.pill, asks.raceLine, asks.toLine]) expect(heldBack(a, 2), a.id).toBe(false);
+    for (const a of [asks.raceLine, asks.toLine]) expect(heldBack(a, 2), a.id).toBe(false);
     for (const rank of [RANK.row, RANK.piece, RANK.first, RANK.take, RANK.raceCard, RANK.raceWord, RANK.stage]) expect(heldBack({ id: 'x', rank }, 2)).toBe(false);
     for (const a of [asks.combo, asks.paid, asks.score]) expect(heldBack(a, 2), a.id).toBe(true);
     for (const rank of [RANK.jump, RANK.landing, RANK.grave, RANK.name, RANK.best, RANK.world, RANK.line, RANK.chatter]) expect(heldBack({ id: 'x', rank }, 2)).toBe(true);

@@ -5,9 +5,10 @@ import { medalsAt, medalsToStep } from './medals';
 import type { FieldPick } from './field';
 import type { PoolGhostData } from './ghostdata';
 import { type Standing, aheadOf, clock, marginPhrase } from './standing';
-import { type UnlockSave, openerOf, unlockMark } from './unlock';
+import { GATES, gateOf, gateOn, groundOf } from './gates';
+import { type UnlockSave, openGate, openerOf, unlockMark } from './unlock';
 import { tt } from '../ui/deck/title';
-import { tw } from '../ui/deck/twelve';
+import { calledName, tw } from '../ui/deck/twelve';
 import { mountainName as nameOf, mountainShort } from '../ui/deck/names';
 // (Round 10, the load lane: the times below are read from the pools' index, every rider without the record, not the
 // eight pool files: those are a chunk each now, fetched for a run (pools.ts). Round 9's new mountains are in it for
@@ -90,10 +91,16 @@ export function ladderOrder(riders: readonly Rider[], time: (r: Rider) => number
   return [...riders].sort((a, b) => last(a) - last(b) || (last(a) ? 0 : times.get(b)! - times.get(a)!) || bySkill(a, b));
 }
 
-/** The ladder, gentlest first: the slowest home time is the first duel, The Hollow King (home Lanternfall)
- *  always the last. Progress is kept by rider (TwelveSave.beaten holds roster keys), never by rung, so a save
- *  made on another order keeps everyone it beat. */
-export const TWELVE: readonly Rider[] = ladderOrder(ROSTER);
+/** The ladder: the seven who guard a mountain in the order the mountains open (gates.ts), then the four who guard none,
+ *  slowest home time first, and The Hollow King (home Lanternfall) always the last. Progress is kept by rider
+ *  (TwelveSave.beaten holds roster keys), never by rung, so a save made on another order keeps everyone it beat. */
+export const TWELVE: readonly Rider[] = [...GATES.map((g) => riderByKey(g.rider)!), ...ladderOrder(ROSTER.filter((r) => !gateOf(r.key)))];
+
+/** A rider's time where they are raced, eased as they ride it there (gates.ts), or null with no finished record. */
+export function groundTime(r: Rider): number | null {
+  const t = riderTimeOn(r, MOUNTAINS[groundOf(r)]?.id ?? '');
+  return t === null ? null : t * (gateOf(r.key)?.ease ?? 1);
+}
 
 /** The rider whose duel closes the ladder. */
 export const KING = TWELVE[TWELVE.length - 1];
@@ -143,7 +150,8 @@ export function lockText(d: UnlockSave & { twelve?: TwelveSave; rank?: { xp: num
   }
   // (ui/title.ts reads these words back for the quiet line: the deck's title.lock entries.)
   const from = openerOf(m);
-  return from ? tt('title.lock.finish', { from: mountainShort(from.id) }) : '';
+  const guard = from ? riderByKey(gateOn(from.id)?.rider ?? '') : null;
+  return from && guard ? tt('title.lock.beat', { name: calledName(guard.name), from: mountainShort(from.id) }) : '';
 }
 
 /** What rides next in the campaign. */
@@ -157,7 +165,7 @@ export type Duel = { kind: 'duel'; rider: Rider } | { kind: 'final' };
  */
 export function nextDuel(t: TwelveSave | undefined, open: (mountain: number) => boolean): Duel | null {
   // (The King waits for the eleven whatever opened his mountain.)
-  for (const r of TWELVE) if (!hasBeaten(t, r.key) && open(r.home) && (r !== KING || lanternfallOpen(t))) return { kind: 'duel', rider: r };
+  for (const r of TWELVE) if (!hasBeaten(t, r.key) && open(groundOf(r)) && (r !== KING || lanternfallOpen(t))) return { kind: 'duel', rider: r };
   if (TWELVE.every((r) => hasBeaten(t, r.key))) return t?.crowned ? null : { kind: 'final' };
   return null;
 }
@@ -166,22 +174,25 @@ export function nextDuel(t: TwelveSave | undefined, open: (mountain: number) => 
  *  what opens them). */
 export function waitingRider(t: TwelveSave | undefined, open: (mountain: number) => boolean): Rider | null {
   if (nextDuel(t, open)) return null;
-  return TWELVE.find((r) => !hasBeaten(t, r.key) && !open(r.home)) ?? null;
+  return TWELVE.find((r) => !hasBeaten(t, r.key) && !open(groundOf(r))) ?? null;
 }
 
 /** The mountain (its index) the next duel or the last race is ridden on. */
 export function duelMountain(d: Duel): number {
-  return d.kind === 'final' ? KING.home : d.rider.home;
+  return d.kind === 'final' ? KING.home : groundOf(d.rider);
 }
 
-/** Runs a save rides before its first duel (round 8, G10): a first run teaches one idea at a time, so the duels wait
- *  for the third run. */
-export const FIRST_DUEL_RUN = 2;
+/** Runs a save rides before its first duel: the short first race (shortrun.ts) teaches the sled, and the second run,
+ *  Pinecrest whole, is Bram's. */
+export const FIRST_DUEL_RUN = 1;
 
-/** The duel a run on this mountain is, or null: only the next duel's own home ground, and none in a save's first
- *  FIRST_DUEL_RUN runs (`runs`: runs ridden before this one; omitted, as before round 8, nothing waits). */
+/** The duel a run on this mountain is, or null: its guard's while they are unbeaten (gates.ts), else the next duel's where
+ *  this is its ground; none in a save's first FIRST_DUEL_RUN runs (`runs`: runs ridden before this one; omitted, nothing
+ *  waits). */
 export function duelOn(t: TwelveSave | undefined, mountain: number, open: (mountain: number) => boolean, runs?: number): Duel | null {
   if (runs !== undefined && runs < FIRST_DUEL_RUN && !t?.beaten.length) return null;
+  const guard = open(mountain) ? riderByKey(gateOn(MOUNTAINS[mountain]?.id ?? '')?.rider ?? '') : null;
+  if (guard && !hasBeaten(t, guard.key)) return { kind: 'duel', rider: guard };
   const d = nextDuel(t, open);
   return d && duelMountain(d) === mountain ? d : null;
 }
@@ -212,6 +223,12 @@ export function finalField(pool: readonly PoolGhostData[]): FieldPick[] {
  *  rider's own run went. */
 export function duelWon(you: Standing, them: Standing): boolean {
   return you.time !== null && aheadOf(you, them);
+}
+
+/** The guard of the mountain just ridden has fallen: the next one opens (unlock.ts). */
+export function openFor(d: UnlockSave, fell: Rider | null): void {
+  const g = fell ? gateOf(fell.key) : null;
+  if (g) openGate(d, g.on);
 }
 
 /** What a run did to the campaign. */
@@ -279,10 +296,10 @@ const mountainName = (i: number): string => (MOUNTAINS[i] ? nameOf(MOUNTAINS[i].
 export function duelStartLine(duel: Duel, them: Standing | null, best: number | null = null): { text: string; sub: string } {
   // (Round 10: the Twelve's deck. A duel is a race with one of The Twelve: "duel" is never said.)
   if (duel.kind === 'final') return { text: tw('twelve.start.final'), sub: tw('twelve.start.finalSub') };
-  const where = mountainName(duel.rider.home);
+  const where = mountainName(groundOf(duel.rider));
   const time = them?.time ?? null;
   const beat = time !== null && !(best !== null && best > 0 && best <= time);
-  return { text: tw('twelve.start.race', { name: duel.rider.name }), sub: beat && time !== null ? tw('twelve.start.beat', { time: clock(time), mountain: where }) : tw('twelve.start.ahead', { mountain: where }) };
+  return { text: tw('twelve.start.race', { name: calledName(duel.rider.name) }), sub: beat && time !== null ? tw('twelve.start.beat', { time: clock(time), mountain: where }) : tw('twelve.start.ahead', { mountain: where }) };
 }
 
 /** How the ladder stands, in a sentence: "3 of 12 beaten", "The Twelve are beaten". */

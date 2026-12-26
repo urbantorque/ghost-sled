@@ -7,7 +7,9 @@ import { deckOf, type Deck } from './index';
 
 export const RESULTS = {
   // The one button and its reason.
-  'results.button.again': 'Ride Again',
+  'results.button.again': 'Again',
+  'results.button.rideIt': 'Ride It',
+  'results.button.rideItAria': 'Ride it. {why}',
   'results.button.ride': 'Ride {mountain}',
   'results.button.race': 'Race {rider}',
   'results.button.raceAgain': 'Race Again',
@@ -16,10 +18,33 @@ export const RESULTS = {
   'results.button.raceShort': 'Race',
   'results.button.nameWhy': '{name}, {why}',
   'results.button.daily': 'Today’s Race',
-  'results.reason.finish': 'Finish {from} to open {mountain}',
+  'results.reason.finish': 'Beat {from} to open {mountain}',
   // (A save's short first run, over its line: the next run is the whole mountain, game/shortrun.ts.)
   'results.button.full': 'Ride It All',
   'results.reason.full': 'All the way to the town',
+  // (A race with one of The Twelve lost: they stand at the gate.)
+  'results.reason.waiting': '{name} is waiting at the top',
+  'results.reason.rideIt': 'On {mountain}',
+  'results.reason.rideItHere': 'From the top',
+  // How you did against one rider: the headline, and where it was lost.
+  'results.duel.lost': '{name} won by {gap}',
+  'results.duel.lostSaid': '{figure} seconds',
+  'results.duel.won': 'You beat {name}',
+  'results.duel.wonBy': 'By {gap}, in {time}',
+  'results.duel.wonIn': 'In {time}',
+  'results.lost': 'You lost the most at {place}',
+  'results.lost.fall': 'You lost the most at {place}, when you fell',
+  'results.lost.wall': 'You lost the most on the big wall at {place}',
+  'results.lost.tracks': 'You lost the most at {place}, off the tracks',
+  // The gap to them, drawn (gapchart.ts), and the row under it.
+  'results.gap.aria': 'Your run. {gap}',
+  'results.gap.ariaBad': 'Your run: {gap}, {bad}',
+  'results.gap.title': 'Your gap to {name}, top to bottom',
+  'results.gap.bad': '{place}, {s} s',
+  'results.row.open': 'Beat {name} to open {mountain}',
+  'results.row.win': 'Beat {name} to win the {sled}',
+  'results.card.sled': 'You won the {sled}',
+  'results.card.sledOpen': '{mountain} is open too.',
   'results.aria.full': 'The full run of {mountain}, down to the town',
   'results.reason.daily': 'A new mountain every day',
   'results.reason.duel': 'On {mountain}',
@@ -37,7 +62,6 @@ export const RESULTS = {
   'results.card.open': '{name} is Open',
   // (An hour of the day opened: "Gablefall at day's end" alone did not say what had come.)
   'results.card.hour': 'New Sky for {mountain}',
-  'results.card.also': 'Also opened: {list}',
   'results.card.runMedal': '{medal} on {mountain}',
   'results.card.stageMedal': '{medal} in Stage {n}',
   'results.card.dayMedal': '{medal} in Today’s Race',
@@ -45,16 +69,14 @@ export const RESULTS = {
   'results.card.newMedals': '{n} New Medals',
   'results.card.medalsOpen': { one: '1 more medal opens {prize}', other: '{n} more medals open {prize}' },
   'results.card.medalsPay': { one: '1 more medal pays {prize}', other: '{n} more medals pay {prize}' },
-  'results.card.lantern': 'Your Lantern',
-  'results.card.lanternWhy': 'Gold lights fill it. It takes a crash for you, or gives a boost.',
   // The round buttons, and "your run".
-  'results.foot.gifts': '+{gifts}',
-  'results.foot.home': 'Home',
-  'results.foot.garage': 'Garage',
+  'results.foot.home': 'Mountains',
+  'results.foot.share': 'Share This Run',
   'results.foot.send': 'Send It Back',
   'results.icons.aria': 'Where to next',
   'results.run.title': 'Your Run',
   'results.run.back': 'Back',
+  'results.run.paid': { one: '1 gift', other: '{n} gifts' },
   'results.run.whole': 'Whole run',
   'results.run.wreck': '{what} after {m}',
   'results.run.best': 'Your best',
@@ -76,7 +98,6 @@ export const RESULTS = {
   // What a reader hears.
   'results.sr.moment': '{a}. {b}.',
   'results.sr.gifts': { one: '1 gift this run', other: '{n} gifts this run' },
-  'results.sr.ready': 'A sled is ready to buy',
   'results.sr.label': 'Run results',
   // The sentence's second half, after the time.
   'results.fact.first': 'your first finish here',
@@ -208,3 +229,6 @@ export const RESULTS = {
 } as const satisfies Deck;
 
 export const tr = deckOf(RESULTS);
+
+/** A name at the head of a line: "The King won by 2.1". (A handle keeps its own case: "ida_runs won by 0.4".) */
+export const cap = (text: string): string => text.replace(/^the /, 'The ');

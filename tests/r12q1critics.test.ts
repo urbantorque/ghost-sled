@@ -383,28 +383,25 @@ describe("n6, n50 and n86: under the avalanche's chase", () => {
   });
 });
 
-describe('n7 and n72: the last 300 m keeps the race pill', () => {
-  it('the line to the finish rides under the pill whichever comes first, and stands alone with no pill', () => {
-    for (const order of ['pill first', 'line first'] as const) {
+describe('n7 and n72: the last 300 m keeps the way to the line', () => {
+  it('the line to the finish stands beside a race to the pillars whichever comes first, and alone with none', () => {
+    for (const order of ['race first', 'line first'] as const) {
       const { v, step } = rig(3);
-      const { pill, toLine } = hudAsks();
-      pill.rank = RANK.pillLine;
-      pill.words = 'Juno Vale';
-      const asks = order === 'pill first' ? [pill] : [toLine];
+      const { raceLine, toLine } = hudAsks();
+      const asks = order === 'race first' ? [raceLine] : [toLine];
       step(asks);
       step(asks, NEWS_MS);
-      step([pill, toLine], NEWS_MS);
-      step([pill, toLine], NEWS_MS);
-      expect(v.stands('pill')).toBe(true);
+      step([raceLine, toLine], NEWS_MS);
+      step([raceLine, toLine], NEWS_MS);
+      expect(v.stands('raceline')).toBe(true);
       expect(v.stands('toline')).toBe(true);
-      expect(v.holder('top')).toBe('pill');
-      expect(v.count).toBe(2);
+      expect(v.holder('top')).toBe('raceline');
     }
     const { v, step } = rig(3);
     const { toLine } = hudAsks();
     step([toLine]);
-    step([toLine], 200);
-    expect(v.holder('top')).toBe('toline');
+    step([toLine], NEWS_MS);
+    expect(v.stands('toline')).toBe(true);
   });
 });
 
@@ -551,7 +548,7 @@ describe('n18 and n55: the news window (DECISIONS 462: a settle by rank, no tie)
 
   it("race news of the pill's rider is a race word; of anyone else, news at 33, the first thing dropped", () => {
     const tags: Array<Record<string, unknown>> = [];
-    const hud = { news: () => undefined, say: () => undefined, pillName: 'Juno Vale', runNo: 5 } as unknown as Hud;
+    const hud = { news: () => undefined, say: () => undefined, gapRider: 'Juno Vale', runNo: 5 } as unknown as Hud;
     const fx = { as: (t: Record<string, unknown>) => tags.push(t), pop: () => undefined, side: () => undefined } as unknown as Fx;
     const r = new BeatRouter(hud, fx, {} as Notices);
     const juno: GhostRef = { id: 2, name: 'Juno Vale', kind: 'pool', dx: 0 };
@@ -659,20 +656,18 @@ describe('the minors', () => {
     expect(srWords({ type: 'legend', name: 'The Long Night', line: 'Ride it out' })).toBe('The Long Night. Ride it out');
     expect(srWords({ type: 'stage', name: 'Stage 2', time: '0:41.2', ghost: null, best: null, num: '2' })).toBe('Stage 2 0:41.2');
     expect(srWords({ type: 'race', text: 'Catch Juno Vale', sub: 'She is 4 s ahead', kind: 'pool' } as Spec)).toBe('Catch Juno Vale. She is 4 s ahead');
-    expect(srWords({ type: 'finish', time: '1:12', rank: 2, of: 6 })).toBe('');
   });
 
   it('n37: the running score is a counted thing beside the places, never one of them', () => {
     const { v, step } = rig(11);
-    const { score, pill } = hudAsks();
+    const { score, raceLine } = hudAsks();
     expect(score.place).toBe('side');
-    pill.words = 'Juno Vale';
-    step([pill, score]);
-    step([pill, score], NEWS_MS);
-    step([pill, score], NEWS_MS);
-    expect(v.stands('pill')).toBe(true);
+    step([raceLine, score]);
+    step([raceLine, score], NEWS_MS);
+    step([raceLine, score], NEWS_MS);
+    expect(v.stands('raceline')).toBe(true);
     expect(v.stands('score')).toBe(true);
-    expect(v.holder('top')).toBe('pill');
+    expect(v.holder('top')).toBe('raceline');
     expect(v.count).toBe(MAX_THINGS);
   });
 

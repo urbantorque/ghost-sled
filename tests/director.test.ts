@@ -74,7 +74,7 @@ function runOf(over: Partial<DirectorRun> = {}): DirectorRun {
 }
 
 function track(id: number, kind: GhostTrack['entry']['kind'] = 'pool', name = `G${id}`): GhostTrack {
-  return { entry: { id, name, kind, score: 0, record: '' }, ready: true, frames: null, power: -1, pace: 1, swing: 0, swingEnd: 0, map: null, warp: null, joined: -1, rate: 1, own: null, read: null, samples: 1, ticks: 0, crashTick: -1, finishTick: -1, stageTicks: [], distance: 0, tricks: null, status: 0, passed: false, passedTimes: 0, crashSeen: false };
+  return { entry: { id, name, kind, score: 0, record: '' }, ready: true, frames: null, power: -1, pace: 1, swing: 0, swingEnd: 0, map: null, warp: null, joined: -1, rate: 1, own: null, read: null, slips: [], samples: 1, ticks: 0, crashTick: -1, finishTick: -1, stageTicks: [], distance: 0, tricks: null, status: 0, passed: false, passedTimes: 0, crashSeen: false };
 }
 
 function pose(z: number, x = 0, done = false): GhostPose {
@@ -1012,6 +1012,40 @@ describe('the race', () => {
     r.poses.set(1, pose(z + 2.1));
     r.frame();
     expect(rival()!.gap).toBe(2);
+  });
+
+  // DECISIONS 522: the gap beside the place.
+  it('the gap is to the next rider ahead, the next behind when you lead, and always to one you race for a gate', () => {
+    const r = new Rig();
+    const [a, b, c] = [track(1), track(2), track(3)];
+    r.tracks = [a, b, c];
+    const z = r.sim.s.z;
+    const next = () => (r.d as unknown as { out: { next: { id: number; gap: number; s?: number } | null } }).out.next;
+    r.poses.set(1, pose(z + 163));
+    r.poses.set(2, pose(z + 47));
+    r.poses.set(3, pose(z - 3));
+    r.frame();
+    // (The next place up, not the nearest rider; far off, in steps read at a glance.)
+    expect(next()).toEqual({ id: 2, gap: 45 });
+    // Leading, it is the rider behind, however far back.
+    r.poses.set(1, pose(z - 400));
+    r.poses.set(2, pose(z - 320));
+    r.poses.set(3, pose(z - 214));
+    r.idle(3);
+    expect(next()).toEqual({ id: 3, gap: -210 });
+    // The rider of a gate race holds it, wherever the rest are, until they are over the line.
+    a.entry.duel = { pace: 1, lost: 0 };
+    r.poses.set(1, pose(z + 88));
+    r.poses.set(2, pose(z + 4));
+    r.idle(1);
+    expect(next()).toEqual({ id: 1, gap: 90 });
+    r.poses.set(1, { ...pose(z + 88), finished: true });
+    r.idle(3);
+    expect(next()).toEqual({ id: 2, gap: 4 });
+    // In the last 300 m, seconds.
+    r.sim.lineZ = r.sim.distance + 200;
+    r.idle(1);
+    expect(next()!.s).toBeCloseTo(4 / Math.max(8, r.sim.s.speed), 1);
   });
 
   it('the start-line call holds the rival a quarter second under the HUD call flash', () => {
@@ -2777,7 +2811,7 @@ describe('q2: a clear named by what it jumped, a decision with its pay', () => {
     expect(gapSecs(12.2, 30, 0.3, 1)).toBe(0.4);
     expect(gapSecs(12.2, 30, 0.3, 0.1)).toBe(0.3);
   });
-  it("the run's goal is said once: by the call's card when it names the goal's rider, else its own card after the call", () => {
+  it("a start says one line: the goal's rider called, else the goal's own card in the call's place, else who to catch", () => {
     // (A rider goal, called: the call is the goal's.)
     const a = new Rig({ goal: { kind: 'rider', key: 'k', name: 'Bram Oakhollow', why: 'rematch', time: 143.6 } });
     const bram = track(1, 'pool', 'Bram Oakhollow');
@@ -2788,15 +2822,14 @@ describe('q2: a clear named by what it jumped, a decision with its pay', () => {
     const ab = a.idle(3);
     expect(of(ab, 'raceCall')[0]).toMatchObject({ ghost: { name: 'Bram Oakhollow' }, goal: { time: 143.6 } });
     expect(of(ab, 'goal')).toEqual([]);
-    // (The next mountain's ghosts: the call, then the goal's own card.)
+    // (The next mountain's ghosts: the goal's own card, and no call beside it, DECISIONS 523.)
     const unlock = { kind: 'unlock' as const, key: 'k', n: 2, of: 4, text: 'Frostfang' };
     const b = new Rig({ goal: unlock });
     b.tracks = [track(1, 'pool', 'Old Wren')];
     b.tracks[0].entry.role = 'pace';
     b.poses.set(1, pose(130));
     const bb = b.idle(3);
-    expect(of(bb, 'raceCall')).toHaveLength(1);
-    expect(of(bb, 'raceCall')[0].goal).toBeUndefined();
+    expect(of(bb, 'raceCall')).toEqual([]);
     expect(of(bb, 'goal')).toEqual([expect.objectContaining({ goal: unlock, kind: 'pool' })]);
     expect(of(b.idle(5), 'goal')).toEqual([]);
     // (Your best, not the call's: its card in gold-white's kind.)
@@ -2818,7 +2851,23 @@ describe('q2: a clear named by what it jumped, a decision with its pay', () => {
     const f = new Rig({ goal: { kind: 'rider', key: 'k', name: 'Nessa Lumen', why: 'rung', time: 120 } });
     f.tracks = [track(1, 'pool', 'Old Wren')];
     f.poses.set(1, pose(130));
-    expect(of(f.idle(5), 'goal')).toEqual([]);
+    f.tracks[0].entry.role = 'pace';
+    const fb = f.idle(5);
+    expect(of(fb, 'goal')).toEqual([]);
+    expect(of(fb, 'raceCall')).toHaveLength(1);
+    // (A friend's race is its own reason, over the goal; a line the app has said has nothing after it.)
+    const g = new Rig({ goal: { kind: 'best', key: 'k', time: 136.1 } });
+    g.tracks = [track(1, 'friend', 'Mara')];
+    g.poses.set(1, pose(130));
+    const gb = g.idle(5);
+    expect(of(gb, 'raceCall')[0]).toMatchObject({ word: 'racing' });
+    expect(of(gb, 'goal')).toEqual([]);
+    const h = new Rig({ said: true, goal: { kind: 'best', key: 'k', time: 136.1 } });
+    h.tracks = [track(1, 'pool', 'Old Wren')];
+    h.tracks[0].entry.role = 'pace';
+    h.poses.set(1, pose(130));
+    const hb = h.idle(8);
+    expect([...of(hb, 'goal'), ...of(hb, 'raceCall')]).toEqual([]);
   });
 
   it("in the last stretch the goal's rider holds the pill while within 3 s, over a nearer rider", () => {
@@ -2911,7 +2960,7 @@ describe('q2: a clear named by what it jumped, a decision with its pay', () => {
   it('goalCard says the goal as Ride does: a thing to beat over what it takes', () => {
     expect(goalCard({ kind: 'unlock', key: 'k', name: 'Pinecrest', text: 'Frostfang' })).toEqual({ title: 'Reach the finish', sub: 'Frostfang opens' });
     expect(goalCard({ kind: 'best', key: 'k', time: 136.1 })).toEqual({ title: 'Beat your best', sub: '2:16.1' });
-    expect(goalCard({ kind: 'rider', key: 'k', name: 'Bram Oakhollow', time: 143.6 })).toEqual({ title: 'Beat Bram Oakhollow', sub: '2:23.6', chase: 'Bram Oakhollow' });
+    expect(goalCard({ kind: 'rider', key: 'k', name: 'Bram Oakhollow', time: 143.6 })).toEqual({ title: 'Beat Bram Oakhollow', sub: null, chase: 'Bram Oakhollow' });
     expect(goalCard({ kind: 'medal', key: 'k', medal: 2, time: 143.6 })).toEqual({ title: 'Go for silver', sub: '2:23.6' });
     expect(goalCard({ kind: 'first', key: 'k' })).toBeNull();
     // (Round 12, q2, the critics' recheck s8: a best from before the update says so, as Ride did.)

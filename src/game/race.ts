@@ -328,6 +328,9 @@ export class GapReadout {
   private shown = Number.NaN;
   private at = -1e9;
 
+  /** `coarse`: a far gap moves in steps of 5 m (from 40 m) and 10 m (from 100 m): the corner's, read at a glance. */
+  constructor(private readonly coarse = false) {}
+
   /** The gap to show for ghost `id` with raw gap `raw` (m, + = ahead) at clock `now` (s). */
   show(id: number, raw: number, now: number): number {
     if (id !== this.id) {
@@ -341,8 +344,9 @@ export class GapReadout {
       this.shown = Number.NaN;
     }
     if (side === 0) return raw < 0 ? -1 : 1;
-    const r = Math.max(1, Math.round(a));
-    if (!Number.isFinite(this.shown) || (now - this.at >= GAP_DWELL_S && Math.abs(a - this.shown) >= GAP_HOLD_M && r !== this.shown)) {
+    const step = !this.coarse || a < 40 ? 1 : a < 100 ? 5 : 10;
+    const r = Math.max(1, Math.round(a / step) * step);
+    if (!Number.isFinite(this.shown) || (now - this.at >= GAP_DWELL_S && Math.abs(a - this.shown) >= GAP_HOLD_M * step && r !== this.shown)) {
       this.shown = r;
       this.at = now;
     }

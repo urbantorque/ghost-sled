@@ -50,16 +50,14 @@ function rideOn(m: AlmanacModel, rewards: AlmanacModel['pages'][number]['rewards
   return null;
 }
 
-/** This month's chapter: its name and line, how far it is, and its set (the garage's shelf shows the set too). */
+/** This month's chapter: its name and line, and how far it is. */
 function chapterBlock(c: ChapterView): HTMLElement {
   const done = c.page >= c.of;
   const line = done ? tb('books.month.done', { line: curly(c.line), of: c.of }) : tb('books.month.line', { line: curly(c.line), page: c.page, of: c.of, xp: `${fmt(c.need)}` }).replace(/(\d) XP/, `$1${NBSP}XP`);
   const name = h('span', '', c.name);
   name.setAttribute('translate', 'no');
   const head = h('h3', 'gs9-block-h', tb('books.month.head'), name);
-  const set = c.set.length > 0 ? h('ul', 'gs9-bk-set', ...c.set.map((s) => h('li', `gs9-tag${s.owned ? ' is-held' : ''}`, s.owned ? ico9('check') : null, h('span', '', s.name)))) : null;
-  set?.setAttribute('aria-label', tb('books.month.set'));
-  const box = h('section', 'gs9-bk-ch', head, h('p', 'gs9-block-p', line), set);
+  const box = h('section', 'gs9-bk-ch', head, h('p', 'gs9-block-p', line));
   box.setAttribute('aria-label', tb('books.month.aria', { name: c.name }));
   return box;
 }
@@ -83,7 +81,7 @@ export function almanacBody(m: AlmanacModel, ctx: Ctx, ride?: (mode: RideMode) =
     const rows = m.pages.slice(r, r + RANKS_A_ROW);
     const list = h('ol', 'gs9-list gs9-bk-ranks');
     for (const p of rows) {
-      const glyph: IconName = rewardGlyph(p.rewards[0]?.kind ?? 'charm', p.rewards[0]);
+      const glyph: IconName = rewardGlyph(p.rewards[0]?.kind ?? 'charm');
       // (Page n is the level after it: a fresh save is level 1, and page 1's prize comes with level 2.)
       const lv = p.n + 1;
       const n = h('span', 'gs9-bk-n', tb('books.level'), NBSP, h('span', 'gs9-num', String(lv)));

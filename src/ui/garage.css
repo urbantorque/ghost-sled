@@ -126,6 +126,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* (The gifts stand where they are spent; the title keeps its place without them.) */
+.gs-gar-wallet.is-off {
+  visibility: hidden;
+}
+
 .gs-gar-wallet b {
   font-weight: inherit;
 }
@@ -163,8 +168,7 @@
 }
 
 .gs-gar-line,
-.gs-gar-need,
-.gs-gar-parts {
+.gs-gar-need {
   margin: 0;
   font-weight: var(--fw-text);
   line-height: var(--lh-text);
@@ -172,10 +176,10 @@
 
 .gs-gar-line {
   font-size: clamp(16px, 2.7vmin, 22px);
+  text-wrap: balance;
 }
 
-.gs-gar-need,
-.gs-gar-parts {
+.gs-gar-need {
   color: rgba(245, 243, 255, 0.86);
   font-size: clamp(14px, 2.1vmin, 17px);
 }
@@ -193,34 +197,15 @@
   background: rgba(18, 25, 51, 0.66);
 }
 
-.gs-gar-parts {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-/* (A sled's five parts, a dot each: the marigold ones are fitted, the ringed one is next. The words beside it say it.) */
-.gs-gar-dots {
-  display: inline-flex;
-  flex: none;
-  gap: 6px;
-}
-
-.gs-gar-dots i {
-  width: 12px;
-  height: 12px;
-  border-radius: var(--r-pill);
-  background: rgba(18, 25, 51, 0.5);
-  box-shadow: inset 0 0 0 2px rgba(245, 243, 255, 0.5);
-}
-
-.gs-gar-dots .is-next {
-  box-shadow: inset 0 0 0 2px var(--c-text);
-}
-
-.gs-gar-dots .is-fitted {
-  background: var(--c-gift);
-  box-shadow: none;
+/* (Your best time with the sled: the figure first, as the results say one.) */
+.gs-gar-time {
+  margin-right: 0.45em;
+  color: var(--c-text);
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: var(--fw-display);
+  font-size: 1.35em;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---- the one button, or why there is none ---- */
@@ -351,7 +336,7 @@
 
 .gs-gar-tile.gs-btn {
   display: flex;
-  /* (A short shelf, the six sleds or the towns, fills the tray; a long one scrolls.) */
+  /* (Six pieces fill the tray; a longer row scrolls.) */
   flex: 1 0 clamp(104px, 17.4vmin, 148px);
   flex-direction: column;
   align-items: stretch;
@@ -398,20 +383,12 @@
   width: 100%;
 }
 
-.gs-gar-pic img {
-  transition: opacity var(--dur-enter) var(--ease-out);
-}
-
-.gs-gar-pic img.is-loading {
-  opacity: 0;
-}
-
-.gs-gar-pic:is(.is-scarf, .is-trail, .is-sound, .is-ornament, .is-lamps) {
+.gs-gar-pic:is(.is-scarf, .is-trail, .is-sound, .is-ornament) {
   background: linear-gradient(180deg, #26326a 0%, #3f4a8c 100%);
 }
 
-.gs-gar-tile:is(.is-found, .is-later) .gs-gar-pic > * {
-  opacity: 0.5;
+.gs-gar-tile.is-locked .gs-gar-pic > * {
+  opacity: 0.55;
 }
 
 .gs-gar-pic-word {
@@ -422,27 +399,6 @@
   font-size: clamp(15px, 2.3vmin, 19px);
   line-height: 1.12;
   text-align: center;
-}
-
-/* A town's eight lamps, the lit ones marigold. */
-.gs-gar-pic.is-lamps {
-  grid-template-columns: repeat(4, auto);
-  place-content: center;
-  gap: 5px 14px;
-}
-
-.gs-gar-pic.is-lamps .gs-i {
-  width: clamp(18px, 3.2vmin, 26px);
-  height: clamp(18px, 3.2vmin, 26px);
-  color: rgba(245, 243, 255, 0.34);
-}
-
-.gs-gar-pic.is-lamps .is-lit {
-  color: var(--c-gift);
-}
-
-.gs-gar-pic.is-lamps svg {
-  width: 100%;
 }
 
 .gs-gar-tile-state {
@@ -460,7 +416,7 @@
   white-space: nowrap;
 }
 
-.gs-gar-tile:is(.is-buy, .is-short, .is-new) .gs-gar-tile-state,
+.gs-gar-tile:is(.is-buy, .is-short) .gs-gar-tile-state,
 .gs-gar-tile.is-on .gs-gar-tile-state .gs-i {
   color: var(--c-gift);
 }
@@ -610,18 +566,6 @@
   }
 }
 
-/* (A narrow phone's tile: the town's eight lamps drawn a size down, whole.) */
-@media (max-width: 480px) {
-  .gs-gar-pic.is-lamps {
-    gap: 5px 6px;
-  }
-
-  .gs-gar-pic.is-lamps .gs-i {
-    width: 17px;
-    height: 17px;
-  }
-}
-
 /* ---- a short frame (a phone held sideways, a small window): the tray is one row, its shelves beside its pictures ---- */
 @media (min-aspect-ratio: 1/1) and (max-height: 520px) {
   .gs-gar-ui {
@@ -630,10 +574,6 @@
 
   .gs-gar-more-row {
     margin-top: var(--sp-2);
-  }
-
-  .gs-gar-need {
-    display: none;
   }
 
   .gs-gar-tile.gs-btn {

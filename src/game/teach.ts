@@ -78,6 +78,8 @@ export function taughtRows(h: Counts, seen: Counts, runs: number): HowToRow[] {
   const met = (k: string): boolean => (h[k] ?? 0) > 0 || (seen[k] ?? 0) > 0 || runs > SEASONED_RUNS;
   const out: HowToRow[] = [];
   if (met('steer')) out.push('steer');
+  // (DECISIONS 527: new to every save, as the wall ride below: its tip alone puts it here.)
+  if ((h.tracks ?? 0) > 0 || (seen.tracks ?? 0) > 0) out.push('tracks');
   if (met('crouch')) out.push('crouch');
   if (met('pop')) out.push('jump');
   // (22 December 2026, DECISIONS 504: the signature move. New to every save, so its tip alone puts it here, not runs.)

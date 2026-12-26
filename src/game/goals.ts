@@ -4,11 +4,14 @@ import { heldOn } from './medals';
 import { NAMED_FROM } from './reached';
 import { type SaveData, oldRules } from './save';
 import type { RecentRun } from './spinesave';
-import { homeTime, mountainOpen, nextDuel, withheldRiders } from './twelve';
+import { duelMountain, duelOn, groundTime, mountainOpen, nextDuel, withheldRiders } from './twelve';
+import { gateOn, groundOf } from './gates';
+import { riderByKey } from '../bot/roster';
+import { calledName } from '../ui/deck/twelve';
 import { tr } from '../ui/deck/results';
 import { tt } from '../ui/deck/title';
 import { nb } from '../ui/words';
-import { clock } from './standing';
+import { clock, gapSeconds } from './standing';
 import { nextMountain, openerOf } from './unlock';
 import { medalWord, mountainName, mountainShort } from '../ui/deck/names';
 import { raceName } from '../ui/deck/twelve';
@@ -167,7 +170,7 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
   const next = nextMountain(d);
   if (next && MOUNTAINS[ctx.mi]?.id === next.from.id) {
     const { mountain: to, from } = next;
-    out.push({ kind: 'unlock', text: tr('results.reason.finish', { from: mountainShort(from.id), mountain: mountainShort(to.id) }), short: '', reachable: true, gap: UNLOCK_GAP, names: [mountainName(to.id)], id: to.id });
+    out.push({ kind: 'unlock', text: tr('results.reason.finish', { from: guardOf(from.id), mountain: mountainShort(to.id) }), short: '', reachable: true, gap: UNLOCK_GAP, names: [mountainName(to.id)], id: to.id });
   }
   if (firstFinish(d.runs)) return out;
   // 1. A rematch.
@@ -177,16 +180,17 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
     out.push({ kind: 'rematch', text: tr('results.button.rematch', { rider: l.name }), short: l.seconds !== null ? tr('results.goal.behindS', { s: l.seconds.toFixed(1) }) : tr('results.goal.behindM', { m: Math.round(l.metres ?? 0) }), reachable: near, gap: l.seconds !== null ? l.seconds / 10 : (l.metres ?? 999) / 500, names: [l.name] });
   }
   // 2. The next duel.
-  const nd = nextDuel(d.twelve, open);
+  // (Its guard first, on a mountain whose guard still stands: gates.ts.)
+  const nd = (ctx.mi >= 0 ? duelOn(d.twelve, ctx.mi, open) : null) ?? nextDuel(d.twelve, open);
   if (nd?.kind === 'duel') {
-    const rt = homeTime(nd.rider);
-    const q = quickest(MOUNTAINS[nd.rider.home].id);
+    const rt = groundTime(nd.rider);
+    const q = quickest(MOUNTAINS[groundOf(nd.rider)].id);
     const gap = rt !== null && q !== null ? q - rt : Infinity;
     // (Round 9: the duel's line names where it rides, not the rider's time: a duel is won head to head, and the rider's
     // slower time beside your faster best read as already beaten, DECISIONS 391.)
     // (Round 9: the duel this run just lost, again, is a rematch, said as one.)
     const again = ctx.lostTo?.kind === 'duel' && ctx.lostTo.name === nd.rider.name;
-    out.push({ kind: 'duel', text: tr(again ? 'results.button.rematch' : 'results.button.race', { rider: raceName(nd.rider.name) }), short: mountainShort(MOUNTAINS[nd.rider.home].id), reachable: gap <= REACH_DUEL_S, gap: Number.isFinite(gap) ? Math.max(0, gap) / 10 : 1, names: [nd.rider.name] });
+    out.push({ kind: 'duel', text: tr(again ? 'results.button.rematch' : 'results.button.race', { rider: raceName(nd.rider.name) }), id: MOUNTAINS[duelMountain(nd)].id, short: mountainShort(MOUNTAINS[duelMountain(nd)].id), reachable: gap <= REACH_DUEL_S, gap: Number.isFinite(gap) ? Math.max(0, gap) / 10 : 1, names: [nd.rider.name] });
   }
   // 3. Today's race.
   // (Round 10: not on a new player's first finishes: the Daily is offered from DAILY_FROM_RUNS.)
@@ -208,6 +212,9 @@ export function nextGoals(d: SaveData, ctx: GoalContext): NextGoal[] {
   }
   return out;
 }
+
+/** Who guards a mountain, as a line calls them. */
+const guardOf = (mountain: string): string => calledName(riderByKey(gateOn(mountain)?.rider ?? '')?.name ?? '');
 
 function recentDaily(recent: readonly RecentRun[], day: string): boolean {
   return recent.some((r) => r.k === `daily:${day}`);
@@ -284,10 +291,12 @@ export interface RunGoal {
   medal?: number;
   /** The time to beat, seconds: the rider's here, the medal's, or your best. */
   time?: number;
-  /** The mountain an unlock opens: its id, and its name. */
+  /** The mountain an unlock or a guard beaten opens: its id, and its name. */
   id?: string;
   text?: string;
-  /** How far the rung above is from your best ("0.4 s"). */
+  /** The sled a guard hands over when beaten, by name. */
+  sled?: string;
+  /** How far the rung above, or a friend, is from your best ("0.4 s"). */
   short?: string;
   /** A best set under the rules before round 12's window (save.ts oldRules), marked until beaten. */
   old?: boolean;
@@ -299,10 +308,11 @@ export interface RunGoalInput {
   mi: number;
   day: string;
   board: Board | null;
-  /** A friend's challenge on this mountain (its rider rides). */
+  /** A friend's challenge on this mountain (its rider rides), and how much quicker their run is than your best here, s. */
   friend: string | null;
-  /** The Twelve's duel this run would be, or the last race. */
-  duel: { name: string; time: number | null } | null;
+  friendBy?: number | null;
+  /** The Twelve's duel this run would be, or the last race: the mountain it opens (id) and the sled it wins (its name). */
+  duel: { name: string; time: number | null; opens?: string | null; sled?: string | null } | null;
   final: boolean;
   /** The rider the player called here (the save's), and the one the last results promised a rematch with. */
   called: { name: string; time: number | null } | null;
@@ -320,21 +330,21 @@ const rider = (kind: 'rider' | 'grudge' | 'duel' | 'friend', key: string, r: { n
 /** The run's one goal (the rule above), or null for a run with its own reason (a Daily, a Cup, a Trial, a night). */
 export function runGoal(d: SaveData, i: RunGoalInput): RunGoal | null {
   const k = i.key;
-  if (i.friend) return { kind: 'friend', key: k, name: i.friend };
+  if (i.friend) return { kind: 'friend', key: k, name: i.friend, ...(i.friendBy && i.friendBy > 0 ? { short: gapSeconds(Math.max(1, Math.round(i.friendBy * 10))) } : {}) };
   if (i.mi < 0) return null;
   if (i.short) return { kind: 'short', key: k };
   // (Round 12, r1, n12: a rider's time is said only while your best has not beaten it: "Beat Mila Frost's 1:57.9 here"
   // beside a best of 1:52.2 read as done. The rider is still the goal, by name.)
   const held = d.best[k]?.time ?? 0;
   const unbeaten = (r: { name: string; time: number | null }): { name: string; time: number | null } => (held > 0 && r.time !== null && r.time >= held ? { name: r.name, time: null } : r);
-  if (i.duel) return rider('duel', k, unbeaten(i.duel));
+  if (i.duel) return { ...rider('duel', k, unbeaten(i.duel)), ...(i.duel.opens ? { id: i.duel.opens, text: mountainShort(i.duel.opens) } : {}), ...(i.duel.sled ? { sled: i.duel.sled } : {}) };
   if (i.final) return { kind: 'final', key: k };
   const goals = nextGoals(d, { key: k, mi: i.mi, day: i.day, board: i.board, lostTo: null, duelWon: false, dailyReady: false });
   const unlock = goals.find((g) => g.kind === 'unlock');
   const unlockGoal = (g: NextGoal): RunGoal => {
     const m = MOUNTAINS.find((x) => x.id === g.id);
     const from = m ? openerOf(m) : null;
-    return { kind: 'unlock', key: k, id: g.id, name: from ? mountainShort(from.id) : '', text: g.id ? mountainShort(g.id) : '' };
+    return { kind: 'unlock', key: k, id: g.id, name: from ? guardOf(from.id) : '', text: g.id ? mountainShort(g.id) : '' };
   };
   // (D1: a save's first finish names only what the run showed: the next mountain's ghosts.)
   if (firstFinish(d.runs) && unlock) return unlockGoal(unlock);
@@ -423,12 +433,16 @@ export function runGoalWords(g: RunGoal): string | null {
     case 'short':
       return tt('title.ride.goalShort');
     // (As the title says a race with one of The Twelve, never with the rider's time: round 10, W2.)
-    case 'duel':
-      return g.name ? tt('title.ride.goalDuel', { name: g.name }) : null;
+    // (A guard's race says what beating them opens, or the sled they hand over: DECISIONS 517.)
+    case 'duel': {
+      if (!g.name) return null;
+      const name = calledName(g.name);
+      return g.id && g.text ? tt('title.ride.goalGate', { name, mountain: g.text }) : g.sled ? tt('title.ride.goalSled', { name, sled: g.sled }) : tt('title.ride.goalDuel', { name });
+    }
     case 'final':
       return tt('title.ride.finalWhy');
     case 'friend':
-      return g.name ? tt('title.ride.goalRiderBare', { name: g.name }) : null;
+      return !g.name ? null : g.short ? tt('title.ride.goalFriend', { name: g.name, gap: g.short }) : tt('title.ride.goalRiderBare', { name: g.name });
     default:
       return null;
   }

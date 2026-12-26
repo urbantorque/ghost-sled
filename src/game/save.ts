@@ -3,16 +3,19 @@ import { MissionState, missionDef, missionSlots, newMissionState, topUp, unlocke
 import { type MasteryRecord, readMastery } from './mastery';
 import { type TwelveSave, readTwelve } from './twelve';
 import { type ShelfId, freeItem, isItem, isOrnament } from './garage';
-import { type TrackSave, readTracks } from './tracks';
+import { SLED_SHOP, type TrackSave, readTracks } from './tracks';
 import { isPaint } from './paints';
 import { type AlbumSave, type ChapterSave, type ContractsSave, type FlameSave, type LeagueSave, type LongNightSave, type RankSave, type RecentRun, readAlbum, readChapters, readContracts, readFlame, readLeague, readLongNight, readRank, readRecent, seedXp } from './spinesave';
 import { xpToPage } from './almanac';
 import { readLit } from './lanterns';
 import { type TrialSave, readTrials } from './trial';
-import { dailyKey } from '../sim/mountains';
+import { MOUNTAINS, dailyKey } from '../sim/mountains';
+import { type DayBefore, type DayTries, type FriendRun, loadToday } from './today';
 import { hashString } from '../sim/prng';
-import { UNLOCK_ORDER, type UnlockSave, openByFinish, unlockMark } from './unlock';
-import { isBigRecord, isWindowRecord, recordFromString } from '../sim/replay';
+import { UNLOCK_ORDER, type UnlockSave, openGate, toGates, unlockMark } from './unlock';
+import { sledWonFrom } from './gates';
+import { riderByKey } from '../bot/roster';
+import { isTracksRecord, isWindowRecord, recordFromString } from '../sim/replay';
 import { SIM_VERSION } from '../sim/sim';
 
 // Persistent progress. Stored as one JSON blob through the platform storage (the CrazyGames data
@@ -123,6 +126,9 @@ export interface Settings {
   hints: boolean;
   /** The gamepad's rumble (round 7). A save from before it reads as on. */
   rumble: boolean;
+  /** The Ghost Tracks (DECISIONS 516): let go and the sled comes back to the course by itself, as every run's did before
+   *  them. Off but for a save's first race, unless the player asks for it. */
+  steer?: boolean;
 }
 
 /** The Daily Mountain's record. medal (0 none, 1 bronze, 2 silver, 3 gold), streak and last (the UTC
@@ -145,6 +151,16 @@ export interface SaveData {
   ghostsPassed: number;
   /** The mark on the unlock ladder this save's finishes have reached (unlock.ts); absent until one has. */
   opened?: number;
+  /** Mountains open by beating their guards (gates.ts): set on every save once it has loaded under the rule. */
+  gates?: 1;
+  /** Your best time on each mountain by the sled that set it (seconds, by tracks.ts key), for the garage: DECISIONS 519. */
+  sledBest?: Record<string, Record<string, number>>;
+  /** Today's Race (today.ts, DECISIONS 520): the day's tries, the last day ridden before it, and friends' runs from links. */
+  today?: DayTries;
+  dayBefore?: DayBefore;
+  friends?: FriendRun[];
+  /** Races lost to each of The Twelve since the last win, by roster key: after three they start to slip (gates.ts). */
+  losses?: Record<string, number>;
   runs: number;
   sled: number;
   ownedSleds: number[];
@@ -167,6 +183,9 @@ export interface SaveData {
   runLast?: Record<string, LastRun>;
   /** Round 12 (R2): the rider called on each mountain key (CalledRival). Written only once one is called. */
   rivals?: Record<string, CalledRival>;
+  /** The Ghost Tracks: the track your best run rode on each stretch, by mountain, a digit each (ghosttracks.ts NONE, WIDE,
+   *  NARROW): it lies gold on the snow for you. Written only once a best is ridden on them. */
+  gold?: Record<string, string>;
   archive?: Archive;
   /** Your Climb on each named mountain, by its id. */
   climb?: Record<string, Climb>;
@@ -277,6 +296,7 @@ export function defaultSave(name: string): SaveData {
     daily: { key: '', best: 0, medal: 0, streak: 0, last: '' },
     runDists: {},
     runTimes: {},
+    gates: 1,
   };
 }
 
@@ -580,9 +600,12 @@ export function merge(base: SaveData, p: Partial<SaveData>, today: string): Save
   const ghostsPassed = isNum(p.ghostsPassed) ? p.ghostsPassed : base.ghostsPassed;
   const archive = loadArchive(p.archive);
   const best = loadBest(p.best, archive);
-  // (A save from before finishes opened mountains is given the ones its finishes had earned.)
-  const ladder: UnlockSave = { ghostsPassed, opened: isNum(p.opened) ? Math.max(0, p.opened as number) : 0 };
-  for (const m of UNLOCK_ORDER) if ([best[m.id]?.time, archive.best[m.id]?.time].some((t) => isNum(t) && t > 0)) openByFinish(ladder, m.id);
+  // (A save from before the gates keeps every mountain its ghosts beaten or its finishes had opened: unlock.ts.)
+  const ladder: UnlockSave = { ghostsPassed, opened: isNum(p.opened) ? Math.max(0, p.opened as number) : 0, ...(p.gates === 1 ? { gates: 1 as const } : {}) };
+  if (!ladder.gates) {
+    for (const m of UNLOCK_ORDER) if ([best[m.id]?.time, archive.best[m.id]?.time].some((t) => isNum(t) && t > 0)) openGate(ladder, m.id);
+    toGates(ladder);
+  }
   const d: SaveData = {
     ...base,
     ...p,
@@ -604,10 +627,13 @@ export function merge(base: SaveData, p: Partial<SaveData>, today: string): Save
   };
   if (ladder.opened) d.opened = ladder.opened;
   else delete d.opened;
+  d.gates = 1;
   // (Written only when it holds something: a save with nothing retired keeps its shape.)
   const climb = loadClimb(p.climb, archive);
   if (Object.keys(archive.best).length > 0 || Object.keys(archive.grudge).length > 0 || Object.keys(archive.climb ?? {}).length > 0) d.archive = archive;
   else delete d.archive;
+  // (A finish was a bronze until the gates: a save from then keeps the ones it had.)
+  if (p.gates !== 1) for (const m of MOUNTAINS) if ((best[m.id]?.time ?? 0) > 0 && !climb[m.id]?.medal) climb[m.id] = { ...(climb[m.id] ?? { v: SIM_VERSION }), medal: 1 };
   if (Object.keys(climb).length > 0) d.climb = climb;
   else delete d.climb;
   const cup = loadCup(p.cup, weekOfDay(today));
@@ -632,6 +658,25 @@ export function merge(base: SaveData, p: Partial<SaveData>, today: string): Save
   const twelve = readTwelve(p.twelve);
   if (twelve.beaten.length) d.twelve = twelve;
   else delete d.twelve;
+  // (A rider beaten hands over the sled they rode, whenever they were beaten: gates.ts.)
+  for (const key of twelve.beaten) {
+    const s = sledWonFrom(key);
+    if (s !== null && !d.ownedSleds.includes(s)) d.ownedSleds = [...d.ownedSleds, s];
+  }
+  const sledBest: Record<string, Record<string, number>> = {};
+  if (isObj(p.sledBest))
+    for (const m of MOUNTAINS) {
+      const row = (p.sledBest as Record<string, unknown>)[m.id];
+      if (!isObj(row)) continue;
+      const kept = Object.entries(row as Record<string, unknown>).filter((e): e is [string, number] => SLED_SHOP.some((s) => s.key === e[0]) && isNum(e[1]) && e[1] > 0);
+      if (kept.length) sledBest[m.id] = Object.fromEntries(kept);
+    }
+  if (Object.keys(sledBest).length) d.sledBest = sledBest;
+  else delete d.sledBest;
+  const losses: Record<string, number> = {};
+  if (isObj(p.losses)) for (const [k, v] of Object.entries(p.losses as Record<string, unknown>)) if (riderByKey(k) && isNum(v) && v >= 1 && !twelve.beaten.includes(k)) losses[k] = Math.min(99, Math.floor(v));
+  if (Object.keys(losses).length) d.losses = losses;
+  else delete d.losses;
   loadSpine(d, p, today);
   // The hours picked: mountain ids only, once each, and written only when one is.
   const hours = readHours(p.hours);
@@ -641,8 +686,10 @@ export function merge(base: SaveData, p: Partial<SaveData>, today: string): Save
   if (trials) d.trials = trials;
   else delete d.trials;
   loadShop(d, p);
+  loadGold(d, p);
   loadIntros(d, p);
   loadRunLast(d, p);
+  loadToday(d, p, today, recordOk);
   pruneDaily(d, today);
   return d;
 }
@@ -698,9 +745,21 @@ export function lastRunOf(d: Pick<SaveData, 'runLast' | 'recent'>, key: string):
 
 export { isWindowRecord };
 
+function loadGold(d: SaveData, p: Partial<SaveData>): void {
+  delete d.gold;
+  if (!isObj(p.gold)) return;
+  for (const [k, v] of Object.entries(p.gold as Record<string, unknown>)) if (/^[a-z]{3,20}$/.test(k) && typeof v === 'string' && /^[012]{1,96}$/.test(v)) (d.gold ??= {})[k] = v;
+}
+
+/** The gold a run on this mountain rides with: none unless it was kept for a course of just as many stretches. */
+export function goldFor(d: Pick<SaveData, 'gold'>, key: string, stretches: number): number[] | null {
+  const g = d.gold?.[key];
+  return g && g.length === stretches ? [...g].map(Number) : null;
+}
+
 /** Round 12 (R1): a best kept from before the new rules, marked as the old rules' until it is beaten. Not an "Old
  *  best" (oldBest: a best archived and cleared, whose slot is empty): this best is held and its ghost rides. */
-export const oldRules = (b: Pick<BestRun, 'record'> | null | undefined): boolean => !!b && !isBigRecord(b.record);
+export const oldRules = (b: Pick<BestRun, 'record'> | null | undefined): boolean => !!b && !isTracksRecord(b.record);
 
 /** Round 9 (U4): the title's "New"s, through a reader: a door the title has, a line of words (no markup reaches the
  *  room), each once, the newest kept; written only when it holds something (an old save keeps its shape). */

@@ -46,6 +46,8 @@ import type { Results } from './results';
 import type { Reveal } from './reveal';
 import type { RunUi } from './runui';
 import { Title } from './title';
+import { CountIn } from './countin';
+import { ty } from './deck/today';
 import type { TouchViz } from './touch';
 import { tbo } from './deck/boot';
 
@@ -71,6 +73,7 @@ const DEFAULT_SETTINGS: SettingsModel = { master: 1, music: 0.8, sfx: 1, quality
 export class UI implements GameUI {
   private readonly el: HTMLElement;
   private readonly title: Title;
+  private readonly count: CountIn;
   /** Round 10 (the load2 lane): the run's UI and the results (runui.ts), built once the title is up (loadRun). Until
    *  then a call to them does nothing, and what the title asked of them waits below for them to be built. */
   private run: RunUi | null = null;
@@ -211,6 +214,7 @@ export class UI implements GameUI {
     this.ctx = ctx;
     this.runAt = document.createComment('run');
     this.el.append(this.runAt);
+    this.count = new CountIn(this.el);
     this.title = new Title(this.el, ctx, hd, {
       openSleds: () => this.openGarage(),
       openSettings: () => {
@@ -258,7 +262,7 @@ export class UI implements GameUI {
     const run = (this.runAsk ??= import('./runui').then(
       (m) => {
         // (Round 9: Details' "Open the Garage" takes the title's own way into the garage.)
-        if (!this.run) this.mountRun(new m.RunUi(this.el, this.ctx, this.hd, { openGarage: (piece) => this.openGarage(piece) }, this.runAt, this.resultsAt));
+        if (!this.run) this.mountRun(new m.RunUi(this.el, this.ctx, this.hd, this.runAt, this.resultsAt));
         return true;
       },
       () => {
@@ -341,7 +345,7 @@ export class UI implements GameUI {
    * B always work. The pause card keeps P and Start. Returns true when it closed something.
    */
   private back(): boolean {
-    return !!this.menus?.closeTop() || closeTopSheet();
+    return !!this.menus?.closeTop() || closeTopSheet() || this.title.back();
   }
 
   private markOcc(): void {
@@ -456,6 +460,7 @@ export class UI implements GameUI {
       this.back();
       return false;
     }
+    if (p.b && !menu && !sheet && this.title.back()) return false;
     const res = this.results;
     const scope = menu ?? sheet ?? (res && res.layer.open ? res.layer.el : this.title.layer.open ? this.title.layer.el : null);
     if (!scope) {
@@ -670,6 +675,16 @@ export class UI implements GameUI {
     this.hints?.set(null, this.inputMode, this.learned);
     res?.show(m);
     this.syncInert();
+  }
+
+  /** Three, two, one over the start line of a race a friend's link opened, and who to beat (countin.ts). 0: it starts. */
+  countIn(n: number, line: string | null): void {
+    this.count.show(n > 0 ? String(n) : ty('today.count.go'), line, n <= 0);
+  }
+
+  /** Today's Race's picture is drawn (app.ts). */
+  todayPicture(url: string): void {
+    this.results?.picture(url);
   }
 
   updateResults(m: ResultsModel): void {

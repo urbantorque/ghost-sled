@@ -747,7 +747,11 @@ export class Stages {
           } else x = el + ((er - el) * (k - wing)) / (mid - 1);
           pos.push(x, snowY(c, x, z) + (low ? 0.3 : 0.16) + (out > 0 ? 0.3 + 0.25 * out : 0), -z);
           heat.push(0.2 + 0.14 * out);
-          cover.push(out > 0 ? cv : cm);
+          // (DECISIONS 524: and so is the bank beside it, as far up as a sled rides: a rider on it sank to the waist in
+          // crust, and the lens beside them saw a black slab half the frame wide.)
+          const e = Math.abs(x - cx) - hw;
+          const lim = c.edgeLimit(z);
+          cover.push(cm + (cv - cm) * smooth(lim - 1, lim + 1.5, e));
         }
       }
       for (let r = 0; r + 1 < frows.length; r++) {

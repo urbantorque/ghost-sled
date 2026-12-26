@@ -24,14 +24,13 @@ export const TOP_GIFTS = 100;
 export const STAGE_GIFTS = [0, 10, 15, 25] as const;
 /** The same for the whole run's medals, which ask for more. */
 export const RUN_GIFTS = [0, 20, 30, 50] as const;
-/** Stage medals are kinder than the whole run's (settle.ts MEDAL_PCT): gold matches the pool's median
- *  on that stage, silver the 85th percentile, and bronze is the pool's slowest with a quarter in hand.
- *  So a clean stage golds well before a clean run bronzes, which is the point of them, and the first
- *  bronze comes at about the pace of the 'finish under 3:30' mission (the pool's slowest finish in about
- *  2:30, so a bronze any tighter asks a new rider for a pace no mission has taught them yet). */
+/** Stage medals are kinder than the whole run's (settle.ts MEDAL_PCT): gold matches the pool's median on that stage, silver
+ *  the 65th percentile and bronze the 85th, the slow riders who fill the pool's end counted. So a clean stage golds well
+ *  before a clean run bronzes, which is the point of them. (DECISIONS 517: bronze was the slowest rider's time and a
+ *  quarter more, two to three minutes on the Ghost Tracks' stages of 30 to 60 s: a medal for crossing the line.) */
 export const STAGE_GOLD_PCT = 0.5;
-export const STAGE_SILVER_PCT = 0.85;
-export const STAGE_BRONZE_K = 1.25;
+export const STAGE_SILVER_PCT = 0.65;
+export const STAGE_BRONZE_PCT = 0.85;
 /** A rung missed by less than this (s) is worth saying, on the results' one line. */
 export const NEAR_RUNG_S = 2;
 /** A stage gold missed by this much or less (s) is too. */
@@ -80,7 +79,7 @@ export function stageThresholds(times: readonly number[]): MedalThresholds | nul
   const xs = times.filter((v) => Number.isFinite(v) && v > 0).sort((a, b) => a - b);
   if (xs.length === 0) return null;
   const tenth = (v: number): number => Math.round(v * 10) / 10;
-  const b = tenth(xs[xs.length - 1] * STAGE_BRONZE_K);
+  const b = tenth(pctAt(xs, STAGE_BRONZE_PCT));
   const s = Math.min(b - MEDAL_GAP_S, tenth(pctAt(xs, STAGE_SILVER_PCT)));
   return [b, s, Math.min(s - MEDAL_GAP_S, tenth(pctAt(xs, STAGE_GOLD_PCT)))];
 }
@@ -168,6 +167,8 @@ export interface ClimbRun {
    *  times). On the first ride the ladder places you and pays no rungs (you are paid for climbing it), and the stage
    *  medals open from the second. Left out, as before round 8. */
   rides?: number;
+  /** The rider who guards this mountain is beaten, on this run or before it (gates.ts). */
+  guardBeaten?: boolean;
 }
 
 export interface ClimbOutcome {
@@ -226,14 +227,12 @@ export function settleClimb(d: SaveData, key: string, board: Board, version: num
   // the coast) still has its rungs paid at the next settle, as before F3.)
   const mark = boardMark(board);
   const lift = (c: Climb): Climb => (c.b !== mark && c.rung !== undefined && held.rank !== null && held.rank < c.rung ? { ...c, rung: held.rank, ...(held.top ? { top: true } : {}) } : c);
-  // (DECISIONS 512: a finish is a bronze, so a save that had already finished here holds one, whatever its Climb says, as
-  // medals.ts heldOn counts it: this run neither wins it nor is paid for it.)
-  const bronze = (c: Climb): Climb => (run.bestBefore && run.bestBefore.time !== null && !c.medal ? { ...c, medal: 1 } : c);
-  const start: Climb = bronze(atStart ? lift(atStart) : { v: version, b: mark, ...(placed.rank !== null ? { rung: placed.rank } : {}), ...(placed.top ? { top: true } : {}) });
+  const start: Climb = (atStart ? lift(atStart) : { v: version, b: mark, ...(placed.rank !== null ? { rung: placed.rank } : {}), ...(placed.top ? { top: true } : {}) });
   const kept = d.climb?.[key];
-  const was: Climb = bronze(lift(kept ?? start));
+  const was: Climb = lift(kept ?? start);
   const stageMedals = stageSeconds(run.ticks).map((s, i) => (run.rides !== undefined && run.rides < 2 ? 0 : stageMedal(s, board.stages[i] ?? null)));
-  const runMedal = board.run ? medalFor(run.standing.time, board.run) : 0;
+  // (Its guard beaten is the mountain's bronze, whatever the clock: gates.ts, DECISIONS 517.)
+  const runMedal = Math.max(board.run ? medalFor(run.standing.time, board.run) : 0, run.guardBeaten && run.standing.time !== null ? 1 : 0);
   const c: Climb = { ...was, v: version, b: mark };
   c.stages = Array.from({ length: STAGES }, (_, i) => Math.max(was.stages?.[i] ?? 0, stageMedals[i] ?? 0));
   if (Math.max(was.medal ?? 0, runMedal) > 0) c.medal = Math.max(was.medal ?? 0, runMedal);
@@ -288,7 +287,7 @@ export function climbMoment(o: ClimbOutcome, mountain: string, held: { stages: n
 export interface NextMedal {
   /** 0 to 2, or STAGES for the whole run. */
   at: number;
-  /** 2 silver, 3 gold (a bronze is the line's: medals.ts). */
+  /** 2 silver, 3 gold (a bronze is the guard's: medals.ts). */
   medal: number;
   /** The time that takes it, seconds. */
   time: number;

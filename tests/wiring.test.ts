@@ -10,6 +10,7 @@ import { settleSpine, type SpineRun } from '../src/game/rank';
 import { defaultSave, type SaveData } from '../src/game/save';
 import { readAlbum, readRank } from '../src/game/spinesave';
 import { FINISH_Z } from '../src/game/standing';
+import { gateOn } from '../src/game/gates';
 import { KING, TWELVE, duelMountain, nextDuel } from '../src/game/twelve';
 import { cupSeed } from '../src/game/cup';
 import { HOME_RIDERS, ROSTER } from '../src/bot/roster';
@@ -217,51 +218,74 @@ describe('the title reel on the new mountains', () => {
       // every other pick is the same with the rule or without it.)
       const plain = reelField(names, m.id);
       expect(field, m.id).toEqual(plain.map((i) => (names[i] === KING.name ? i + 1 : i)));
-      if (!NEW.includes(m.id)) expect(plain, m.id).toEqual(REEL_FIELD.map((f) => Math.floor(names.length * f)));
+      if (!NEW.includes(m.id) && m.id !== 'pinecrest') expect(plain, m.id).toEqual(REEL_FIELD.map((f) => Math.floor(names.length * f)));
     }
     // Where he stands on a pick, the next rider up the pool rides in his place.
     const names = Array.from({ length: 50 }, (_, i) => (i === 30 ? KING.name : `rider ${i}`));
-    expect(reelField(names, 'pinecrest', [KING.name])).toEqual([31, 36, 42]);
-    expect(reelField(names, 'pinecrest')).toEqual([30, 36, 42]);
+    expect(reelField(names, 'frostfang', [KING.name])).toEqual([31, 36, 42]);
+    expect(reelField(names, 'frostfang')).toEqual([30, 36, 42]);
     expect(reelField([], 'pinecrest')).toEqual([0, 0, 0]);
   });
 
-  it('on Gablefall rides the roofs through the shot it is composed for: each rider on them 90% of the stretch or more', () => {
+  // (DECISIONS 516: on the Ghost Tracks the quick riders leap from row to row over the street, so what is held is that none
+  // is down in it, between the fronts: a seventh of the stretch at the most.)
+  it('on Gablefall rides the roofs and the air over the street through the shot it is composed for, never down in the street', () => {
     const shot = TITLE_SHOTS.gablefall;
     const ghosts = pool('gablefall');
     const field = reelField(ghosts.map((x) => x.name), 'gablefall', [KING.name]);
     expect(new Set(field).size).toBe(3);
     for (const i of field) {
       let n = 0;
-      let roof = 0;
+      let street = 0;
       replayRecord(recordFromString(ghosts[i].record)!, (sim) => {
         const s = sim.s;
         if (s.z < shot.from || s.z > shot.to || s.finished) return;
         n++;
         const c = sim.course;
         const gy = c.ground(s.x, s.z);
-        if (c.streetAt(s.z) !== null && s.tumble === 0 && gy - c.baseY(s.z) >= 1.5 && s.y >= gy - 0.05) roof++;
+        if (c.streetAt(s.z) !== null && gy - c.baseY(s.z) < 1.5 && s.y - gy < 1.5) street++;
       });
-      expect(roof / n, ghosts[i].name).toBeGreaterThanOrEqual(0.9);
+      expect(n, ghosts[i].name).toBeGreaterThan(0);
+      expect(street / n, ghosts[i].name).toBeLessThanOrEqual(0.15);
+    }
+  });
+});
+
+describe('the title reel in Pinecrest\'s old town (DECISIONS 526)', () => {
+  it('follows three riders who take the street down its middle, so the lens beside them stands clear of the house fronts', () => {
+    const shot = TITLE_SHOTS.pinecrest;
+    const ghosts = withSlowRiders(JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', 'ghosts', 'pinecrest.json'), 'utf8')).ghosts, 'pinecrest');
+    const field = reelField(ghosts.map((x) => x.name), 'pinecrest', [KING.name]);
+    expect(new Set(field).size).toBe(3);
+    for (const i of field) {
+      let most = 0;
+      replayRecord(recordFromString(ghosts[i].record)!, (sim) => {
+        const s = sim.s;
+        if (s.z < shot.from + 50 || s.z > 3870 || s.finished) return;
+        most = Math.max(most, Math.abs(s.x - sim.course.centerX(s.z)));
+      });
+      expect(most, ghosts[i].name).toBeGreaterThan(0);
+      expect(most, ghosts[i].name).toBeLessThan(6.5);
     }
   });
 });
 
 describe('nothing reaches a new mountain where it should not', () => {
-  it('The Twelve stay twelve, every one at home on the five, so no duel is ever ridden on a new mountain', () => {
+  // (DECISIONS 517: three of them each guard a new mountain now, so the one duel ridden on it is its guard's.)
+  it('The Twelve stay twelve, every one at home on the five, and the one duel on a new mountain is its guard\'s', () => {
     expect(TWELVE).toHaveLength(12);
     for (const r of TWELVE) expect(r.home, r.name).toBeLessThan(5);
-    // With every mountain open, the ladder walks the five's ground only.
-    const seen = new Set<string>();
+    const seen = new Map<string, string[]>();
     const t = { beaten: [] as string[] };
     for (let k = 0; k < 12; k++) {
       const next = nextDuel(t, () => true);
       if (!next) break;
-      seen.add(MOUNTAINS[duelMountain(next)].id);
       if (next.kind !== 'duel') break;
+      const id = MOUNTAINS[duelMountain(next)].id;
+      seen.set(id, [...(seen.get(id) ?? []), next.rider.key]);
       t.beaten.push(next.rider.key);
     }
-    for (const id of NEW) expect(seen.has(id)).toBe(false);
+    for (const id of NEW) expect(seen.get(id), id).toEqual([gateOn(id)!.rider]);
   });
 
   it('no Daily and no Cup to 2040 is built as a new mountain: they stay the four', () => {

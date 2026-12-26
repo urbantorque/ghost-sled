@@ -109,15 +109,15 @@ describe('an old save meets the last run', () => {
 const replayReader = replay.isWindowRecord;
 
 /** A short record as the game writes one, under round 11's rules and, with `window`, f2's window beside them. */
-function ridden(window: boolean, core = false, big = false): string {
+function ridden(window: boolean, core = false, big = false, tracks = false): string {
   const r = new InputRecorder();
   for (let i = 0; i < 120; i++) r.push(i % 30 < 15 ? 1 : 0);
-  return recordToString({ seed: MOUNTAINS[0].seed, chaos: { mood: 0, event: 0, seed: 7 }, sled: 0, mech: { lines: false }, ...(window ? { window: true } : {}), ...(core ? { core: true } : {}), ...(big ? { big: true } : {}), inputs: r.encode(), ticks: r.tickCount, score: 10, distance: 100, name: 'Lab' } as unknown as RunRecord);
+  return recordToString({ seed: MOUNTAINS[0].seed, chaos: { mood: 0, event: 0, seed: 7 }, sled: 0, mech: { lines: false }, ...(window ? { window: true } : {}), ...(core ? { core: true } : {}), ...(big ? { big: true } : {}), ...(tracks ? { tracks: {} } : {}), inputs: r.encode(), ticks: r.tickCount, score: 10, distance: 100, name: 'Lab' } as unknown as RunRecord);
 }
 
-/** The run's goal on a save whose mountains are all open by ghosts and whose best here holds this record. */
+/** The run's goal on a save whose mountains are all open and whose best here holds this record. */
 function bestGoal(record: string): ReturnType<typeof runGoal> {
-  const d = { ...defaultSave('Window'), runs: 10, ghostsPassed: 999 };
+  const d = { ...defaultSave('Window'), runs: 10, ghostsPassed: 999, opened: 999 };
   d.best.pinecrest = { score: 100, distance: 4560, record, time: 130 };
   return runGoal(d, { key: 'pinecrest', mi: 0, day: '2026-12-11', board: null, friend: null, duel: null, final: false, called: null, rematch: null, grudge: null });
 }
@@ -127,9 +127,11 @@ describe('the old rules’ mark', () => {
     expect(isWindowRecord).toBe(replayReader);
   });
 
-  // (DECISIONS 507: the big walls are today's rules, so a best ridden without them is old now, the core ride's too.)
-  it('a record ridden with the big walls is no old best; the core ride’s, the window’s, the older ones’ and an empty one are', () => {
-    const w = ridden(true, true, true);
+  // (DECISIONS 507: the big walls are today's rules, so a best ridden without them is old now, the core ride's too. 516: the
+  // Ghost Tracks are now, so the big walls' is old with them.)
+  it('a record ridden on the Ghost Tracks is no old best; the big walls’, the core ride’s, the window’s, the older ones’ and an empty one are', () => {
+    const w = ridden(true, true, true, true);
+    expect(oldRules({ record: ridden(true, true, true) })).toBe(true);
     expect(oldRules({ record: ridden(true, true) })).toBe(true);
     expect(oldRules({ record: ridden(true) })).toBe(true);
     expect(oldRules({ record: w })).toBe(false);

@@ -20,6 +20,7 @@
 import { ChaosEvent } from './chaos';
 import { bank } from './courseparts';
 import { smoothstep } from './dmath';
+import { type KitSpan, type KitTracks, fillSpans, partAt } from './ghosttracks';
 import type { Chunk, Course, Layout, Section, SectionKind, Surface } from './course';
 import type { Kit, KitBeat, KitPlan, KitRider } from './kit';
 import type { Rng } from './prng';
@@ -365,6 +366,23 @@ export function cliffEdgeX(c: Course, z: number): number {
 
 export const GULLHAVEN_KIT: Kit = {
   id: 'gullhaven',
+
+  // (The Ghost Tracks: at each gully the wide one keeps to the path round its head and the narrow one goes over it.)
+  trackSpans(c: Course): KitSpan[] {
+    const own = laid(c).gullies.map((g) => {
+      const sp = gullySpan(g);
+      return { z0: Math.round(sp.z0), z1: Math.round(sp.z1), kind: 'air' as const, side: 1 as const };
+    });
+    return fillSpans(c.seed, own, c.finishZ);
+  },
+
+  tracks(c: Course, z: number, s: KitSpan): KitTracks {
+    const a = at(c, z);
+    const g = a.g ?? gullyAt(c, z);
+    const wide = a.cx - 1.4 * partAt((z - s.z0) / (s.z1 - s.z0), 0.25);
+    if (!g) return { wide, narrow: wide, wideOn: true, narrowOn: false };
+    return { wide, narrow: boldX(c, g, z), wideOn: true, narrowOn: z < g.zL + 1 || z > g.zL + g.mouth + 24 };
+  },
   layout: GULLHAVEN_LAYOUT,
 
   compose(c: Course, rng: Rng, blendOf: (k: SectionKind, prev: SectionKind | null) => number): KitBeat[] {

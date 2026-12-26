@@ -150,13 +150,19 @@ export const TIP_RETIRE_RUNS = 3;
  *  BACK_REST_S. */
 export const OFF_RUN_S = 1;
 export const BACK_REST_S = 4;
-export const TIPS: readonly HintKind[] = ['dash', 'charm', 'wall', 'draft', 'line', 'lineMissed', 'gift', 'combo', 'lights'];
+export const TIPS: readonly HintKind[] = ['dash', 'charm', 'wall', 'tracks', 'draft', 'line', 'lineMissed', 'gift', 'combo', 'lights'];
 /** The gate's tip shows from this far out (m, about 2 s at speed), and not once it is this close. */
 export const GATE_TIP_M = 60;
 export const GATE_LATE_M = 12;
 /** (22 December 2026, DECISIONS 504) A lit wall's tip: from this far out (m) until this far along it. */
 export const WALL_TIP_M = 85;
 export const WALL_TIP_PAST_M = 25;
+/** (DECISIONS 527) The tracks' tip: once the sled has been this long (s) on open snow with a track in reach, this far (s)
+ *  into a run (on run 1, once the first twenty seconds have had their two lessons); held in a track this long, it is done. */
+export const TRACKS_OFF_S = 1.5;
+export const TRACKS_AFTER_S = 6;
+export const TRACKS_AFTER_RUN1_S = 20;
+export const TRACKS_HELD_S = 1;
 /** On a big wall, the jump's lesson from this far up it (0 to 1). */
 export const WALL_JUMP_AT = 0.5;
 /** No lesson from this long (s) before the finish line. */
@@ -178,11 +184,11 @@ export const PIECE_SHOWS = 3;
 export const PIECE_FLIGHT_S = 0.5;
 /** The run (0-based, the save's runs before it) each lesson belongs to. (Round 11: the boost from run 1, at its first
  *  quiet lit cell; the gate and the wake from run 2.) */
-export const LESSON_RUN: Readonly<Partial<Record<HintKind, number>>> = { steer: 0, crouch: 0, pop: 0, dash: 0, stomp: 2, drift: 3, spin: 3, flip: 3, draft: 1, charm: 1, wall: 0, line: 0, lineMissed: 0, gift: 0, combo: 0, lights: 0 };
+export const LESSON_RUN: Readonly<Partial<Record<HintKind, number>>> = { steer: 0, crouch: 0, pop: 0, dash: 0, stomp: 2, drift: 3, spin: 3, flip: 3, draft: 1, charm: 1, wall: 0, tracks: 0, line: 0, lineMissed: 0, gift: 0, combo: 0, lights: 0 };
 /** From run 4, one of these a run, in this order. (Round 11: the wake left for run 2's tip.) */
 export const LATE: readonly HintKind[] = ['drift', 'spin', 'flip'];
 /** Times the player must do each to have learned it (the save's lesson counts). */
-const LEARN: Readonly<Partial<Record<HintKind, number>>> = { steer: 1, crouch: 1, pop: 1, dash: 1, stomp: 2, drift: 1, spin: 1, flip: 1, draft: 1, charm: 1, wall: 2, line: 1, lineMissed: 1, gift: 1, combo: 1, lights: 1 };
+const LEARN: Readonly<Partial<Record<HintKind, number>>> = { steer: 1, crouch: 1, pop: 1, dash: 1, stomp: 2, drift: 1, spin: 1, flip: 1, draft: 1, charm: 1, wall: 2, tracks: 1, line: 1, lineMissed: 1, gift: 1, combo: 1, lights: 1 };
 
 /** The lifetime lesson counts (save.hints). */
 export type HintCounts = Partial<Record<HintKind, number>>;
@@ -246,6 +252,9 @@ export interface HintFrame {
   busy?: boolean;
   /** Round 11: metres to the next charm gate not yet ridden (Infinity with none). */
   gateIn?: number;
+  /** In a ghost's track; and seconds on open snow with one in reach (app.ts offTracksFor). */
+  onTracks?: boolean;
+  offTracks?: number;
   /** Metres to the next lit wall (core.ts), or along it (under 0); Infinity with none. */
   wallIn?: number;
   /** Round 11 (first2): the run's start is held for its first gate (app.ts liftStart): the gate's is the only tip. */
@@ -335,6 +344,7 @@ export class HintCoach {
   private air = 0;
   /** Round 11: seconds in a ghost's wake without a break (the wake's tip is done once it is held). */
   private wakeFor = 0;
+  private trackFor = 0;
   /** Round 11 (clear3): the lens has come to the rider this run (LENS_NEAR_M); kept once it has. */
   private lensIn = false;
   /** Round 11 (clear3): seconds since run 1's three lessons were done (COMBO_AFTER_S). */
@@ -354,6 +364,7 @@ export class HintCoach {
     this.lastWards = undefined;
     this.boostFor = 0;
     this.wakeFor = 0;
+    this.trackFor = 0;
     this.lensIn = false;
     this.doneFor = 0;
     this.shown = null;
@@ -482,6 +493,13 @@ export class HintCoach {
     const wallIn = f.wallIn ?? Infinity;
     const wallNow = wallIn <= WALL_TIP_M && wallIn > -WALL_TIP_PAST_M;
     if (!want && open('wall') && firstDone && wallNow && (up('wall') || (shows('wall') < LIP_SHOWS && wallIn > 20 && quiet('wall')))) want = 'wall';
+
+    // The tracks (DECISIONS 527): "Tracks are faster" to a rider on open snow beside one: the snow shows where they run, and
+    // nothing said why to ride there. Held in one with it up, it is done.
+    this.trackFor = f.onTracks === true ? this.trackFor + f.dt : 0;
+    if (up('tracks') && this.trackFor >= TRACKS_HELD_S && !known('tracks')) learned.push('tracks');
+    const tracksLeft = up('tracks') ? this.upFor('tracks') < TIP_UP_S : shows('tracks') < TIP_SHOWS && (f.offTracks ?? 0) >= TRACKS_OFF_S && f.timer >= (f.runs >= 1 ? TRACKS_AFTER_S : TRACKS_AFTER_RUN1_S);
+    if (!want && open('tracks') && !learned.includes('tracks') && tracksLeft && steerDone && quiet('tracks')) want = 'tracks';
 
     // The boost (round 11: from run 1): a lantern lit, run 1's lessons done, a quiet moment on the snow.
     if (f.dashed && !known('dash')) learned.push('dash');
@@ -635,7 +653,7 @@ export class HintCoach {
         (s === 'crouch' && learned.includes('crouch')) ||
         (s === 'dash' && f.dashed === true) ||
         (s === 'drift' && f.drifting) ||
-        ((s === 'draft' || s === 'line' || s === 'lineMissed' || s === 'gift' || s === 'lights') && learned.includes(s)) ||
+        ((s === 'draft' || s === 'tracks' || s === 'line' || s === 'lineMissed' || s === 'gift' || s === 'lights') && learned.includes(s)) ||
         (s === 'combo' && f.comboPaid === true && f.tumbling !== true && ((h.combo ?? 0) >= (LEARN.combo ?? 1) || learned.includes('combo'))));
     const over =
       s !== null &&

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { ResultsGhost, ResultsModel, RewardCard } from '../src/ui/contract';
+import type { ResultsGhost, ResultsModel, ResultsRival, RewardCard } from '../src/ui/contract';
 import { rankBar } from '../src/game/spineview';
 import { xpToPage } from '../src/game/almanac';
 import { trackAt } from '../src/game/medals';
-import { STORY_TIMING, SettleOnce, nearLine, nextLine, storyButton, storyReward } from '../src/ui/sequence';
+import { STORY_TIMING, SettleOnce, factText, nearLine, nextLine, resultsMoment, storyButton, storyReward, storyRow } from '../src/ui/sequence';
 
 // The results' story (DECISIONS 513): one sentence, one gap, one button, and a card only when the run opened something,
 // won a medal, or was a save's first. These pin what each says and when it lands.
@@ -100,20 +100,54 @@ describe('the timeline', () => {
 });
 
 describe('the one card', () => {
+  const rival = (over: Partial<ResultsRival>): ResultsRival => ({
+    name: 'Bram', duel: true, accent: '#FFC59E', won: false, gap: 5.4, curve: [0, 0.2, 0.4, 1, 2, 4.4, 5, 5.4], step: 600, finishZ: 4200,
+    bad: { from: 2400, to: 3000, z: 2700, lost: 2.4, cause: 'fall' as const, name: 'The Ice Bridge' }, opens: null, sled: null, wins: null, losses: 1, ...over,
+  });
   const prize = (kind: RewardCard['kind'], name: string, more: Partial<RewardCard> = {}): RewardCard => ({ kind, name, page: 1, chapter: null, ...more });
   const FROST = { id: 'frostfang', name: 'Frostfang Glacier', biome: 'glacier' as const, tagline: '' };
   const rose = (from: number, to: number, opened: RewardCard[] = []): NonNullable<ResultsModel['spine']> => ({ ...spineStub(), before: rankBar(trackAt(from)), after: rankBar(trackAt(to)), opened });
   const ladder = (stages: number[], run: number, fresh: number[]): ResultsModel['ladder'] => ({ medals: { stages, run }, fresh }) as unknown as ResultsModel['ladder'];
 
-  it('is a mountain first, and says what else opened', () => {
+  it('is a mountain before anything the medals opened, and lists nothing beside it', () => {
     const r = storyReward(model({ runs: 3, unlockedMountains: [FROST], spine: rose(0, 3, [prize('hour', 'Pinecrest at night')]) }));
-    expect(r).toMatchObject({ kind: 'mountain', mountain: { id: 'frostfang' } });
-    expect((r as { line: string }).line).toMatch(/^Also opened: Pinecrest at night/);
+    expect(r).toMatchObject({ kind: 'mountain', mountain: { id: 'frostfang' }, line: null });
+  });
+
+  it('is the sled a rider handed over before that, with what it does and what else opened', () => {
+    const r = storyReward(model({ runs: 3, unlockedMountains: [FROST], rival: rival({ won: true, gap: -1.2, sled: { id: 2, name: 'Lodge Toboggan' } }) }));
+    expect(r).toMatchObject({ kind: 'sled', id: 2, name: 'Lodge Toboggan', line: 'Frostfang is open too.' });
+    expect((r as { does: string }).does).toMatch(/Nothing knocks it over/);
+  });
+
+  it('is the gap to the rider raced on any other run, with one row for what beating them opens', () => {
+    const m = model({ runs: 3, rival: rival({}), nextGoal: { kind: 'duel', key: 'pinecrest', name: 'Bram Oakhollow', id: 'frostfang', text: 'Frostfang' } as never });
+    expect(storyReward(m)).toMatchObject({ kind: 'gap', rival: { name: 'Bram' } });
+    expect(storyRow(m)).toEqual({ kind: 'lock', text: 'Beat Bram to open Frostfang Glacier' });
+    // (Nothing to open: the medal this run won takes the row; and with neither, no row.)
+    expect(storyRow(model({ runs: 9, rival: rival({}), ladder: ladder([1, 3, 0], 1, [1]), spine: rose(4, 6) }))).toMatchObject({ kind: 'medal', medal: 3, text: 'Gold in Stage 2' });
+    expect(storyRow(model({ runs: 9, rival: rival({}) }))).toBeNull();
+    // (Too short a run to draw: no gap.)
+    expect(storyReward(model({ runs: 9, rival: rival({ curve: [0, 0.2] }) }))).toBeNull();
+  });
+
+  it('says who won, by how much, and where it was lost', () => {
+    const fin = { seconds: 141.2, medal: 0, splits: [], bestTime: null, newBest: false };
+    const lost = resultsMoment(model({ finish: fin, rival: rival({}) }));
+    expect(lost).toMatchObject({ kind: 'finish', figure: 'Bram won by 5.4', who: { name: 'Bram' } });
+    expect(plain(factText(lost.fact!))).toBe('You lost the most at the Ice Bridge, when you fell');
+    const won = resultsMoment(model({ finish: fin, rival: rival({ won: true, gap: -1.24 }) }));
+    expect(won).toMatchObject({ kind: 'win', figure: 'You beat Bram' });
+    expect(plain(factText(won.fact!))).toBe('By 1.2 s, in 2:21.2');
+    expect(storyButton(model({ finish: fin, rival: rival({}) }))).toMatchObject({ label: 'Again', why: 'Bram is waiting at the top' });
+    expect(storyButton(model({ finish: fin, rival: rival({ won: true, gap: -1.2, sled: { id: 2, name: 'Lodge Toboggan' } }), unlockedMountains: [FROST] }))).toMatchObject({ label: 'Ride It', why: 'On Frostfang' });
+    // (A race with nobody of The Twelve keeps your place as its headline.)
+    expect(resultsMoment(model({ finish: fin, rival: rival({ duel: false }) })).who).toBeUndefined();
   });
 
   it('then what the medals opened, the biggest first, gifts never a card of their own', () => {
-    const r = storyReward(model({ runs: 9, spine: rose(8, 10, [prize('hour', 'Pinecrest at night'), prize('sled', 'A new sled')]) }));
-    expect(r).toMatchObject({ kind: 'prize', name: 'A new sled', line: 'Also opened: Pinecrest at night' });
+    const r = storyReward(model({ runs: 9, spine: rose(8, 10, [prize('hour', 'Pinecrest at night'), prize('open', 'Lanternfall Summit')]) }));
+    expect(r).toMatchObject({ kind: 'prize', reward: { kind: 'open' } });
     expect(storyReward(model({ runs: 9, spine: rose(8, 10, [prize('gifts', '100 gifts')]) }))).toBeNull();
   });
 
@@ -137,9 +171,8 @@ describe('the one card', () => {
     expect(nextLine(model({ runs: 9, spine: { ...spineStub(), after: rankBar(xpToPage(50)) } }))).toBeNull();
   });
 
-  it('tells a first run what the lantern is for, and a second with nothing else to say', () => {
-    expect(storyReward(model({ runs: 1, ladder: ladder([1, 0, 0], 0, [0]), spine: rose(0, 1) }))).toEqual({ kind: 'lantern' });
-    expect(storyReward(model({ runs: 2, spine: spineStub() }))).toEqual({ kind: 'lantern' });
+  it('is nothing on a run with nothing to show', () => {
+    expect(storyReward(model({ runs: 1, spine: spineStub() }))).toBeNull();
     expect(storyReward(model({ runs: 2, ladder: ladder([2, 0, 0], 0, [0]), spine: rose(1, 2) }))).toMatchObject({ kind: 'medal' });
   });
 

@@ -17,12 +17,9 @@ export const BOOKS = {
   'books.prize.rival': 'a rival to race until beaten',
   'books.prize.longNight': 'the Long Night',
   'books.prize.trials': 'the Trial each week',
-  'books.prize.sled': 'the {name}',
-  'books.prize.newSled': 'a new sled',
   'books.prize.mirror': '{mountain}, mirrored',
   'books.prize.hour': '{name}',
   'books.prize.flourish': 'a new look for {trick}',
-  'books.prize.piece': 'the {name} {shelf}',
   'books.prize.title': '{name}, a title to wear',
   'books.prize.gifts': { one: '1 gift', other: '{n} gifts' },
   'books.prize.legs': '{n} legs of the Long Night',
@@ -31,10 +28,6 @@ export const BOOKS = {
   // (Round 10, wave B, DECISIONS 425: a level ahead that opens Lanternfall names the other way in beside it.)
   'books.prize.openOr': '{prize} (or beat {n} of The Twelve)',
   'books.prize.and': '{list} and {last}',
-  'books.shelf.scarf': 'scarf',
-  'books.shelf.trail': 'trail',
-  'books.shelf.paint': 'paint',
-  'books.shelf.ornament': 'ornament',
   // (A level ahead whose prize's system is not named yet.)
   'books.prize.later': 'Something new to ride',
   // ---- what a reward is called on its card (game/almanac.ts rewardName): prizeWords reads this form, a screen its words
@@ -46,8 +39,6 @@ export const BOOKS = {
   'books.reward.rival.name': 'Call your rival',
   'books.reward.longNight.name': 'The Long Night',
   'books.reward.trials.name': 'Trials',
-  'books.reward.sled.name': 'The {name}',
-  'books.reward.newSled.name': 'A new sled',
   'books.reward.mirror.name': 'Mirror {mountain}',
   'books.reward.flourish.name': 'A flourish for {trick}',
   'books.reward.title.name': 'Title: {name}',
@@ -59,8 +50,6 @@ export const BOOKS = {
   'books.card.charm': 'The {name} power-up',
   // (Round 10, wave B: the title's name in quotes, so a list of what opened reads it as one thing.)
   'books.card.title': 'The “{name}” title',
-  'books.card.piece': 'The {name} {shelf}',
-  'books.card.pieceBare': 'The {name}',
   // (Where an owed reward comes from, on its card.)
   'books.reward.fromBook': 'A medal reward',
   'books.reward.fromRiders': 'For beating the riders of {mountain}',
@@ -70,7 +59,6 @@ export const BOOKS = {
   'books.month.head': 'This Month: ',
   'books.month.line': '{line}. You have {page} of its {of} rewards. {xp} XP to its next one.',
   'books.month.done': '{line}. You have all {of} of its rewards.',
-  'books.month.set': 'This month’s set',
   'books.month.aria': 'This month: {name}',
   'books.level': 'Level',
   'books.level.toGo': '{xp} XP to go',
@@ -174,7 +162,6 @@ interface Prize {
   kind?: string;
   name: string;
   mountain?: string;
-  shelf?: string;
 }
 
 /** A prize in words a player knows, or null while its system is not named (reached.ts). `lower` keeps the first
@@ -198,19 +185,12 @@ function prizeLowerWords(p: Prize, r: Reach): string | null {
       if (/rival/i.test(n)) return r.almanac ? tb('books.prize.rival') : null;
       if (/long night/i.test(n)) return r.longNight ? tb('books.prize.longNight') : null;
       return r.trial ? tb('books.prize.trials') : null;
-    case 'sled':
-      return /^A new sled$/.test(n) ? tb('books.prize.newSled') : tb('books.prize.sled', { name: n.replace(/^The /, '') });
     case 'mirror':
       return r.mirror ? tb('books.prize.mirror', { mountain: n.replace(/^Mirror /, '') }) : null;
     case 'hour':
       return r.hours ? tb('books.prize.hour', { name: n.replace(/ (at|in|by) (.+)$/, (_, a: string, b: string) => ` ${a} ${b.toLowerCase()}`) }) : null;
     case 'flourish':
       return r.mirror ? tb('books.prize.flourish', { trick: n.replace(/^A flourish for /, '') }) : null;
-    case 'garage': {
-      // (A piece's card carries its shelf, spineview.ts card.)
-      const shelf = p.shelf;
-      return shelf && `books.shelf.${shelf}` in BOOKS ? tb('books.prize.piece', { name: n, shelf: tb(`books.shelf.${shelf}` as keyof typeof BOOKS) }) : n;
-    }
     case 'title':
       return r.mirror ? tb('books.prize.title', { name: n.replace(/^Title: /, '') }) : null;
     case 'gifts':

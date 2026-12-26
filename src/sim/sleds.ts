@@ -1,5 +1,7 @@
 // Sleds and their deliberately tiny traits. Every sled is a sidegrade: each bonus is paid for.
 
+import { RIDES, SLED } from './ghosttracks';
+
 export interface SledDef {
   id: number;
   key: string;
@@ -57,6 +59,13 @@ export const SLEDS: readonly SledDef[] = [
   { ...BASE, id: 4, key: 'wisp', name: 'Wisp', trait: 'Drafts 30% stronger, weaker light pull', price: 640, draft: 1.3, magnet: 0.7 },
   { ...BASE, id: 5, key: 'crumpet', name: 'Tea Tray', trait: 'Dashes last 25% longer, 8% lower pop', price: 900, dashLen: 1.25, pop: 0.92, lightGain: 0.9 },
 ];
+
+/** A sled on the Ghost Tracks' rules (ghosttracks.ts RIDES): what its button does is its difference, and no number here is,
+ *  but for the Lodge's wide turn. */
+export function rideById(id: number): SledDef {
+  const s = SLEDS[id] ?? SLEDS[0];
+  return { ...s, ...BASE, ...(s.id === SLED.lodge ? { turn: RIDES.lodgeTurn, grip: RIDES.lodgeGrip } : {}) };
+}
 
 export function sledById(id: number): SledDef {
   return SLEDS[id] ?? SLEDS[0];

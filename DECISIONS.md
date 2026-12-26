@@ -8739,3 +8739,77 @@ for each run, set pieces as the peaks, and room on the GPU spent on a sharper pi
        their sizes. In headless Chrome: the plain link on a 390x844 screen, Ride pressed and 14 s ridden, its Ride button
        up in 3.4 s; a first race to its results on a desktop's screen. Console clean.
      - *Still the owner's:* people watched (`PLAYTEST.md`), a real phone, Safari and Firefox, the sound.
+516. **Ghost Tracks, and everything else the second independent review asked for, on the owner's word** ("Implement all",
+     24 to 26 December). 516 to 528 are one piece of work on the branch `ghost-tracks`. Not merged, not published.
+     - *The review* (`shots/review-2/REVIEW.md`, `APPENDIX.md`): the ride asks for nothing. A fairly good rider let go of
+       everything for five seconds at a time, and in 114 windows of 182 it cost them nothing.
+     - *The tracks* (`src/sim/ghosttracks.ts`): the ghosts pack two lines into the snow down every mountain. In one a sled
+       speeds up; off them it rides exactly as fast as before. One is wide and gentle, one narrow and quicker and off the
+       easy side; they cross about every 190 m. They pay only a rider who is steering. Where your best run rode a track it
+       lies gold, and a little quicker again.
+     - *Stabilisers off:* let go and the sled no longer turns itself back to the course. A save's first race still has the
+       help; after it, Steering Help in Settings.
+     - *Every stage of the five but the last ends on a big wall.* The stage lines moved to suit: 1758, 3096 and 4500 on
+       Pinecrest, Ember and Sakura, 1596, 3258 and 4500 on Frostfang and Lanternfall.
+     - *Kept:* the third stage of the five. The review's cut list would drop it. Every record, medal and rider is measured
+       to the 4,500 m line, and with the walls the last third is no longer the empty one.
+     - *Old records are safe:* a second rule bit in a format 5 record; the pools before it are in
+       `tests/fixtures/pools-big` and still ride to the hash they had. `SIM_VERSION` stays 10. All eight mountains' riders
+       are made again (401).
+     - *Measured, bots:* holding the button all the way and never steering takes 11% (Gablefall) to 38% (Sakura) longer
+       than a beginner who steers, 24% on average. Free five-second windows are 39%, from 63%. **The review asked for
+       under 25%: not met.** Big walls are 17 to 26% of the five mountains.
+     - *The first race is longer:* its line is 1,758 m, from 1,450, some 40 to 73 s. A clumsy beginner and a novice both
+       came first of six on 4 seeds of 4; a sled left alone came last.
+517. **Seven rivals guard the mountains** (`src/game/gates.ts`). Beat Bram on Pinecrest and Frostfang opens; Pip, Rosa,
+     Suki, Wren, Nessa and Tavi hold the rest. Until now any finish opened the next mountain, one nobody steered too.
+     - Bram, Pip, Rosa, Nessa and Tavi each ride a sled you do not have, and it is yours when they lose.
+     - After a few losses the guard makes real mistakes, falls you can see, until your own best is enough. Nobody is
+       stuck.
+     - A finish alone is no longer a bronze; a guard beaten is. A save's old bronzes stay, and so does all it had open.
+     - *Found on the way:* two riders shared the key `wren`, so Sakura could never open.
+518. **Results within a second, and where you lost it.** "Pip won by 5.4" stands 0.6 s after the line. Under it one line,
+     your gap to that rider top to bottom, the worst stretch lit and named with what it cost. A flag stands there in your
+     next race with them. A beaten guard's sled slides to your feet.
+     - *Again is at once:* it took 5 to 10 s, because the store of built courses dropped the one just ridden. Now 44 ms.
+519. **The garage is six sleds.** Each changes what the button does, says it in one sentence, and shows your best time on
+     it. No sled is sold. Three short shelves sell the hats, scarves and trails that show from behind.
+     - *Off the shelves:* paints, sounds, ornaments, mountain sets, monthly pieces and most scarves. A save keeps what it
+       holds, under Old Things. A sled already bought stays bought.
+     - *Measured:* over 12 equal races a mountain no sled wins more than 5, but for the Wisp's 6 on Sakura.
+520. **Today's Race** (`src/game/today.ts`). One hill and one sled for everyone, three tries, always clear weather, the
+     same rules for all and no revives. After the third, a picture with ten squares and a link that puts a friend on the
+     start line beside your ghost. 42 stored fields of 12 riders (`src/data/today`).
+     - *Without a server:* friends race by link, and no board is shared. The link is long, since it carries the run.
+     - A try counts once 10 s are ridden with a hand on the sled. The old Daily's medals are not shown.
+521. **A title of three things**: the mountain, who to beat, Ride. Today's Race and your best time are small under them;
+     the hour and the mirror moved into Progress.
+522. **The race in one corner**: your place, and large beside it the gap that would change it ("12 m to Pip"), in seconds
+     for the last 300 m. The lantern shows once it holds something. A held power is drawn as what it does.
+523. **One line at the start**: who to beat. The weather's card waits for the first bend; the corner comes in at 3 s, 8 on
+     a first ride. "Hold to crouch" is "Hold to go faster".
+524. **The lens**: a third closer up a big wall, 4 m clear of anything solid beside the run, and once a stage it swings
+     out over a leap so the sled is small against the peak, home before the landing.
+525. **Weather shows the mountain.** A blizzard was one grey for all eight. Each has its own colour now, its peak standing
+     through as a dark shape; the next two pairs of lamps are lit, and lightning opens the valley for a beat. The flash is
+     softened on a phone. The thunder has not been heard by a person.
+526. **The menu rides.** The title's camera rides a race in progress, and a phone's ride lens is 0.75 m higher, for less
+     sky and more track. The card between mountains holds that mountain's picture, all eight taken again, wide and tall
+     (`scripts/posters.js`). A new player's first title is in gold light; it was full night, and Pinecrest's lens stood in
+     a house.
+527. **"Tracks are faster"** (26 December): said to a rider 1.5 s on open snow with a track in reach, on a first race once
+     20 s in. It was seen in clumsy first races on a desktop's screen (at 34 s) and a phone's (at 42 s). How to Ride has a
+     row for it.
+528. **A walk over every screen** (26 December): title, settings, How to Ride, Progress, The Twelve, Today's Race, garage,
+     pause and results, at 1280 by 720, a phone upright and a phone sideways, in headless Chrome. Console clean. Mended:
+     - The Space key on the results' and Today's Race's button was drawn at the verb's size and broke its line in three.
+     - The gap line's place could be written over the rider's name or your own line; it finds a clear row, or takes the
+       name's, which the card's title says too. The lit band stops at the rider's line (`tests/gap.test.ts`).
+     - Escape, Backspace and the pad's B leave Today's Race, as they leave every other screen.
+     - The garage's lens cut the top off the hat, and on a phone's results the hat touched the second line.
+     - *Interface guidelines* run on the changed files: nothing new; pinch zoom stays off (32).
+     - *Checked:* tsc clean; 206 test files, 3,472 tests and 1 expected fail; the build 97 MB, 175 files. Every stored
+       rider, 401 on the mountains and 504 of Today's Race, replayed to the tick it finished on.
+     - *Deleted:* three dead shop scripts (`scripts/playtest/r9-shop-*.ts`).
+     - *Not seen:* a real phone, Safari, Firefox. *Not heard:* the thunder. *The owner's:* the five pieces of music in
+       `shots/review-2/listen`, five strangers (`PLAYTEST.md`), and hosting, which a shared board needs.

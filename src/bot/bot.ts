@@ -8,6 +8,7 @@ import { RunRecord, applyLogEvent } from '../sim/replay';
 import { type RiderPoint, RivalWatch, catchToken, draftsOn, riderPoint } from '../sim/rivals';
 import { DT, LANTERN, Sim, TICK_RATE, TRACK_BANK, TRACK_DAMP, wallYaw } from '../sim/sim';
 import { FLOOR, WALL } from '../sim/oldrun';
+import { NARROW, SLED, type Span, type TrackKind, WIDE } from '../sim/ghosttracks';
 import type { KitRider } from '../sim/kit';
 import { Lines } from './lines';
 import type { RideStyle } from './roster';
@@ -447,10 +448,26 @@ export class Bot {
     this.scene = new Scene(sim.course);
     this.rng = new Rng(hash32(profile.seed, 0xb07));
     this.t = traitsFor(profile.skill, this.rng, profile.style);
+    // (The Ghost Tracks: there is a line to keep to, so the hands are quicker on it and leave it less for the fun of it.)
+    if (sim.t) {
+      const t = this.t;
+      t.lookTime = Math.min(t.lookTime, 0.5 + 0.16 * (1 - t.skill));
+      // (A beginner sees the track and is late to it; from the middle of the field up a rider keeps to it.)
+      const keeps = clamp((t.skill - 0.1) / 0.45, 0, 1);
+      t.tau *= 0.85 - 0.3 * keeps;
+      t.wander *= 0.9 - 0.55 * keeps;
+      // (Every tuck ends in a pop, and a pop is two seconds off the track.)
+      t.tuck *= sim.sled.id === SLED.flyer ? 0.12 : 0.06;
+      t.popRate *= 0.12;
+      t.driftRate *= 0.06;
+      t.chain *= 0.1;
+      t.hopRate *= 0.4;
+    }
     this.style = profile.style ?? '';
     // The ambitious take a fork's risk route, so ghosts show the player it exists.
     const bold = this.rng.chance(this.t.ambition * (0.2 + 0.8 * this.t.skill));
-    this.lines = new Lines(sim.course, profile.bold ?? bold);
+    // (The Ghost Tracks: a fork's risk route is its narrow track, picked as every other is.)
+    this.lines = new Lines(sim.course, !sim.t && (profile.bold ?? bold));
     this.key = hash32(profile.seed, 0x5ee);
     this.rotP = this.rotParams();
     this.nextThink = this.rng.int(2, 12);
@@ -497,8 +514,9 @@ export class Bot {
     let w: PipeWall | null = null;
     for (const at of c.bigWalls) if (s.z > at.z0 - 32 && s.z < at.z1 - 4) w = at;
     const inPipe = c.pipeK(s.z) > 0.3;
-    if (!w || hashFloat(this.key, w.z0, 0x3a11) > 0.3 + 0.66 * this.t.skill) return inPipe && this.sim.onBig ? packInput(0, false, false) : -1;
-    if (!s.grounded) return inPipe && this.sim.wallSide === 0 && s.z > w.z0 ? packInput(0, false, false) : -1;
+    if (this.sim.t) return this.trackHands(now, inPipe);
+    if (!w || hashFloat(this.key, w.z0, 0x3a11) > 0.3 + 0.66 * this.t.skill) return inPipe && this.sim.onBig ? packInput(4, false, false) : -1;
+    if (!s.grounded) return inPipe && this.sim.wallSide === 0 && s.z > w.z0 ? packInput(4, false, false) : -1;
     if (this.mode !== 'ride') return -1;
     if (now % 5 === 0) {
       const ahead = s.z + s.speed * (0.4 + 0.12 * (1 - this.t.skill));
@@ -508,7 +526,53 @@ export class Bot {
     }
     const low = 0.1 + 0.3 * (1 - this.t.skill) * hashFloat(this.key, w.z0, 0x52);
     const go = this.sim.onBig && this.sim.wallSide === w.side && (this.sim.grip < low || w.z1 - s.z < 8 + 12 * hashFloat(this.key, w.z0, 0x53));
-    return packInput(this.wallSteer, !go, false);
+    return packInput(level(this.wallSteer), !go, false);
+  }
+
+  /** The Ghost Tracks (sim/ghosttracks.ts): which of a stretch's two this rider goes for, its own coin on each: the better
+   *  the rider the likelier the narrow one. */
+  private pick(s: Span): TrackKind {
+    if (s.kind === 'one') return WIDE;
+    const odds = clamp(0.04 + 1.05 * this.t.skill + 0.12 * (this.rider.nerve - 0.4), 0.02, 0.97);
+    return hashFloat(this.key, s.index, 0x67b1) < odds ? NARROW : WIDE;
+  }
+
+  /** The track this rider rides at z. */
+  private trackX(z: number): number {
+    const plan = this.sim.tracks!;
+    const s = plan.spanAt(z);
+    if (!s || this.pick(s) !== NARROW) return plan.wideX(z);
+    if (s.kind === 'air') {
+      // (Over a gully only with the speed for it, as its own line has it.)
+      return Math.abs(this.course.lineFor(z, this.rider) - this.course.centerX(z)) > 0.5 || Math.abs(plan.narrowX(z) - plan.wideX(z)) < 2 ? plan.narrowX(z) : plan.wideX(z);
+    }
+    // (Fallen off the roofs, or never up: the street, till the next drift.)
+    if (s.kind === 'roof' && this.sim.s.z > s.z0 + 90 && this.sim.s.z < s.z1 && this.atStreet()) return plan.wideX(z);
+    return plan.narrowX(z);
+  }
+
+  /** Hands on a big wall with the tracks on it: up along the narrow one, or on down the floor as ever. */
+  private trackHands(now: number, inPipe: boolean): number {
+    const s = this.sim.s;
+    const plan = this.sim.tracks!;
+    const span = plan.spanAt(s.z + 6);
+    if (!inPipe || !span || span.kind !== 'wall') return -1;
+    if (!s.grounded) return this.sim.wallSide === 0 ? packInput(4, false, false) : -1;
+    if (this.mode !== 'ride') return -1;
+    const up = this.pick(span) === NARROW;
+    if (now % (this.t.skill > 0.6 ? 4 : 6) === 0) {
+      const look = s.speed * (0.46 + 0.1 * (1 - this.t.skill));
+      // (The track's own way ahead, and back onto it from wherever the sled is. With the grip nearly gone, down.)
+      const on = (z: number): number => (up && this.sim.grip > 0.22 ? plan.narrowX(z) : plan.wideX(z));
+      const stray = (1 - this.t.skill) * 1.6 * (hashFloat(this.key, span.index, Math.floor(now / 40)) - 0.5);
+      const way = datan2(on(s.z + look) - on(s.z + look * 0.3) + clamp((on(s.z + look * 0.3) + stray - s.x) * 0.45, -7, 7), look * 0.7);
+      // (By where the nose points, which its way over the snow follows a moment after: aimed by that alone it swung past.)
+      this.wallSteer = clamp(wrapAngle(way - s.heading) * 2.6 + gauss(this.rng) * this.t.steerNoise, -1, 1);
+    }
+    // (No button: held up there and let go, it throws a sled a hundred metres down the hill and off every track. The Tea Tray's
+    // rider holds it, since that is what sticks it there.)
+    const tray = this.sim.sled.id === SLED.tray && up && this.sim.onBig && span.z1 - s.z > 40;
+    return packInput(level(this.wallSteer), tray, false);
   }
 
   /** Spend a lantern on a dash, as a person would: only with one to spare over the wards this rider keeps,
@@ -648,6 +712,8 @@ export class Bot {
     if (this.wake) return this.lines.safeX(z) + pathOff(this.wake, z);
     // (Round 12, the window: along a lamplit line, lamp to lamp.)
     if (this.lamp) return lampX(this.lamp, z);
+    // (The Ghost Tracks: this rider's track, with the little it strays.)
+    if (this.sim.t) return this.slalom ? this.lines.safeX(z) + this.slalomOff(this.slalom, z) : (this.momentLine ? this.lines.safeX(z) : this.trackX(z)) + this.off;
     // (Down a slalom of sitting gates the line is the slalom itself, one smooth swing gate to gate.)
     const x = this.lines.safeX(z) + (this.slalom ? this.slalomOff(this.slalom, z) : this.off) + this.charmOff(z) + this.wallOff(z);
     // (Round 9: a new mountain's line for this rider as it is at this thought.)
@@ -1155,7 +1221,7 @@ export class Bot {
     const margin = t.margin + Math.max(0, speed - 22) * 0.04;
     // (A set piece's own line is laid to be ridden close: beside a lamp, through a gate by a tube's wall. Round
     // 6's riders asked it for a wanderer's room, never got it, and threaded no gate in any pool.)
-    if (!this.goal && this.pathClear(null, zEnd) < (this.momentLine ? 0.25 : margin + (this.off !== 0 ? 0.5 : 0))) {
+    if (!this.goal && this.pathClear(null, zEnd) < (this.momentLine || this.sim.t ? 0.25 : margin + (this.off !== 0 ? 0.5 : 0))) {
       // The wandering line is blocked: fall back to the safe line, or dodge around whatever is there.
       let best = -Infinity;
       let bestOff = 0;
@@ -1241,12 +1307,13 @@ export class Bot {
       for (const gf of c.chunk(k).lights) {
         if (gf.z < zMin || gf.z > zMax || gf.hover > 2 || sim.collected.has(gf.id)) continue;
         const dev = Math.abs(gf.x - this.lineX(gf.z));
-        if (dev < 1 || dev > 9) continue;
+        if (dev < 1 || dev > (sim.t ? 3 : 9)) continue;
         // Lights are the lantern's fuel: a great one is worth a detour, a spark a small one.
         consider(t.greed * (gf.value > 1 ? 2.8 : 0.7) - dev * 0.05, 'light', gf.z, gf.x, gf.z, gf.x, speed * 1.1, null, -1, false);
       }
       for (const r of c.zones(k).ramps) {
         if (r.z < zp + speed * 1.1 || r.z > zp + Math.min(t.vision, 95)) continue;
+        if (sim.t && Math.abs(r.x - this.lineX(r.z)) > 2.5) continue;
         const u = t.ambition * 2.2 - Math.abs(r.x - this.lineX(r.z)) * 0.04;
         if (u <= bestU || !this.lipClear(r, speed)) continue;
         const pop = this.rng.chance(0.25 + 0.75 * t.ambition * t.skill);
@@ -1889,7 +1956,7 @@ export class Bot {
     const L = this.lines;
     if (f.clearance < t.margin || L.edgeExcess(f.x, f.z) > -3) return false;
     const s = this.sim.s;
-    const off = f.x - L.safeX(f.z);
+    const off = f.x - (this.sim.t ? this.lineX(f.z) : L.safeX(f.z));
     const drift = off + (s.vx - s.vz * L.dir(f.z)) * 0.6;
     if (off > wide || off < -wide || drift > wide || drift < -wide) return false;
     for (let k = 0; k <= 3; k++) {
@@ -2098,7 +2165,7 @@ export class Bot {
     const L = this.lines;
     const d = runPlan(r0, plan, n, n, this.rotP, this.res);
     // (Round 9: on a kit's course, down on the line this rider rides, a gully's far shelf off its bold line.)
-    const aim = this.feed && this.feed.z > f.z ? this.feed.x - L.safeX(this.feed.z) : this.lift || this.levels ? this.lineX(f.z) - L.safeX(f.z) : 0;
+    const aim = this.feed && this.feed.z > f.z ? this.feed.x - L.safeX(this.feed.z) : this.lift || this.levels || this.sim.t ? this.lineX(f.z) - L.safeX(f.z) : 0;
     const off = f.x + d.lat - L.safeX(f.z) - aim;
     const ahead = off + (s.vx + d.vlat - s.vz * L.dir(f.z)) * 0.5;
     let cost = (off < 0 ? -off : off) + (ahead < 0 ? -ahead : ahead);
@@ -2487,7 +2554,7 @@ function lampX(line: LampLine, z: number): number {
  *  round 10's, as every pool so far was made. */
 export interface BotRules {
   window?: boolean;
-  /** The core ride (core.ts), beside the window; 2, the big walls beside it (pipes.ts). */
+  /** The core ride (core.ts), beside the window; 2, the big walls beside it (pipes.ts); 3, the Ghost Tracks (ghosttracks.ts). */
   core?: CourseRules;
 }
 
@@ -2498,7 +2565,7 @@ export function runBot(seed: number, chaos: ChaosRoll, profile: BotProfile, maxT
   const charmPool = profile.charmPool ?? STARTER_POOL;
   // (Round 12: a window run rides round 11's rules too, lines and all, as a record with bit 30 must.)
   const win = rules.window === true;
-  const core: Pick<RunRecord, 'core' | 'big'> = win && rules.core ? (rules.core === 2 ? { core: true, big: true } : { core: true }) : {};
+  const core: Pick<RunRecord, 'core' | 'big' | 'tracks'> = win && rules.core ? { core: true, ...(rules.core === 2 || rules.core === 3 ? { big: true } : {}), ...(rules.core === 3 ? { tracks: {} } : {}) } : {};
   const sim = new Sim(win ? { seed, chaos, sled: profile.sled, charmPool, mech: { lines: true }, window: true, ...core } : { seed, chaos, sled: profile.sled, charmPool });
   const bot = new Bot(sim, profile);
   const rec = new InputRecorder();

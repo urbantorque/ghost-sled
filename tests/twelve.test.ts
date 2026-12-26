@@ -21,7 +21,7 @@ import {
   finalField,
   gateCount,
   gateLine,
-  homeTime,
+  groundTime,
   ladderOrder,
   lanternfallOpen,
   lockText,
@@ -34,6 +34,7 @@ import {
   tallyLine,
   waitingRider,
 } from '../src/game/twelve';
+import { GATES, gateOf, groundOf } from '../src/game/gates';
 import { ChaosEvent, Mood } from '../src/sim/chaos';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { recordToString } from '../src/sim/replay';
@@ -67,11 +68,12 @@ describe('the ladder', () => {
     expect(TWELVE[TWELVE.length - 1]).toBe(KING);
   });
 
-  it('asks for a quicker time at every rung: the eleven stand by their home records, slowest first', () => {
-    // Read from the bundled pools, so this holds through any re-ride that leaves each of them a finish at home.
-    const times = TWELVE.map((r) => homeTime(r));
-    for (const t of times) expect(t).not.toBeNull();
-    for (let i = 1; i < TWELVE.length - 1; i++) expect(times[i]!, `${TWELVE[i].name} after ${TWELVE[i - 1].name}`).toBeLessThanOrEqual(times[i - 1]!);
+  it('is the seven who guard a mountain in the order they open, then the four who guard none, slowest first (DECISIONS 517)', () => {
+    // Read from the bundled pools, so this holds through any re-ride that leaves each of them a finish on their ground.
+    const times = TWELVE.map((r) => groundTime(r));
+    TWELVE.forEach((r, i) => expect(times[i], r.name).not.toBeNull());
+    expect(TWELVE.slice(0, GATES.length).map((r) => r.key)).toEqual(GATES.map((g) => g.rider));
+    for (let i = GATES.length + 1; i < TWELVE.length - 1; i++) expect(times[i]!, `${TWELVE[i].name} after ${TWELVE[i - 1].name}`).toBeLessThanOrEqual(times[i - 1]!);
   });
 
   it('orders any roster by the times it is given, the rider of the finale last whatever their time', () => {
@@ -118,14 +120,14 @@ describe('the ladder', () => {
 });
 
 describe('the next duel', () => {
-  it('is the gentlest unbeaten rider whose home is open', () => {
-    // A new player has Pinecrest alone: the gentlest Pinecrest rider rides, the others wait. (Round 8: read off the
-    // ladder, which the pools' home times order, so a regenerated pool moves no expectation here.)
-    const home0 = TWELVE.filter((r) => r.home === 0);
+  it('is the first unbeaten rider whose ground is open', () => {
+    // A new player has Pinecrest alone: Bram rides, the others wait. (Round 8: read off the ladder, so a regenerated
+    // pool moves no expectation here.)
+    const home0 = TWELVE.filter((r) => groundOf(r) === 0);
     expect(nextDuel(undefined, only(0))).toEqual({ kind: 'duel', rider: home0[0] });
     expect(nextDuel(beat(home0[0].key), only(0))).toEqual({ kind: 'duel', rider: home0[1] });
     // Frostfang opens: the first of either mountain's riders left on the ladder is next.
-    const reach = TWELVE.filter((r) => r.key !== home0[0].key && (r.home === 0 || r.home === 1));
+    const reach = TWELVE.filter((r) => r.key !== home0[0].key && (groundOf(r) === 0 || groundOf(r) === 1));
     expect(nextDuel(beat(home0[0].key), only(0, 1))).toEqual({ kind: 'duel', rider: reach[0] });
     // Everything open: the ladder's own order.
     expect(nextDuel(undefined, all)).toEqual({ kind: 'duel', rider: TWELVE[0] });
@@ -148,20 +150,21 @@ describe('the next duel', () => {
     expect(nextDuel(t, open)).toBeNull();
   });
 
-  it('with every reachable rider beaten, the one whose home is locked waits and is named', () => {
-    const t = beat('bram', 'juno', 'wren');
+  it('with every reachable rider beaten, the one whose ground is locked waits and is named', () => {
+    const t = beat('bram', 'juno');
     expect(nextDuel(t, only(0))).toBeNull();
-    expect(waitingRider(t, only(0))?.key).toBe('rosa');
+    expect(waitingRider(t, only(0))?.key).toBe('pip');
     expect(waitingRider(undefined, only(0))).toBeNull();
   });
 
-  it('a run is a duel only on the next rider’s own home ground', () => {
-    const open01 = TWELVE.filter((r) => r.home === 0 || r.home === 1);
-    const firstOn1 = open01.findIndex((r) => r.home === 1);
-    const before = open01.slice(0, firstOn1).map((r) => r.key);
-    expect(duelOn(undefined, open01[0].home, only(0, 1))).toEqual({ kind: 'duel', rider: open01[0] });
-    expect(duelOn(undefined, open01[0].home === 0 ? 1 : 0, only(0, 1))).toBeNull();
-    expect(duelOn(beat(...before), 1, only(0, 1))).toEqual({ kind: 'duel', rider: open01[firstOn1] });
+  it('a run is against its mountain’s guard until they fall, then only on the next rider’s own ground', () => {
+    expect(duelOn(undefined, 0, only(0, 1))).toEqual({ kind: 'duel', rider: riderByKey('bram') });
+    expect(duelOn(undefined, 1, only(0, 1))).toEqual({ kind: 'duel', rider: riderByKey('pip') });
+    // (A mountain still shut has no race.)
+    expect(duelOn(undefined, 2, only(0, 1))).toBeNull();
+    // (Both guards beaten: Mila, next on the ladder, is raced on her own Frostfang and not on Pinecrest.)
+    expect(duelOn(beat('bram', 'pip'), 1, only(0, 1))).toEqual({ kind: 'duel', rider: riderByKey('mila') });
+    expect(duelOn(beat('bram', 'pip'), 0, only(0, 1))).toBeNull();
     expect(duelMountain({ kind: 'final' })).toBe(KING.home);
   });
 
@@ -188,18 +191,18 @@ describe('Lanternfall opens by The Twelve, not by ghosts passed', () => {
     expect(lockText({ ghostsPassed: 0, twelve: everyoneBut('crown') }, lantern)).toBe('');
   });
 
-  it('the other mountains open by a finish on the one before, and still by ghosts passed', () => {
+  it('the other mountains open by the guard of the one before; ghosts passed read only a save from before the gates', () => {
     expect(mountainOpen({ ghostsPassed: 0, opened: 4 }, MOUNTAINS[1])).toBe(true);
     expect(mountainOpen({ ghostsPassed: 3 }, MOUNTAINS[1])).toBe(false);
     expect(mountainOpen({ ghostsPassed: 4 }, MOUNTAINS[1])).toBe(true);
-    // (The lock says the finish alone: one rule to read.)
-    expect(lockText({ ghostsPassed: 3 }, MOUNTAINS[1])).toBe('Finish Pinecrest to unlock');
-    expect(lockText({ ghostsPassed: 0 }, MOUNTAINS.find((m) => m.id === 'gullhaven')!)).toBe('Finish Sakura to unlock');
+    expect(mountainOpen({ ghostsPassed: 400, gates: 1 }, MOUNTAINS[1])).toBe(false);
+    expect(lockText({ ghostsPassed: 3 }, MOUNTAINS[1])).toBe('Beat Bram on Pinecrest to unlock');
+    expect(lockText({ ghostsPassed: 0 }, MOUNTAINS.find((m) => m.id === 'gullhaven')!)).toBe('Beat Nessa on Sakura to unlock');
   });
 
   it('the ladder never names the finale as the next unlock', () => {
     // (Round 9: past every mountain the ladder opens, Gullhaven's 32 the last before the finale.)
-    const d = { ...defaultSave('Rider'), runs: 9, ghostsPassed: 34 };
+    const d = { ...defaultSave('Rider'), runs: 9, opened: 34 };
     d.ownedSleds = [0, 1, 2, 3, 4, 5];
     expect(nextUnlock(d)?.kind).not.toBe('mountain');
   });
@@ -253,7 +256,8 @@ describe('a duel', () => {
   });
 
   it('says who and what time to beat as it starts', () => {
-    expect(duelStartLine({ kind: 'duel', rider: riderByKey('bram')! }, fin(132.8))).toEqual({ text: 'Race Bram Oakhollow', sub: 'Beat 2:12.8 on Pinecrest' });
+    expect(duelStartLine({ kind: 'duel', rider: riderByKey('bram')! }, fin(132.8))).toEqual({ text: 'Beat Bram', sub: 'Beat 2:12.8 on Pinecrest' });
+    expect(gateOf('bram')?.ease).toBeGreaterThan(1);
     expect(duelStartLine({ kind: 'duel', rider: riderByKey('bram')! }, null).sub).toBe('Finish ahead on Pinecrest');
     expect(duelStartLine({ kind: 'final' }, null).text).toBe('The last race');
   });

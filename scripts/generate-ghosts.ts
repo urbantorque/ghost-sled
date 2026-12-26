@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { PoolGhost, PoolRun, fallsOf, generatePool } from '../src/bot/pool';
 import { MOUNTAINS } from '../src/sim/mountains';
 import { hashString } from '../src/sim/prng';
-import { isBigRecord, isCoreRecord, isWindowRecord, recordFromString, recordToString, replayRecord } from '../src/sim/replay';
+import { isBigRecord, isCoreRecord, isTracksRecord, isWindowRecord, recordFromString, recordToString, replayRecord } from '../src/sim/replay';
 import { SIM_VERSION, TICK_RATE } from '../src/sim/sim';
 
 // Builds the bundled ghost pools: src/data/ghosts/<mountain>.json for every mountain.
@@ -60,7 +60,10 @@ const outDir = outArg ?? join(root, 'src', 'data', 'ghosts');
 //   npx tsx scripts/generate-ghosts.ts --five --core      then      npx tsx scripts/pool-index.ts
 // Round 12's pools are kept in tests/fixtures/pools-r12/, for the tests that replay records without bit 31.)
 // (DECISIONS 507: --big, the big walls beside it, sim/pipes.ts: how every bundled pool is made now.)
-const BIG = process.argv.includes('--big');
+// (DECISIONS 516: --tracks, the Ghost Tracks beside them, sim/ghosttracks.ts: how every bundled pool is made now. The big
+// walls' pools are kept in tests/fixtures/pools-big/.)
+const TRACKS = process.argv.includes('--tracks');
+const BIG = TRACKS || process.argv.includes('--big');
 const CORE = BIG || process.argv.includes('--core');
 const WINDOW = CORE || process.argv.includes('--window');
 mkdirSync(outDir, { recursive: true });
@@ -154,14 +157,14 @@ for (const m of LIST) {
   const t0 = performance.now();
   let runs: PoolRun[] = [];
   const hashes: number[] = [];
-  const ghosts = withSplits(generatePool(m.seed, COUNT, hashString('bundled/' + m.id), { budgetRuns: BUDGET, mountain: MOUNTAINS.indexOf(m), report: (r) => (runs = r), window: WINDOW, core: BIG ? 2 : CORE }), hashes);
+  const ghosts = withSplits(generatePool(m.seed, COUNT, hashString('bundled/' + m.id), { budgetRuns: BUDGET, mountain: MOUNTAINS.indexOf(m), report: (r) => (runs = r), window: WINDOW, core: TRACKS ? 3 : BIG ? 2 : CORE }), hashes);
   // Round 12 (p1, F3): every kept rider's record replays to the hash its own ride ended on (the live sim's, in the
   // report), and on the window every one carries bit 30; a pool that does not is not written, nor is any other.
   const live = new Map<string, number>();
   for (const r of runs) if (r.selected) live.set(recordToString(r.record), r.sim.hash() >>> 0);
   const off = ghosts.filter((g, i) => live.get(g.record) !== hashes[i]).map((g) => g.name);
   const unmarked = WINDOW ? ghosts.filter((g) => !isWindowRecord(g.record)).map((g) => g.name) : [];
-  if (CORE) for (const g of ghosts) if (!isCoreRecord(g.record) || (BIG && !isBigRecord(g.record))) unmarked.push(g.name);
+  if (CORE) for (const g of ghosts) if (!isCoreRecord(g.record) || (BIG && !isBigRecord(g.record)) || (TRACKS && !isTracksRecord(g.record))) unmarked.push(g.name);
   if (off.length || unmarked.length) {
     console.error(`${m.name}: not written, and no other pool either. ${off.length} replay to another hash (${off.join(', ')}); ${unmarked.length} without bit 30 (${unmarked.join(', ')})`);
     process.exit(3);

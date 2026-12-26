@@ -7,6 +7,7 @@ import { boardOf, settleClimb } from '../src/game/ladder';
 import { emptyMastery, settleMastery } from '../src/game/mastery';
 import { XP, settleSpine, xpTicks, type SpineRun } from '../src/game/rank';
 import { defaultSave } from '../src/game/save';
+import { withSlowRiders } from '../src/game/slowriders';
 import { settleRun } from '../src/game/settle';
 import { FINISH_Z } from '../src/game/standing';
 import { KING, withheldRiders } from '../src/game/twelve';
@@ -113,8 +114,10 @@ describe('the race has a floor', () => {
 
   it("lays a first run's field round the mountain's steady time: three quicker, two slower", () => {
     const steady = FIRST_RUN_PACE.pinecrest;
-    const picks = pickField({ pool: POOL, kind: 'pool', mood: Mood.None, event: ChaosEvent.None, count: 5, anchor: 0, seed: 7, bestScore: 0, you: null, grudge: null, friend: null, key: 'pinecrest' });
-    const times = picks.map((p) => p.time ?? poolTime(POOL.find((g) => g.record === p.record)!));
+    // (The pool as the game holds it, its slow riders with it, app.ts poolFor: the two slower are theirs on the Ghost Tracks.)
+    const pool = withSlowRiders(POOL, 'pinecrest');
+    const picks = pickField({ pool, kind: 'pool', mood: Mood.None, event: ChaosEvent.None, count: 5, anchor: 0, seed: 7, bestScore: 0, you: null, grudge: null, friend: null, key: 'pinecrest' });
+    const times = picks.map((p) => p.time ?? poolTime(pool.find((g) => g.record === p.record)!));
     expect(times.filter((t) => t < steady).length).toBe(3);
     expect(times.filter((t) => t > steady).length).toBe(2);
     expect(picks.every((p) => p.reads)).toBe(true);

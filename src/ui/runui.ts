@@ -5,7 +5,7 @@ import { Fx } from './fx';
 import { Hint } from './hint';
 import { Hud } from './hud';
 import { Notices } from './notices';
-import { Results, type ResultsHooks } from './results';
+import { Results } from './results';
 import { Reveal } from './reveal';
 import { TouchViz } from './touch';
 
@@ -26,7 +26,7 @@ export class RunUi {
   readonly results: Results;
 
   /** `runAt` and `resultsAt` are the places the run's layers and the results take in `root`. */
-  constructor(root: HTMLElement, ctx: Ctx, hd: UIHandlers, hooks: ResultsHooks, runAt: Node, resultsAt: Node) {
+  constructor(root: HTMLElement, ctx: Ctx, hd: UIHandlers, runAt: Node, resultsAt: Node) {
     this.touch = placed(root, runAt, () => new TouchViz(root));
     this.hud = placed(root, runAt, () => new Hud(root, ctx, hd));
     this.fx = placed(root, runAt, () => new Fx(root, this.hud));
@@ -36,6 +36,6 @@ export class RunUi {
     // (Round 12, q2, decision 8: what the reveal hid is not shown again.)
     this.notices.onRevealGone = () => this.hud.revealGone();
     this.revealer = new Reveal(this.notices, this.hud);
-    this.results = placed(root, resultsAt, () => new Results(root, ctx, hd, hooks));
+    this.results = placed(root, resultsAt, () => new Results(root, ctx, hd));
   }
 }

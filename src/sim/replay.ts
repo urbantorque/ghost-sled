@@ -4,7 +4,8 @@ import { CAUGHT } from './core';
 import { LogEvent, decodeLog } from './input';
 import type { MechConfig } from './mech';
 import type { FeelConfig } from './feel';
-import { type Carry, SIM_VERSION, Sim, SimConfig } from './sim';
+import { GOLD_MOST, packGold, unpackGold } from './ghosttracks';
+import { type Carry, SIM_VERSION, Sim, SimConfig, type TracksConfig } from './sim';
 
 // A RunRecord fully reproduces a run: seed + chaos + sled + charm pool + input log. Score and distance are
 // carried for sorting and are verified by replay where it matters (tests, pool generation).
@@ -32,6 +33,8 @@ export interface RunRecord {
   core?: boolean;
   /** The big walls (pipes.ts, DECISIONS 507): the record's format 5. Only with `core`. */
   big?: boolean;
+  /** The Ghost Tracks (ghosttracks.ts, DECISIONS 516): the format 5's second rule, its help and its gold. Only with `big`. */
+  tracks?: TracksConfig;
   /** A save's short first run, for the results' own replay of it (SimConfig.endStage). Never encoded, as `feel`. */
   endStage?: number;
   /** And the helps it was ridden with (SimConfig.starter). Never encoded. */
@@ -64,7 +67,13 @@ const VERSION_MECH = 4;
  *  big walls. The word had no bit left. A build before it refuses a 5: no link, never a wrong replay. */
 const VERSION_RULES = 5;
 const BIG_RULE = 1;
-const RULES_KNOWN = BIG_RULE;
+/** (24 December 2026, DECISIONS 516: the Ghost Tracks, only beside bit 0; with them bit 2, the help kept on, and bit 3, a gold
+ *  block after the byte: its length, then two bits a stretch, ghosttracks.ts packGold.) */
+const TRACKS_RULE = 2;
+const HELP_RULE = 4;
+const GOLD_RULE = 8;
+const RULES_KNOWN = BIG_RULE | TRACKS_RULE | HELP_RULE | GOLD_RULE;
+const GOLD_BYTES = GOLD_MOST / 4;
 const POOL_MASK = 0xffffff;
 const CARRY_BIT = 1 << 26;
 const FIRST_BIT = 1 << 27;
@@ -80,7 +89,15 @@ const CARRY_BYTES = 6;
 const badWord = (word: number): boolean => (word & MECH_BIT) === 0 || ((word & CORE_BIT) !== 0 && (word & WINDOW_BIT) === 0);
 
 /** A format 5's rules: some rule we know and none we do not, on a core ride. */
-const badRules = (word: number, rules: number): boolean => rules === 0 || (rules & ~RULES_KNOWN) !== 0 || (word & CORE_BIT) === 0;
+const badRules = (word: number, rules: number): boolean =>
+  (rules & BIG_RULE) === 0 || (rules & ~RULES_KNOWN) !== 0 || (word & CORE_BIT) === 0 || ((rules & (HELP_RULE | GOLD_RULE)) !== 0 && (rules & TRACKS_RULE) === 0);
+
+/** A record's gold, or null for none. */
+function goldOf(r: Pick<RunRecord, 'tracks'>): Uint8Array | null {
+  const g = r.tracks?.gold;
+  if (!g || !g.some((v) => v !== 0)) return null;
+  return packGold(g.slice(0, GOLD_MOST));
+}
 
 function packPool(r: RunRecord): number {
   const gates = r.charmGates === 1 || r.charmGates === 2 ? r.charmGates : 0;
@@ -99,7 +116,9 @@ export function encodeRecord(r: RunRecord): Uint8Array {
   if (r.core && !r.window) throw new Error('a core record rides the window too');
   if (r.big && !r.core) throw new Error('a big walls record rides the core ride too');
   const name = sanitizeName(r.name);
-  const out = new Uint8Array(32 + (r.big ? 1 : 0) + name.length + (r.carry ? CARRY_BYTES : 0) + r.inputs.length);
+  if (r.tracks && !r.big) throw new Error('a ghost tracks record rides the big walls too');
+  const gold = goldOf(r);
+  const out = new Uint8Array(32 + (r.big ? 1 : 0) + (gold ? 1 + gold.length : 0) + name.length + (r.carry ? CARRY_BYTES : 0) + r.inputs.length);
   let o = 0;
   const u8 = (v: number) => {
     out[o++] = v & 255;
@@ -127,7 +146,11 @@ export function encodeRecord(r: RunRecord): Uint8Array {
   u8(name.length);
   for (let i = 0; i < name.length; i++) u8(name.charCodeAt(i));
   u32(packPool(r));
-  if (r.big) u8(BIG_RULE);
+  if (r.big) u8(BIG_RULE | (r.tracks ? TRACKS_RULE | (r.tracks.help ? HELP_RULE : 0) | (gold ? GOLD_RULE : 0) : 0));
+  if (gold) {
+    u8(gold.length);
+    for (const b of gold) u8(b);
+  }
   if (r.carry) {
     const c = r.carry;
     const l = Math.max(0, Math.min(300, Math.round(c.lantern)));
@@ -178,6 +201,13 @@ export function decodeRecord(data: Uint8Array): RunRecord {
     rules = u8();
     if (badRules(word, rules)) throw new Error('run record out of range');
   }
+  let gold: number[] | null = null;
+  if (rules & GOLD_RULE) {
+    const n = o < data.length ? u8() : 0;
+    if (n === 0 || n > GOLD_BYTES || o + n > data.length) throw new Error('run record out of range');
+    gold = unpackGold(data.slice(o, o + n));
+    o += n;
+  }
   const charmPool = word & POOL_MASK;
   const gates = (word >>> 24) & 3;
   let carry: Carry | undefined;
@@ -207,6 +237,7 @@ export function decodeRecord(data: Uint8Array): RunRecord {
     ...(word & WINDOW_BIT ? { window: true } : {}),
     ...(word & CORE_BIT ? { core: true } : {}),
     ...(rules & BIG_RULE ? { big: true } : {}),
+    ...(rules & TRACKS_RULE ? { tracks: { ...(rules & HELP_RULE ? { help: true } : {}), ...(gold ? { gold } : {}) } } : {}),
     inputs: data.slice(o),
   };
 }
@@ -310,13 +341,18 @@ export function isBigRecord(record: string): boolean {
   return ruleBits(record, 0, BIG_RULE);
 }
 
+/** And for the Ghost Tracks (format 5's second rule): the rules a live run rides now? */
+export function isTracksRecord(record: string): boolean {
+  return ruleBits(record, 0, TRACKS_RULE);
+}
+
 function ruleBits(record: string, bit: number, rule = 0): boolean {
   if (typeof record !== 'string' || !record || !B64_RECORD.test(record)) return false;
   const clean = record.replace(/=+$/, '');
   // (The record's length in bytes, as fromBase64Url would give it, and its first 28 + 255 + 4 + 6 at most.)
   const length = Math.floor((clean.length * 6) / 8);
   if (length < 28) return false;
-  const d = fromBase64Url(clean.slice(0, Math.ceil(((28 + 255 + 4 + 1 + CARRY_BYTES) * 8) / 6)));
+  const d = fromBase64Url(clean.slice(0, Math.ceil(((28 + 255 + 4 + 2 + GOLD_BYTES + CARRY_BYTES) * 8) / 6)));
   if (d[0] !== MAGIC0 || d[1] !== MAGIC1 || d[3] !== SIM_VERSION) return false;
   const format = d[2];
   if (format !== VERSION && format !== VERSION_MECH && format !== VERSION_RULES) return false;
@@ -332,8 +368,14 @@ function ruleBits(record: string, bit: number, rule = 0): boolean {
   if (o + 4 + more > length) return false;
   const rules = more ? d[o + 4] : 0;
   if (more && badRules(word, rules)) return false;
+  let gold = 0;
+  if (rules & GOLD_RULE) {
+    const n = o + 5 < length ? d[o + 5] : 0;
+    if (n === 0 || n > GOLD_BYTES || o + 6 + n > length) return false;
+    gold = 1 + n;
+  }
   if (word & CARRY_BIT) {
-    const c = o + 4 + more;
+    const c = o + 4 + more + gold;
     if (c + CARRY_BYTES > length) return false;
     if ((d[c] | (d[c + 1] << 8)) > 300 || d[c + 2] > 3) return false;
     for (let i = 3; i < 6; i++) if (d[c + i] !== 255 && d[c + i] > 23) return false;
@@ -342,7 +384,7 @@ function ruleBits(record: string, bit: number, rule = 0): boolean {
 }
 
 /** The SimConfig a record rides on: every replay builds its Sim from this, never by hand. */
-export function simConfigOf(r: Pick<RunRecord, 'seed' | 'chaos' | 'sled' | 'charmPool' | 'charmGates' | 'carry' | 'firstRun' | 'mech' | 'window' | 'core' | 'big'> & { feel?: FeelConfig; endStage?: number; starter?: boolean }): SimConfig {
+export function simConfigOf(r: Pick<RunRecord, 'seed' | 'chaos' | 'sled' | 'charmPool' | 'charmGates' | 'carry' | 'firstRun' | 'mech' | 'window' | 'core' | 'big' | 'tracks'> & { feel?: FeelConfig; endStage?: number; starter?: boolean }): SimConfig {
   const c: SimConfig = { seed: r.seed, chaos: r.chaos, sled: r.sled, charmPool: r.charmPool ?? STARTER_POOL };
   if (r.charmGates) c.charmGates = r.charmGates;
   if (r.carry) c.carry = r.carry;
@@ -352,6 +394,7 @@ export function simConfigOf(r: Pick<RunRecord, 'seed' | 'chaos' | 'sled' | 'char
   if (r.mech && r.window) c.window = true;
   if (c.window && r.core) c.core = true;
   if (c.core && r.big) c.big = true;
+  if (c.big && r.tracks) c.tracks = r.tracks;
   // (Round 12: only a dev feel build's own run, not yet encoded, carries this.)
   if (r.feel) c.feel = r.feel;
   // (Only a short first run's own replay on its results, not yet encoded, carries this.)

@@ -1,3 +1,4 @@
+import type { TodayView } from '../game/today';
 import type { ChaosEvent, Mood } from '../sim/chaos';
 import type { CrashCause } from '../sim/sim';
 import type { InputMode, TouchVisual } from '../game/input';
@@ -24,7 +25,7 @@ export interface MountainCard {
   /** The card's art: the course's biome, or 'lantern' for the finale (its own night and lights). */
   biome: 'alpine' | 'glacier' | 'volcanic' | 'blossom' | 'lantern' | 'oldrun' | 'gullhaven' | 'gablefall';
   locked: boolean;
-  /** e.g. "Finish Pinecrest to unlock" */
+  /** e.g. "Beat Bram on Pinecrest to unlock" */
   unlockText: string;
   best: number;
   /** Your best finish time here, seconds (0 for none): the card reads it before the score. */
@@ -173,12 +174,18 @@ export interface TitleModel {
   /** medal: today's best Daily medal (0 none, 1 bronze, 2 silver, 3 gold); streak: Daily days in a row, or with
    *  `flame` (round 8) the flame's days in a row with a run of any kind, which takes the Daily-only line's place. */
   daily: { key: string; best: number; ready: boolean; /** The day's look, for its poster. */ biome?: MountainCard['biome']; medal?: number; streak?: number; flame?: boolean; time?: number; board?: DailyBoard | null };
+  /** Today's Race as it stands (game/today.ts), once its ghosts are in: the title at the day's hill, and the way there. */
+  today?: TodayView | null;
+  /** The named mountain the title goes back to from the day's hill. */
+  back?: string;
   best: number;
   /** Your best finish time on the selected mountain, seconds (0 for none). */
   bestTime?: number;
   /** The selected mountain's old best, until a new one exists (0 for none). */
   oldBest?: number;
   wallet: number;
+  /** Whether the garage has anything in it yet: from the first sled won (DECISIONS 519). Absent: it has. */
+  garage?: boolean;
   sledName: string;
   /** A friend's challenge link was opened. distance: how far their run went; time: its finish in
    *  seconds, when it finished; daily: it was on a Daily Mountain; old: it was ridden on an old course,
@@ -195,8 +202,6 @@ export interface TitleModel {
   master?: number;
   /** Ghosts passed across all runs (the selected mountain card shows it). */
   ghostsPassed?: number;
-  /** A one-line greeting over the Ride button (progress.titleGreeting), or none. */
-  greet?: string | null;
   /** The name above you on the selected mountain's ladder ("Next: SparkleCedar, 2:11.4, 1.6 s up"). */
   nextRung?: string | null;
   /** Round 12 (R1): the run's one goal, which Ride names on every run (game/goals.ts runGoal); null for a run with its
@@ -242,7 +247,7 @@ export interface HudModel {
    * The lantern: charge 0..300 (100 a lantern), how many are lit, whether a dash is on, and ward/dash/lit
    * counters that tick up when one happens (so the HUD can flash on a change it did not see happen).
    */
-  lantern: { charge: number; cells: number; dashing: boolean; wards: number; dashes: number; /** Round 8: a held charm's signal on the lantern (charmsignals.ts SIG bits). */ sig?: number; /** The big walls' rules: the power-up it holds until a boost fires it, or the one running and its share left (0 to 1; 1 while held). */ power?: { name: string; left: number; held: boolean } | null };
+  lantern: { charge: number; cells: number; dashing: boolean; wards: number; dashes: number; /** Round 8: a held charm's signal on the lantern (charmsignals.ts SIG bits). */ sig?: number; /** The big walls' rules: the power-up it holds until a boost fires it, or the one running and its share left (0 to 1; 1 while held). */ power?: { id: number; name: string; left: number; held: boolean } | null };
   /**
    * stake: the figure at stake (pending x multiplier); fuse: 0..1 tension while a big stake drains
    * (stake.fuseLevel); pace: the stake has passed your lifetime best combo this run.
@@ -251,11 +256,10 @@ export interface HudModel {
   combo: { active: boolean; pending: number; mult: number; chain: number; timer: number; stake?: number; fuse?: number; pace?: boolean; charge?: number };
   speed: number;
   /**
-   * The nearest ghost ahead of you (or the one just behind if you lead). `gap` is signed, positive
-   * ahead. Contract C12: the HUD shows it as a positive number with a word ("6 m ahead", "6 m
-   * behind"), in the ghost's kind colour, never a bare sign or a lone triangle.
+   * The rider the gap names, beside the place (DECISIONS 522): the one you race for the gate or by a friend's link, else
+   * the next ahead of you, or the next behind when you lead. `gap` is signed, positive ahead: "12 m to Pip", "8 m ahead of
+   * Juno". `secs`: in the last 300 m, the gap in seconds, held at the source ("0.4 s to Pip").
    */
-  // (Round 12, q2, R3: secs, in the last 300 m, the gap in seconds, held at the source: the pill shows it, "0.4 s ahead".)
   nextGhost: { name: string; kind: GhostKind; gap: number; duel?: boolean; secs?: number } | null;
   /** Your race position among live ghosts, 1 = leading. */
   place: { rank: number; of: number };
@@ -327,7 +331,39 @@ export interface UnlockedMountain {
   tagline: string;
 }
 
+/** Who this race was against, and where it was won or lost (game/gaplog.ts). */
+export interface ResultsRival {
+  /** As a headline says it: Bram, Pip, the King. */
+  name: string;
+  /** One of The Twelve, raced head to head. */
+  duel: boolean;
+  /** Their colour, where they have one. */
+  accent: string | null;
+  won: boolean;
+  /** Your time less theirs, seconds (over 0: they won); null unless both finished. */
+  gap: number | null;
+  /** Your gap to them down the course, seconds, a reading every `step` metres from the start line. */
+  curve: readonly number[];
+  step: number;
+  finishZ: number;
+  /** The one stretch the gap grew most over. */
+  bad: { from: number; to: number; z: number; lost: number; cause: 'fall' | 'wall' | 'tracks' | null; name: string } | null;
+  /** The mountain beating them opens, by its short name, while it is shut. */
+  opens: string | null;
+  /** The sled they just handed over. */
+  sled: { id: number; name: string } | null;
+  /** The sled beating them wins, by name, while it is not yours. */
+  wins: string | null;
+  /** Races lost to them since the last win. */
+  losses: number;
+}
+
 export interface ResultsModel {
+  /** Today's Race as it stands with this run in it, and the picture of your best once it is drawn (an object URL). */
+  today?: TodayView | null;
+  todayPic?: string | null;
+  /** The rider this race was against (null: none to measure by). */
+  rival?: ResultsRival | null;
   score: number;
   distance: number;
   /** Set when the run reached the line. Without it, the wreck's card. */
@@ -492,12 +528,13 @@ export interface ResultsStages {
   rows: ResultsStageRow[];
 }
 
-/** The next unlock on the results card: a mountain by ghosts passed, else a sled by gifts. */
-export type ResultsNextUnlock =
-  /** `from`: the mountain (its id) whose finish opens it. */
-  | { kind: 'mountain'; name: string; biome: MountainCard['biome']; from: string }
-  /** Round 9 (the shop lane): the garage's price, and the piece to open the garage at ('sled:2'). */
-  | { kind: 'sled'; name: string; gifts: number; price?: number; piece?: string };
+/** The next mountain to open. `from`: the mountain (its id) whose rider opens it. */
+export interface ResultsNextUnlock {
+  kind: 'mountain';
+  name: string;
+  biome: MountainCard['biome'];
+  from: string;
+}
 
 export interface SettingsModel {
   master: number;
@@ -510,6 +547,8 @@ export interface SettingsModel {
   hints: boolean;
   /** The gamepad's rumble. */
   rumble: boolean;
+  /** Steering help: let go and the sled comes back to the course (save.ts Settings.steer). */
+  steer?: boolean;
   /** Round 11 (teach1, T4): the rows of "How to ride" this save has been taught (ui/howto.ts), in its order. Absent or
    *  empty: no way in to the sheet. */
   taught?: readonly HowToRow[];
@@ -519,7 +558,7 @@ export interface SettingsModel {
 }
 
 /** Round 11 (teach1, T4): a row of the "How to ride" sheet, each shown once its lesson or tip has been (ui/howto.ts). */
-export type HowToRow = 'steer' | 'crouch' | 'jump' | 'wall' | 'land' | 'lantern' | 'boost' | 'saved' | 'charm' | 'wake' | 'drift' | 'spin' | 'flip' | 'line' | 'gift';
+export type HowToRow = 'steer' | 'tracks' | 'crouch' | 'jump' | 'wall' | 'land' | 'lantern' | 'boost' | 'saved' | 'charm' | 'wake' | 'drift' | 'spin' | 'flip' | 'line' | 'gift';
 
 /** The day's fastest real riders, and how many have posted (platform/online.ts). */
 export interface DailyBoard {
@@ -533,6 +572,8 @@ export interface UIHandlers {
   onRevive(): void;
   onDouble(): void;
   onChallenge(): void;
+  /** Today's Race, all three tries ridden: keep the picture as a file. */
+  onSavePicture?(): void;
   /** Post this Daily finish to the day's board. */
   onPostDaily?(): void;
   /** Watch your run (round 7): the highlight reel cut from the run's own record. */
@@ -611,7 +652,8 @@ export type HintKind = 'steer' | 'crouch' | 'drift' | 'pop' | 'stomp' | 'draft' 
  *  slots for the lamplit line's and the ghosts' gift's first moments (the mech1 lane's words), and the first combo worth
  *  keeping's "Keep jumping for combos". */
 // (Round 11, clear4: 'lights', "Gold lights fill it" under the lantern, at a light taken once the lantern is on the HUD.)
-export type TipKind = 'charm' | 'wall' | 'line' | 'lineMissed' | 'gift' | 'combo' | 'lights';
+// (DECISIONS 527: 'tracks', "Tracks are faster", to a rider on open snow beside one.)
+export type TipKind = 'charm' | 'wall' | 'tracks' | 'line' | 'lineMissed' | 'gift' | 'combo' | 'lights';
 /** Round 11 (teach1, T1 and T2): a thing met for the first time on a save, on the one card slot's middle card. */
 // (Round 11, clear3: 'falls', the fall limit, taught where it is first said: "2 falls left / After that, you’re out".)
 export type FirstKind = 'lantern' | 'ward' | 'combo' | 'falls';
@@ -639,6 +681,8 @@ export interface HudTeach {
 /** Round 10 (D1): the lesson layer's state beside the lesson (ui/hint.ts): a run is being ridden, and the touch zones
  *  the player has used (drag: steered; hold: held the button). A ring wears its word until its zone is used. */
 export interface LessonState {
+  /** The power waiting in the lantern (core.ts CAUGHT), or -1: the boost's lesson says what it does. */
+  power?: number;
   riding: boolean;
   drag: boolean;
   hold: boolean;
@@ -742,17 +786,13 @@ export interface GameUI {
 
 /** A reward as its card shows it: what it is and where it came from (an Almanac page, or a chapter's). */
 export interface RewardCard {
-  kind: 'charm' | 'gate' | 'feature' | 'sled' | 'mirror' | 'hour' | 'flourish' | 'garage' | 'title' | 'gifts' | 'legs' | 'open';
+  kind: 'charm' | 'gate' | 'feature' | 'mirror' | 'hour' | 'flourish' | 'title' | 'gifts' | 'legs' | 'open';
   name: string;
   page: number;
   /** The chapter's month key ('2026-12') for a chapter page, else null. */
   chapter: string | null;
   /** A mirror's or an hour's mountain id (its page rides it). */
   mountain?: string;
-  /** Round 9, the shop lane: where a piece that is no page's came from ("Pinecrest's set"); shown instead of the page. */
-  from?: string;
-  /** Round 9 (U4): a garage piece's shelf ('scarf', 'trail', 'paint', 'ornament'), so it is drawn with its shelf's glyph. */
-  shelf?: string;
 }
 
 /** Rider Rank's bar: the page turned, the XP into the next and what it still needs, and the next page's rewards. */
@@ -840,7 +880,6 @@ export interface ChapterView {
   of: number;
   into: number;
   need: number;
-  set: Array<{ id: string; shelf: string; name: string; price: number; owned: boolean }>;
   /** Earlier chapters not finished, which XP goes to once this one is done. */
   older: string[];
 }
@@ -875,8 +914,6 @@ export interface TitleSpine {
   mirrors: string[];
   hours: string[];
   titles: string[];
-  /** The Lantern Row, a town a mountain that is open. */
-  lanterns: LanternTownView[];
   /** Round 9 (U1): something new since the last title, introduced once: a "New" on its door and this one line in its
    *  room (the app keeps it until the door is opened, onIntroSeen). */
   intro?: TitleIntro | null;
@@ -888,20 +925,6 @@ export type TitleDoor = 'events' | 'progress' | 'garage' | 'settings';
 export interface TitleIntro {
   door: TitleDoor;
   line: string;
-}
-
-/** The Lantern Row (game/lanterns.ts): one finish town's row of eight, as the title, the garage and the world read it.
- *  A look only, bought with gifts: nothing in it reaches a race. The world hangs exactly the lit ones, in row order
- *  from the first, in the town at the finish and on the mountain's title shot, marigold (the lantern's and the
- *  gifts' role, ART.md 1). */
-export interface LanternTownView {
-  mountain: string;
-  town: string;
-  lit: number;
-  of: number;
-  lanterns: Array<{ id: string; index: number; price: number; lit: boolean }>;
-  /** The next to light, its price and whether the wallet holds it; null once the row is full. */
-  next: { id: string; price: number; affordable: boolean } | null;
 }
 
 /** The Almanac's screen: every page, its state and rewards. */

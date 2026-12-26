@@ -62,10 +62,29 @@ export function scripted(fn: (t: number) => number, action: (t: number) => boole
   };
 }
 
+/** The course as a beginner reads it on the Ghost Tracks (DECISIONS 516): the wide track down the snow is what there is to
+ *  aim at, where the older courses had only their safe line. Without tracks, the course as it is. */
+function readCourse(sim: AnySim, line: 'safeX' | 'centerX'): AnySim {
+  const t = sim.tracks;
+  if (!t) return sim.course;
+  // (Every other call goes to the course itself: a new mountain's ground is kept by its course object.)
+  const own = new Map<PropertyKey, unknown>([[line, (z: number): number => t.wideX(z)]]);
+  return new Proxy(sim.course, {
+    get(course: AnySim, k: string) {
+      if (own.has(k)) return own.get(k);
+      const v = course[k];
+      if (typeof v !== 'function') return v;
+      const f = v.bind(course);
+      own.set(k, f);
+      return f;
+    },
+  });
+}
+
 export function clumsy(sim: AnySim, seed: number): Pilot {
   const rnd = mulberry(seed * 7919 + 13);
   const k = new Keys();
-  const c = sim.course;
+  const c = readCourse(sim, 'centerX');
   let key = 0;
   let keyUntil = 0;
   let nextThink = 0.4 + rnd() * 0.5;
@@ -168,7 +187,7 @@ interface Act {
  *  every set piece (above). */
 export function classic(skill: 'novice' | 'mid' | 'expert' | 'line', sim: AnySim, seed: number, kit: Kit = {}): Pilot {
   const rnd = mulberry(seed);
-  const c = sim.course;
+  const c = readCourse(sim, 'safeX');
   const P = { flight: 0, spin: 0, stompTry: false, stompBias: 0, away: 0, tap: 0, drift: 0, wob: rnd() * 6.28, lvl: 4, nextThink: 0, wasAir: false };
   // A set piece's own notes (its own stream of chance, so the rest of the ride is what it always was).
   const mr = mulberry(seed ^ 0x51ce);

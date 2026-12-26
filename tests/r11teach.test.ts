@@ -250,6 +250,8 @@ describe('"How to ride"', () => {
     // (The wall ride is new to every save: its tip alone lists it, never a count of runs.)
     expect(taughtRows({ steer: 1, wall: 1 }, {}, 0)).toEqual(['steer', 'wall']);
     expect(taughtRows({}, {}, SEASONED_RUNS + 1)).not.toContain('wall');
+    expect(taughtRows({ steer: 1, crouch: 1 }, { tracks: 1 }, 0)).toEqual(['steer', 'tracks', 'crouch']);
+    expect(taughtRows({}, {}, SEASONED_RUNS + 1)).not.toContain('tracks');
     expect(taughtRows({ steer: 1, crouch: 1, pop: 1 }, {}, 0)).toEqual(['steer', 'crouch', 'jump']);
     expect(taughtRows({ steer: 1, crouch: 1, pop: 1, [cardKey('lantern')]: 1, [cardKey('ward')]: 1 }, { dash: 1 }, 1)).toEqual(['steer', 'crouch', 'jump', 'lantern', 'boost', 'saved']);
     expect(taughtRows({}, {}, SEASONED_RUNS + 1)).toEqual(expect.arrayContaining(['steer', 'boost', 'saved', 'charm', 'wake', 'drift']));

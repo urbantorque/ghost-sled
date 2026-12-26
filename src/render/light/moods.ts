@@ -5,6 +5,63 @@ import { Mood } from '../../sim/chaos';
 import type { BiomeId } from '../../sim/mountains';
 import { type Palette, c, sunDir, COMET_DIR } from '../palette';
 
+// DECISIONS 525: weather shows the mountain. A blizzard was one grey for all eight (REVIEW.md: "Ember in a whiteout: the
+// volcano, the lava glow and the red sky are gone"). Now each mountain has a storm of its own colour, and its own peak
+// stands through it as one flat dark shape (massif.ts uLoom), where it stands in clear weather; Ember's still burns.
+interface Storm {
+  zenith: string;
+  horizon: string;
+  fog: string;
+  /** The storm's cloud: its lit billows, their undersides, and the light under its edge toward the peak. */
+  lit: string;
+  shade: string;
+  glow: string;
+  peak: string;
+  snow: string;
+  shadow: string;
+  gain: string;
+  /** Where the peak stands and where the pale sun does (degrees). */
+  az: number;
+  sun: number;
+}
+const STORMS: Record<BiomeId, Storm> = {
+  alpine: { zenith: '#4E6490', horizon: '#D6E2F0', fog: '#BECCE0', lit: '#8A9CC0', shade: '#566A94', glow: '#E4ECF6', peak: '#3E5488', snow: '#F0F5FC', shadow: '#7E92BC', gain: '#F6F8FF', az: -21, sun: 14 },
+  glacier: { zenith: '#2C5478', horizon: '#C2E0EA', fog: '#A8C8D8', lit: '#6C96B2', shade: '#386080', glow: '#D2ECF2', peak: '#3F6C94', snow: '#E8F4FA', shadow: '#6C94B8', gain: '#F2FAFF', az: 17, sun: -16 },
+  volcanic: { zenith: '#38242C', horizon: '#E0875A', fog: '#B48A80', lit: '#7A5650', shade: '#442C34', glow: '#F08A50', peak: '#3C1C28', snow: '#EADFDC', shadow: '#806C88', gain: '#FFF6EE', az: 7, sun: -18 },
+  blossom: { zenith: '#8A6C96', horizon: '#F6D6DA', fog: '#E0C4D0', lit: '#C4A0B8', shade: '#9A7A9E', glow: '#FBE2DE', peak: '#A07CA0', snow: '#FBF4F6', shadow: '#A694BE', gain: '#FFF8F8', az: 17, sun: -16 },
+  lantern: { zenith: '#30286A', horizon: '#C4A8DC', fog: '#9686C2', lit: '#6C5EAE', shade: '#40367E', glow: '#D8B4D4', peak: '#4C3F8C', snow: '#D8D2F2', shadow: '#7268AE', gain: '#F8F4FF', az: -18, sun: 18 },
+  oldrun: { zenith: '#5A5F80', horizon: '#EAD8C2', fog: '#CCC2C0', lit: '#9C98A8', shade: '#6C6C88', glow: '#F2E0C8', peak: '#7C7690', snow: '#F6F1EC', shadow: '#8C8CAE', gain: '#FFFAF4', az: 24, sun: -16 },
+  gullhaven: { zenith: '#34485C', horizon: '#C6D6D6', fog: '#A6BABE', lit: '#6E8490', shade: '#40566A', glow: '#D6E0DA', peak: '#4C6478', snow: '#EAF1F2', shadow: '#748CA4', gain: '#F6FBFA', az: 34, sun: -10 },
+  gablefall: { zenith: '#54587E', horizon: '#D6D0E0', fog: '#BAB6CE', lit: '#8C8CAE', shade: '#5E6088', glow: '#E2DCE6', peak: '#6E6E98', snow: '#F0EFF6', shadow: '#8684AE', gain: '#FAF8FF', az: 24, sun: -16 },
+};
+
+function storm(p: Palette, biome: BiomeId): void {
+  const s = STORMS[biome];
+  p.skyZenith = c(s.zenith);
+  p.skyHorizon = c(s.horizon);
+  p.skyBelow = c(s.fog);
+  p.fog = c(s.fog);
+  // (A little further than the whiteout's 150 m, so the next bend's trees stand in the white as shapes, one row paler
+  // than the next.)
+  p.fogFar = 200;
+  p.sunDir = sunDir(s.sun, 15);
+  p.snowLit = c(s.snow);
+  p.snowShade = c(s.shadow);
+  p.hemiSky = c(s.fog).lerp(c(s.zenith), 0.25);
+  p.ridge = [c(s.fog).lerp(c(s.peak), 0.12), c(s.fog).lerp(c(s.peak), 0.3), c(s.fog).lerp(c(s.peak), 0.5)];
+  p.deck = { k: 0.95, lit: c(s.lit), shade: c(s.shade), glow: c(s.glow), edge: 0 };
+  p.grade.gain = c(s.gain);
+  p.grade.saturation = 1;
+  p.massif.heroAz = s.az;
+  p.massif.loom = 0.9;
+  p.massif.shape = c(s.peak);
+  if (p.massif.peak === 'volcano') {
+    // The crater and its streams burn through the ash: the one warm light in the storm, where the run is going.
+    p.massif.lava = 0.74;
+    p.massif.flow = 1;
+  }
+}
+
 /** A chaos mood's look over the mountain's base (getPalette's case for each mood but Clear Skies). */
 export function chaosMood(p: Palette, biome: BiomeId, mood: Mood): void {
   switch (mood) {
@@ -55,7 +112,7 @@ export function chaosMood(p: Palette, biome: BiomeId, mood: Mood): void {
       }
       p.ridge = [c('#BCC6D4'), c('#A8B4C6'), c('#93A2B8')];
       // The whiteout swallows the panorama: at most a ghost of the nearest range shows through.
-      p.massif.veil = 0.86;
+      p.massif.veil = 0.8;
       p.massif.sea = 0;
       p.massif.lava = 0;
       p.snowfall = 1;
@@ -68,6 +125,7 @@ export function chaosMood(p: Palette, biome: BiomeId, mood: Mood): void {
       // Pale rays through the overcast round the hidden sun and the gusts' curtains of snow (post.ts);
       // nothing far off shows: the whiteout hides the banner, the slides and the valley.
       p.atmo = { rays: 0.7, halo: 0, meteors: 0, banner: 0, slide: 0, sweep: 0, valley: 0, valleyColor: c('#DDE3EC'), drift: 0.5 };
+      storm(p, biome);
       break;
     case Mood.Lantern:
       p.skyZenith = c('#070B22');

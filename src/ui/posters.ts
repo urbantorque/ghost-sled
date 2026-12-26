@@ -2,17 +2,11 @@ import './posters.css';
 import { biomeArt } from './art';
 import type { MountainCard } from './contract';
 import { h } from './dom';
+import { posterUrl } from './posterpics';
 
 // Posters (DECISIONS 504): a room leads with a picture of the mountain it is about, its heading and one line set on it,
-// and its one action. The pictures are frames of the game itself (scripts/posters.js takes them), a small
-// file a look, fetched as a room that shows one opens; the card art stands under each until it is in, or without it.
-
-const PICS = import.meta.glob('../assets/posters/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-
-/** A look's picture, or null where none was taken. */
-export function posterUrl(look: MountainCard['biome']): string | null {
-  return PICS[`../assets/posters/${look}.webp`] ?? null;
-}
+// and its one action. The picture (posterpics.ts) is fetched as a room that shows one opens; the card art stands under
+// each until it is in, or without it.
 
 export interface PosterOpts {
   look: MountainCard['biome'];

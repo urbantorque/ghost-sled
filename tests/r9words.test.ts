@@ -3,8 +3,9 @@ import type { MountainCard, ResultsModel, TitleModel, TitleTwelve, TwelveRung } 
 import { bareFigures } from '../scripts/playtest/r9-screenbars';
 import { type NextGoal, primaryButton } from '../src/game/goals';
 import { rankBar } from '../src/game/spineview';
-import { factText, momentText, prizeTitle, resultsMoment, storyButton, storyGifts, storyReward } from '../src/ui/sequence';
-import { pickerOrder, shortName, titleAim, titleRide } from '../src/ui/title';
+import { factText, momentText, prizeTitle, resultsMoment, storyButton, storyReward } from '../src/ui/sequence';
+import { paidTotal } from '../src/ui/paid';
+import { pickerOrder, shortName, titleAim, titleHead, titleRide } from '../src/ui/title';
 
 // Round 9 (the ui lane): the words the new title and results say, held to section 2's copy bars without a browser.
 // Ride's reason is the run's purpose, never a duel the run is not and never the rider's time (DECISIONS 391); the
@@ -28,7 +29,7 @@ function twelve(rides: boolean, here = true): TitleTwelve {
 
 function title(over: Partial<TitleModel> = {}): TitleModel {
   return {
-    mountains: [card('pinecrest', 'Pinecrest', { bestTime: 124 }), card('frostfang', 'Frostfang Glacier'), card('ember', 'Ember Peak'), card('sakura', 'Sakura Ridge', { locked: true, unlockText: 'Finish Old Run to unlock' }), card('lanternfall', 'Lanternfall', { locked: true, unlockText: 'Win 12 more medals or beat 6 more of The Twelve to unlock' })],
+    mountains: [card('pinecrest', 'Pinecrest', { bestTime: 124 }), card('frostfang', 'Frostfang Glacier'), card('ember', 'Ember Peak'), card('sakura', 'Sakura Ridge', { locked: true, unlockText: 'Beat Old Wren on Old Run to unlock' }), card('lanternfall', 'Lanternfall', { locked: true, unlockText: 'Win 12 more medals or beat 6 more of The Twelve to unlock' })],
     selected: 'pinecrest',
     daily: { key: '2026-11-23', best: 0, ready: true },
     best: 0,
@@ -44,9 +45,10 @@ function title(over: Partial<TitleModel> = {}): TitleModel {
 
 describe("Ride's reason", () => {
   it('names the duel when the next run is one, as the duel and never with the rider time', () => {
-    // (Round 10, W2: the word list says what to do, "Race Suki Ember"; The Twelve are the set's one name, never "duel".)
+    // (DECISIONS 517: what beating them opens is the reason, when the goal says it; The Twelve are never a "duel".)
     const w = titleRide(title({ selected: 'ember', twelve: twelve(true) }));
-    expect(w).toMatchObject({ verb: 'Race', why: 'Suki Ember' });
+    expect(w).toMatchObject({ verb: 'Ride', why: 'Beat Suki', who: 'Suki Ember' });
+    expect(titleRide(title({ selected: 'ember', twelve: twelve(true), goal: { kind: 'duel', key: 'ember', name: 'Suki Ember', id: 'oldrun', text: 'Old Run' } })).why).toBe('Beat Suki to open Old Run');
     expect(w.why).not.toMatch(/\d:\d\d/);
   });
 
@@ -66,8 +68,10 @@ describe("Ride's reason", () => {
   });
 
   it('says the Daily and the Cup when they are chosen', () => {
-    // (Round 10, W2: "keeps your flame lit" was a metaphor, and named the streak before its time.)
-    expect(titleRide(title({ selected: 'daily' })).why).toBe('Today\u2019s Race');
+    // (DECISIONS 520: Today's Race says its next try and what that try is for.)
+    const today = { day: '2026-11-23', hill: 'ember', sled: 3, tries: [128], left: 2, best: 128, squares: null, friend: { name: 'Mara', time: 126.4 }, half: 125, beat: 4, of: 12, before: null, hours: 9 };
+    expect(plain(titleRide(title({ selected: 'daily', today })).why)).toBe('1.6 s to beat Mara');
+    expect(titleHead(title({ selected: 'daily', today })).name).toBe('Ember');
     expect(titleRide(title({ selected: 'cup', cup: { key: 'w', week: 48, ready: true, mood: 'Powder Day', event: null, best: 0, medal: 0 } })).why).toBe('This week\u2019s Cup');
   });
 });
@@ -79,11 +83,11 @@ describe('the picker of eight', () => {
     card('pinecrest', 'Pinecrest', { unlockGhosts: 0 }),
     card('frostfang', 'Frostfang Glacier', { unlockGhosts: 4 }),
     card('ember', 'Ember Peak', { unlockGhosts: 12 }),
-    card('sakura', 'Sakura Ridge', { unlockGhosts: 24, locked: true, unlockText: 'Finish Old Run to unlock' }),
+    card('sakura', 'Sakura Ridge', { unlockGhosts: 24, locked: true, unlockText: 'Beat Old Wren on Old Run to unlock' }),
     card('lanternfall', 'Lanternfall', { unlockGhosts: 48, finale: true, biome: 'lantern', locked: true, unlockText: 'Win 12 more medals or beat 9 more of The Twelve to unlock' }),
     card('gablefall', 'Gablefall', { unlockGhosts: 8 }),
     card('oldrun', 'The Old Run', { unlockGhosts: 18 }),
-    card('gullhaven', 'Gullhaven', { unlockGhosts: 32, locked: true, unlockText: 'Finish Sakura to unlock' }),
+    card('gullhaven', 'Gullhaven', { unlockGhosts: 32, locked: true, unlockText: 'Beat Nessa on Sakura to unlock' }),
   ];
 
   it('orders the chips on the unlock path, the finale last, whatever their index', () => {
@@ -101,11 +105,11 @@ describe('the picker of eight', () => {
 describe('a locked mountain, pressed', () => {
   it('says what opens it, in medals or riders, one or many', () => {
     const m = title();
-    expect(titleAim(m, m.mountains[3])).toBe('Finish Old Run to open Sakura Ridge');
+    expect(titleAim(m, m.mountains[3])).toBe('Beat Old Wren on Old Run to open Sakura Ridge');
     expect(plain(titleAim(m, m.mountains[4]))).toBe('Lanternfall: 12 more medals, or 6 more of The Twelve');
     const lf = (unlockText: string) => plain(titleAim(m, card('lanternfall', 'Lanternfall', { locked: true, unlockText })));
     expect(lf('Win 1 more medal or beat 1 more of The Twelve to unlock')).toBe('Lanternfall: 1 more medal, or 1 more of The Twelve');
-    expect(titleAim(m, card('oldrun', 'The Old Run', { locked: true, unlockText: 'Finish Ember to unlock' }))).toBe('Finish Ember to open The Old Run');
+    expect(titleAim(m, card('oldrun', 'The Old Run', { locked: true, unlockText: 'Beat Suki on Ember to unlock' }))).toBe('Beat Suki on Ember to open The Old Run');
   });
 });
 
@@ -149,7 +153,7 @@ describe("the results' words", () => {
     primary,
   });
   const cases: ResultsModel[] = [
-    base({ spine: spine({ kind: 'again', text: 'Ride Again', sub: 'Silver is 3.4 s away', aria: 'Ride Again' }, [{ kind: 'sled', name: 'A new sled', page: 5, chapter: null }, { kind: 'flourish', name: 'A flourish for Spinning Top', page: 5, chapter: null }]) }),
+    base({ spine: spine({ kind: 'again', text: 'Ride Again', sub: 'Silver is 3.4 s away', aria: 'Ride Again' }, [{ kind: 'hour', name: 'Pinecrest at night', mountain: 'pinecrest', page: 5, chapter: null }, { kind: 'flourish', name: 'A flourish for Spinning Top', page: 5, chapter: null }]) }),
     base({ spine: spine({ kind: 'again', text: 'Ride Again', sub: 'Gold in stage 2 is 0.4 s away', aria: 'Ride again' }) }),
     base({ runAgainLabel: { text: 'Next Duel: Old Wren', aria: 'Duel' }, spine: spine({ kind: 'duel', text: 'Next Duel: Old Wren', sub: 'On Pinecrest, head to head', aria: 'Duel' }, [{ kind: 'charm', name: 'Power-up: Ghost Grapple', page: 2, chapter: null }]) }),
     base({ finish: null, distance: 2140, crashCause: 'Hugged a tree', spine: spine({ kind: 'again', text: 'Ride Again', sub: null, aria: 'Ride Again' }) }),
@@ -173,11 +177,10 @@ describe("the results' words", () => {
     const r = { page: 3, chapter: null };
     expect(prizeTitle({ ...r, kind: 'hour', name: 'x', mountain: 'gablefall' }, 'Gablefall at day’s end')).toEqual(['New Sky for Gablefall', false]);
     expect(prizeTitle({ ...r, kind: 'mirror', name: 'x', mountain: 'pinecrest' }, 'Mirror Pinecrest')).toEqual(['Mirror Pinecrest is Open', false]);
-    expect(prizeTitle({ ...r, kind: 'garage', name: 'x' }, 'The Cowbell ornament')).toEqual(['The Cowbell ornament', true]);
   });
 
   it('name every prize of a page in words', () => {
-    expect(storyReward(cases[0])).toMatchObject({ name: 'A new sled' });
+    expect(storyReward(cases[0])).toMatchObject({ name: 'Pinecrest at night' });
     expect(storyReward(cases[2])).toMatchObject({ name: 'The Ghost Grapple power-up' });
   });
 
@@ -185,10 +188,10 @@ describe("the results' words", () => {
     // (A chapter's "70 gifts" on a card over the bar's "+54 gifts" read as two hauls that disagree.)
     const chapter = base({ giftsEarned: 54, spine: spine({ kind: 'again', text: 'Ride Again', sub: null, aria: 'Ride Again' }, [{ kind: 'gifts', name: '70 gifts', page: 3, chapter: '2026-11' }]) });
     expect(storyReward(chapter)).toBeNull();
-    expect(storyGifts(chapter)).toBe(124);
-    const both = base({ giftsEarned: 40, spine: spine({ kind: 'again', text: 'Ride Again', sub: null, aria: 'Ride Again' }, [{ kind: 'gifts', name: '1,200 gifts', page: 30, chapter: null }, { kind: 'sled', name: 'A new sled', page: 30, chapter: null }]) });
-    expect(storyReward(both)).toMatchObject({ name: 'A new sled' });
-    expect(storyGifts(both)).toBe(1240);
+    expect(paidTotal(chapter)).toBe(124);
+    const both = base({ giftsEarned: 40, spine: spine({ kind: 'again', text: 'Ride Again', sub: null, aria: 'Ride Again' }, [{ kind: 'gifts', name: '1,200 gifts', page: 30, chapter: null }, { kind: 'mirror', name: 'Mirror Pinecrest', mountain: 'pinecrest', page: 30, chapter: null }]) });
+    expect(storyReward(both)).toMatchObject({ name: 'Pinecrest, mirrored' });
+    expect(paidTotal(both)).toBe(1240);
   });
 
 });
@@ -212,8 +215,8 @@ describe("the results' button and its reason", () => {
   const goal = (kind: NextGoal['kind'], text: string, gap: number, reachable = true): NextGoal => ({ kind, text, short: '', reachable, gap, names: [text] });
 
   it('is the ride again for the medal nearest to hand, and today\u2019s race only once nothing here is near', () => {
-    expect(primaryButton([goal('daily', 'Today\u2019s Race', 0.1), goal('medal', 'Silver is 3.4 s away', 0.2)])).toMatchObject({ kind: 'again', text: 'Ride Again', sub: 'Silver is 3.4 s away' });
+    expect(primaryButton([goal('daily', 'Today\u2019s Race', 0.1), goal('medal', 'Silver is 3.4 s away', 0.2)])).toMatchObject({ kind: 'again', text: 'Again', sub: 'Silver is 3.4 s away' });
     expect(primaryButton([goal('daily', 'Today\u2019s Race', 0.1)])).toMatchObject({ kind: 'daily', text: 'Today\u2019s Race' });
-    expect(primaryButton([goal('rung', 'Beat Mika for 2nd', 0.3, false)])).toMatchObject({ kind: 'again', text: 'Ride Again', sub: null });
+    expect(primaryButton([goal('rung', 'Beat Mika for 2nd', 0.3, false)])).toMatchObject({ kind: 'again', text: 'Again', sub: null });
   });
 });

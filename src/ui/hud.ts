@@ -2,6 +2,7 @@ import type { GhostKind, HudModel, HudTeach, MirrorRect, ScreenRect, StyleTone, 
 import { Mood, moodInfo } from '../sim/chaos';
 import { btn, Flag, h, kbd, Layer, padBtn, sr, Txt, type Ctx } from './dom';
 import { clock } from '../game/standing';
+import { drawSign } from '../render/powersign';
 import { fmt, kindCls, NBSP, ordinal } from './fmt';
 import { icon } from './icons';
 import { keyOf } from './keycaps';
@@ -91,12 +92,11 @@ export function writePaid(t: Txt, paid: boolean, pts: number, st: { pts: number 
 export const RIVAL_WORDS: ReadonlySet<string> = new Set(['lineWon', 'duelWon', 'heldOff']);
 
 /** Round 12 (q1): the HUD's asks of the Voice, one each, rewritten in place by the frame (Hud.update): no object a frame. */
-export function hudAsks(): Record<'toLine' | 'pill' | 'raceLine' | 'combo' | 'danger' | 'score' | 'paid', Ask> {
+export function hudAsks(): Record<'toLine' | 'raceLine' | 'combo' | 'danger' | 'score' | 'paid', Ask> {
   return {
-    // (Under the pill when it stands: a close finish keeps its rider, Q0's 38 over the pill alone otherwise.)
-    toLine: { id: 'toline', place: 'top', rank: RANK.toLine, words: 'toline', under: 'pill', settle: 150 },
-    pill: { id: 'pill', place: 'top', rank: RANK.pill, sys: 'race', words: '', settle: 150 },
-    raceLine: { id: 'raceline', place: 'top', rank: RANK.pillLine, words: 'raceline', joins: 'pill', sys: 'race', settle: 150 },
+    // (DECISIONS 522: the gap to the next rider is a figure of the corner now, beside the place, and asks for nothing.)
+    toLine: { id: 'toline', place: 'side', rank: RANK.toLine, words: 'toline', settle: 150 },
+    raceLine: { id: 'raceline', place: 'top', rank: RANK.pillLine, words: 'raceline', sys: 'race', settle: 150 },
     // (Under its lesson while that stands, part of it: the lesson brings the chip, DECISIONS 462.)
     // (Round 12, q3: a chip, for the gate's row's hush where the row meets it, archtags.ts.)
     combo: { id: 'combo', place: 'top', rank: RANK.chip, words: 'combo', settle: 150, under: 'lesson:combo', part: true, kind: 'chip' },
@@ -110,26 +110,26 @@ export function hudAsks(): Record<'toLine' | 'pill' | 'raceLine' | 'combo' | 'da
   };
 }
 
-// In-run HUD (round 10, D2): a racer reads it at a glance. Four things stay on screen, place and time first:
-//   - top left, the place as the lead figure ("2nd of 6"), the time under it;
-//   - top right, the lantern (round 11: on run 1 once its three lessons are done or a cell lights, from the start on
-//     every later run) and pause.
+// In-run HUD (round 10, D2; DECISIONS 522): a racer reads it at a glance. The race is one thing, said in one corner:
+//   - top left, the place ("4th of 6") and under it, large, the gap that would change it ("12 m to Pip", "8 m ahead of
+//     Juno"; in seconds in the last 300 m); then, small, the time and the course strip on one row;
+//   - top right, pause, and the lantern from the first time it has something in it: a cell lit, or a power. A power is
+//     its picture and the key that uses it.
 // Everything else shows when it matters and goes again:
 //   - the score, under the time, for 2 s after a combo pays into it;
 //   - the line to the finish, an ink chip with the flag, in the last 300 m;
-//   - the race pill at top centre ("Juno Vale 3 m ahead"), while a rider is within 10 m, a race to a line of light is
-//     on, or in the last 300 m, and for 2 s after none of these holds;
+//   - at top centre, how far a race to a line of light has to go ("Beat Juno in 140 m");
 //   - the combo, once it is worth keeping (3 moves or 1,500 at stake): "×3 3,291 points" over its clock, "Don't fall"
 //     while a big one's clock runs out;
-//   - one callout line under the pill or the card (Fx), four words or fewer, gone within 2 s: passes, landings,
+//   - one callout line under it or the card (Fx), four words or fewer, gone within 2 s: passes, landings,
 //     tricks, falls ("You passed Old Wren", "Perfect landing", "Combo +4,296", "2 falls left").
-// The one card slot is the notices' band (notices.ts): it docks over the race pill, which waits for it.
+// The one card slot is the notices' band (notices.ts): it docks at top centre.
 //
 // What left the HUD (notes/r10-sketch.md 3): the bare score figure, the distance, the stage line (a card at each
 // stage), the get-up pips (a callout after a fall), the mood chip and the event countdown (the reveal and the danger
 // card say them), "at stake", "FLOW" before run 11, the drift and slipstream pills (the moves are callouts), the
-// landing stamp and the cash-in across the middle (the callout line), the crown and "level", "neck and neck" and
-// "Duel" on the pill.
+// landing stamp and the cash-in across the middle (the callout line), the crown, and the race pill at top centre: the gap
+// came and went there, two metres from the place it is about (DECISIONS 522).
 //
 // The DOM is written as little as it can be (DECISIONS 205 and 217): nodes are built once and each value is diffed, so
 // a frame where nothing changed touches nothing. The running figures (the time, the lantern's fill, the combo's clock)
@@ -173,13 +173,17 @@ export const GAP_DWELL_MS = 250;
  */
 export const OF_STABLE_MS = 350;
 export const OF_WAIT_MS = 1000;
-/** The race pill shows while the rider it names is this close (m), and stays this long after (ms). */
-export const PILL_NEAR_M = 10;
-export const PILL_LINGER_MS = 2000;
-/** Round 11 (clear3): and not in a run's first moment (s, on the run's clock). Its first frames still carry a rider from
- *  before the start, and every run from the second opened on one 25 to 146 m away ("Bram Oakhollow 91 m behind you"). */
-export const PILL_SETTLE_S = 0.6;
-/** The last stretch (m): the line to the finish joins the time, and the pill keeps its rider to the line. */
+/** The gap waits out a run's first moment (s, on the run's clock). Its first frames still carry a rider from before the
+ *  start, and every run from the second opened on one 25 to 146 m away ("Bram Oakhollow 91 m behind you"). */
+export const GAP_FROM_S = 0.6;
+/** Seconds into a run the corner comes in (place, gap, time): the start says one line and nothing else (DECISIONS 523).
+ *  A save's first ride has it a little later, past the first bend, once it has been told how to steer. */
+export function cornerFrom(run: number): number {
+  return run <= 1 ? 8 : 3;
+}
+/** A new rider on the gap has been the one for RANK_SETTLE_MS, and comes at most this often (ms), but for one you race. */
+export const GAP_NAME_MS = 1200;
+/** The last stretch (m): the line to the finish joins the time, and the gap is in seconds. */
 export const FINISH_M = 300;
 /** How often the course strip's dots move (ms): under a pixel a step at the pace of a run. */
 const COURSE_MS = 250;
@@ -340,11 +344,11 @@ const BAND_GAP_PX = 8;
 const BAND_MIN_PX = 240;
 /** "Your best in 100 m": said once, as your best distance here comes this close. */
 export const BEST_IN_M = 100;
-/** The runs things arrive on (DECISIONS 413): the flow named from run 11. Round 11 (DECISIONS 435): the lantern is on
- *  from the start of run 2 on, and on run 1 once its lessons are done or a cell lights; the boost's key cap once its
- *  tip has shown, on any run (HudTeach). */
-export const LANTERN_RUN = 2;
+/** The runs things arrive on (DECISIONS 413): the flow named from run 11. (The lantern comes on any run the first time it
+ *  has something in it, DECISIONS 522; the boost's key cap once its tip has shown, HudTeach.) */
 export const FLOW_RUN = 11;
+/** The side (px) the power's picture is drawn at, over twice what it shows at. */
+const SIGN_PX = 72;
 /** Round 11: a cell that has just lit rings once; a ward cracks the cell it spent for this long (ms). */
 export const CRACK_MS = 1400;
 /** Round 11 (first2): a fall with the lantern empty flickers its empty cells this long (ms). */
@@ -386,8 +390,8 @@ export function gapShown(a: number, last: number, age = Number.POSITIVE_INFINITY
 
 /**
  * The whole metres the rival pill shows for a signed `gap` (C12). The game holds the gap it sends at
- * the source in whole metres (the edge chip rounds the same number), and the pill shows that number
- * unchanged, so the two always read alike; a gap with a fraction is the race maths' own, and the pill
+ * the source in whole metres (the edge chip rounds the same number), and the gap shows that number
+ * unchanged; a gap with a fraction is the race maths' own, and the gap
  * holds it itself (gapShown).
  */
 export function pillGap(gap: number, last: number, age = Number.POSITIVE_INFINITY): number {
@@ -438,64 +442,61 @@ export function sayStep(line: SayLine, wantUntil: number | null, chip: string, b
 }
 
 /**
- * Round 12 (q2, the critics' recheck c1): what the race pill says this frame, apart from the DOM (the HUD draws it, and a
- * test runs it with the real Voice): its rider's name, the side and the gap beside it. A new rider waits RANK_SETTLE_MS
- * (a bunched pack swaps the nearest ghost) and then the 1.5 s rule (Voice.change), except a race's rider, at once, and a
- * pill coming up, which brings its rider, side and figure on its first frame: one that had hidden came back for 1.6 to
- * 1.8 s on the rider it last named, with that rider's metres, in the last 300 m ("Pip Thistle 4 m ahead" from 24 s
- * before, then "vik_rides side by side"). The gap beside a name is always that rider's own.
+ * What the gap says this frame, apart from the DOM (the HUD draws it, a test reads it): its rider, the side and the figure
+ * ("12 m to Pip", "8 m ahead of Juno", "Level with Bram"). A new rider has been the one for RANK_SETTLE_MS (a bunched
+ * pack swaps the nearest ghost) and comes at most every GAP_NAME_MS, except one you race, at once, and a gap coming up,
+ * which brings its rider, side and figure on its first frame. The figure beside a name is always that rider's own.
  */
-export class PillWords {
+export class GapWords {
   wantName = '';
   wantNameAt = 0;
-  /** The rider the pill names ('' before any). */
+  /** The rider it names ('' before any), and since when. */
   nameShown = '';
-  /** 1 the rider is ahead, -1 behind, 0 side by side (2 before any). */
+  private nameAt = -1e9;
+  /** 1 the rider is ahead, -1 behind, 0 level (2 before any). */
   side = 2;
   /** The figure shown (NaN to draw anew), when it last changed (GAP_DWELL_MS), and its unit: seconds in the last 300 m. */
   gap = Number.NaN;
   gapAt = -1e9;
   secs = false;
-  /** This frame's changes, for the HUD to draw: the name (drawn while it stands), the unit, the side, the figure's text. */
+  /** This frame's changes, for the HUD to draw: the name (drawn while it stands), the side, the figure's text. */
   drawName = false;
-  newUnit = false;
   newSide = false;
   text: string | null = null;
 
   reset(): void {
     this.nameShown = '';
+    this.nameAt = -1e9;
     this.side = 2;
     this.gap = Number.NaN;
   }
 
-  /** `appearing`: the pill comes up this frame; `duel`: a race's rider; `empty`: no name is drawn yet. */
-  frame(g: { name: string; gap: number; secs?: number }, now: number, appearing: boolean, duel: boolean, empty: boolean, v: Voice = voice): void {
-    this.drawName = this.newUnit = this.newSide = false;
+  /** `appearing`: the gap comes up this frame; `raced`: its rider is one you race, at once. */
+  frame(g: { name: string; gap: number; secs?: number }, now: number, appearing: boolean, raced: boolean): void {
+    this.drawName = this.newSide = false;
     this.text = null;
     if (g.name !== this.wantName) {
       this.wantName = g.name;
       this.wantNameAt = now;
     }
-    if ((appearing || duel || now - this.wantNameAt >= RANK_SETTLE_MS || empty) && (g.name === this.nameShown || appearing || v.change('pill', g.name, duel))) {
-      if (g.name !== this.nameShown) {
-        // A new name brings its own gap in the same frame.
-        this.nameShown = g.name;
-        this.side = 2;
-        this.gap = Number.NaN;
-      }
-      this.drawName = true;
+    const may = appearing || raced || this.nameShown === '' || (now - this.wantNameAt >= RANK_SETTLE_MS && now - this.nameAt >= GAP_NAME_MS);
+    if (g.name !== this.nameShown && !may) return;
+    if (g.name !== this.nameShown) {
+      // A new name brings its own gap in the same frame.
+      this.nameShown = g.name;
+      this.nameAt = now;
+      this.side = 2;
+      this.gap = Number.NaN;
     }
-    if (g.name !== this.nameShown) return;
-    // (Round 12, q2, R3: in the last 300 m the gap is in seconds, what the line will say: "Juno Vale 0.4 s ahead". The
-    // director's one held number, the edge chip's too: director.ts out.rival.s. Only under the name it is drawn for: a
-    // name still settling keeps its metres; the critic's n1.)
+    this.drawName = true;
+    // (Round 12, q2, R3: in the last 300 m the gap is in seconds, what the line will say. The director's one held number:
+    // director.ts out.next.s.)
     const secs = g.secs !== undefined;
     if (secs !== this.secs) {
       this.secs = secs;
       this.gap = Number.NaN;
-      this.newUnit = true;
     }
-    // Side by side under 1.5 m, with a little hysteresis so the readout does not flicker at the edge.
+    // Level under 1.5 m, with a little hysteresis so the readout does not flicker at the edge.
     const a = Math.abs(g.gap);
     const side = a < (this.side === 0 ? 1.9 : 1.5) ? 0 : g.gap > 0 ? 1 : -1;
     if (side !== this.side) {
@@ -503,21 +504,31 @@ export class PillWords {
       this.gap = Number.NaN;
       this.newSide = true;
     }
-    // The game's held gap as it is (the edge chip's number), or the HUD's own hold on a raw gap.
+    // The game's held gap as it is, or the HUD's own hold on a raw gap.
     const r = side === 0 ? -1 : g.secs !== undefined ? g.secs : pillGap(g.gap, this.gap, now - this.gapAt);
     if (r !== this.gap) {
       this.gap = r;
       this.gapAt = now;
-      this.text = side === 0 ? '' : this.secs ? r.toFixed(1) : String(r);
+      this.text = side === 0 ? '' : this.secs ? tr('hud.gap.s', { n: r.toFixed(1) }) : tr('hud.line.m', { n: r });
     }
   }
 
-  /** The words as they stand ("vik_rides 2.7 s ahead"), for a test. */
+  /** The words as they stand ("2.7 s to vik_rides"), for a test. */
   words(): string {
     if (this.nameShown === '') return '';
-    const w = this.side === 0 ? ` ${tr('hud.pill.even')}` : `${this.secs ? this.gap.toFixed(1) : String(this.gap)}${tr(this.secs ? 'hud.unit.sGap' : 'hud.unit.mGap')}${tr(this.side > 0 ? 'hud.pill.ahead' : 'hud.pill.behind')}`;
-    return `${this.nameShown} ${w.trim()}`.replace(/\s+/g, ' ');
+    const n = this.secs ? tr('hud.gap.s', { n: this.gap.toFixed(1) }) : tr('hud.line.m', { n: this.gap });
+    return tr(gapLine(this.side), { gap: n, name: this.nameShown }).replace(/\s+/g, ' ');
   }
+}
+
+/** The gap's line by the rider's side: ahead of you, behind you, or level. */
+function gapLine(side: number): 'hud.gap.to' | 'hud.gap.over' | 'hud.gap.level' {
+  return side === 0 ? 'hud.gap.level' : side > 0 ? 'hud.gap.to' : 'hud.gap.over';
+}
+
+/** Its own words between the figure and the name ("to", "ahead of", "Level with"). */
+function gapWord(side: number): string {
+  return tr(gapLine(side), { gap: '', name: '' }).trim();
 }
 
 /** Whether the field's count has settled at a run's start (OF_STABLE_MS), or waited long enough. */
@@ -544,21 +555,15 @@ export function metresToLine(distance: number, progress: number): number | null 
   return Math.max(0, distance / progress - distance);
 }
 
-/** Whether the race pill wants to show: a rider within PILL_NEAR_M, a race on, or the last FINISH_M. */
-export function pillWanted(gap: number | null, race: boolean, toLine: number | null): boolean {
-  if (gap === null) return false;
-  return race || Math.abs(gap) <= PILL_NEAR_M || (toLine !== null && toLine <= FINISH_M);
-}
-
 /** Whether a combo running is worth showing: COMBO_MOVES moves, or COMBO_STAKE at stake. */
 export function comboWorth(chain: number, stake: number): boolean {
   return chain >= COMBO_MOVES || stake >= COMBO_STAKE;
 }
 
-/** Whether the lantern is on the HUD (round 11): from the start of run 2 on; on run 1 once its three lessons are done
- *  (`taught`) or a cell has lit. */
-export function lanternShown(run: number, litThisRun: boolean, taught = false): boolean {
-  return run >= LANTERN_RUN || litThisRun || taught;
+/** Whether the lantern has something in it (DECISIONS 522): a cell lit, or a power waiting. It comes onto the HUD the first
+ *  time it does, and stays for the run. */
+export function lanternShown(cells: number, power: boolean): boolean {
+  return cells > 0 || power;
 }
 
 /** A race word for the callout line: its text, its tone, and what it is about (a ghost, or a sling burst). */
@@ -605,7 +610,7 @@ type PassWhy = { name: string; kind: GhostKind; passed: boolean; lead: boolean; 
 /** Round 12 (q3): a run's passes between the place's steps (Hud): who you passed and who passed you since the last step
  *  (a step of two or more places is said by how many only when that many went by, stepSays), and the riders whose pass of
  *  you was seen and not yet answered by yours of them (`owed`: your pass back of one is the step's reason before any but
- *  the pill's rider, Hud.flashPass). */
+ *  the gap's rider, Hud.flashPass). */
 export class PassBook {
   readonly owed = new Set<string>();
   /** (Each rider by when the pass came: round 12, q4, a step's passes since a save, bySince.) */
@@ -713,9 +718,6 @@ export class Hud {
   private readonly scoreOn: Flag;
   private readonly scoreBest: Flag;
   /** Until when the score shows under the time (SCORE_MS after a combo paid), and the last score written. */
-  /** Round 11 (clear4): from the finish (its bonus in) to the results the score's figure holds (holdScore). */
-  private scoreHeldFrom = Infinity;
-  private scoreHeldUntil = -1e9;
   private lastScore = 0;
   private lastDistance = 0;
   private readonly lineEl: HTMLElement;
@@ -733,13 +735,14 @@ export class Hud {
   private readonly lanFiring: Flag;
   private lanLeft = -1;
   private readonly lanWord: Txt;
+  /** The power's own picture (powersign.ts), and which is drawn (-1 none). */
+  private readonly lanSign: HTMLCanvasElement;
+  private lanSignId = -1;
   private readonly lanKey: Txt;
   private lanShown = -1;
   private lanWards = -1;
   private lanLit = -1;
   private lanSig = 0;
-  /** Lit at least once this run (run 1 shows the lantern from then, if its lessons have not brought it already). */
-  private litThisRun = false;
   /** The run this is (1 for a save's first), and whether the boost has been taught (its tip shown, HudTeach). */
   private run = 99;
   private boostTaught = true;
@@ -788,19 +791,16 @@ export class Hud {
   private readonly rankNum: Txt;
   private readonly rankSuf: Txt;
   private readonly of: Txt;
-  private readonly nextEl: HTMLElement;
-  private readonly nextOn: Flag;
-  private readonly nextName: Txt;
-  private readonly nextGap: Txt;
-  private readonly nextWord: Txt;
-  /** Round 12 (q2, R3): the gap's unit, metres or (the last 300 m) seconds. */
-  private readonly nextUnit: Txt;
-  private readonly nextAhead: Flag;
-  private readonly nextBehind: Flag;
-  private readonly nextEven: Flag;
-  private readonly nextFriend: Flag;
-  /** Until when the pill lingers after its reason to show has gone. */
-  private pillUntil = -1e9;
+  /** The gap beside the place: the rider ahead of you, or behind when you lead (DECISIONS 522). */
+  private readonly gapEl: HTMLElement;
+  private readonly gapOn: Flag;
+  /** The corner waits for the start's line (cornerFrom). */
+  private readonly tlWait: Flag;
+  private readonly gapName: Txt;
+  private readonly gapN: Txt;
+  private readonly gapW: Txt;
+  private readonly gapLevel: Flag;
+  private readonly gapFriend: Flag;
   /** A race to a line of light (the showdown): its rider, where its line is (z), and how far it was at the start. */
   private readonly raceTo = { name: '', z: 0, from: 0 };
   private readonly raceLineEl: HTMLElement;
@@ -891,8 +891,8 @@ export class Hud {
   /** Round 12 (q3): the run's passes between steps, and the riders owed a pass back (PassBook). */
   private readonly book = new PassBook();
   private rivalSaid = { name: '', at: -1e9 };
-  /** Round 12 (q2): the pill's words (PillWords): its rider, side and gap. */
-  private readonly pw = new PillWords();
+  /** The gap's words (GapWords): its rider, side and figure. */
+  private readonly gw = new GapWords();
   /** A ghost rode past your wreck this frame (rankNow): the wanted place shows at once. */
   private rankNowF = false;
   /** Round 12 (q1): and with the Voice, only a wreck's pass steps the calm place without its hold (wreckNow): a pass said
@@ -960,7 +960,7 @@ export class Hud {
     this.el = h('div', 'gs-hud');
     this.layer = new Layer(this.el, 200);
 
-    // Top left: where you stand. The place leads ("2nd of 6"), the time under it; the score for 2 s after a combo
+    // Top left: where you stand. The place leads ("2nd of 6"), the gap under it, then the time and the course; the score for 2 s after a combo
     // pays; the line to the finish in the last 300 m.
     const numEl = h('span', 'gs-place-num');
     const sufEl = h('span', 'gs-place-suf');
@@ -993,7 +993,23 @@ export class Hud {
     this.lineOn = new Flag(this.lineEl);
     this.courseEl = h('div', 'gs-course', this.courseTrack, icon('flag', 'gs-course-flag'));
     this.courseEl.setAttribute('aria-hidden', 'true');
-    this.tl = h('div', 'gs-hud-tl', this.placeEl, sr(tr('hud.clock.sr')), this.clockEl, this.courseEl, this.scoreEl, this.lineEl);
+    // The gap, right under the place it would change: the figure, its words, the rider in their kind's colour. A friend's
+    // ghost wears the same small mint "vs" badge as its row on the results card.
+    const gapNum = h('b', 'gs-gap-n gs-num');
+    const gapW = h('span', 'gs-gap-w');
+    const gapName = h('span', 'gs-gap-name');
+    gapName.translate = false;
+    const vsEl = h('span', 'gs-gap-vs', tr('hud.gap.vs'));
+    vsEl.setAttribute('aria-hidden', 'true');
+    this.gapN = new Txt(gapNum);
+    this.gapW = new Txt(gapW);
+    this.gapName = new Txt(gapName);
+    this.gapEl = h('div', 'gs-gap k-ghost', gapNum, gapW, gapName, vsEl);
+    this.gapOn = new Flag(this.gapEl);
+    this.gapLevel = new Flag(this.gapEl, 'is-level');
+    this.gapFriend = new Flag(this.gapEl, 'is-friend');
+    this.tl = h('div', 'gs-hud-tl', this.placeEl, this.gapEl, h('div', 'gs-runrow', sr(tr('hud.clock.sr')), this.clockEl, this.courseEl), this.scoreEl, this.lineEl);
+    this.tlWait = new Flag(this.tl, 'is-wait');
 
     // Top right: the lantern, pause. The pause button never keeps focus, even after a keyboard press: on resume, focus
     // must not come back to it, or Space (the action key) would press it again instead of reaching the game.
@@ -1012,9 +1028,9 @@ export class Hud {
       h('kbd', 'gs-kbd gs-key-pad gs-pad-start', tr('hud.pad.pause')),
     );
     // The lantern: three cells that fill with spirit light. A lit one is a boost (E, Enter, Q, the right mouse button,
-    // or a tap on it) or, kept, it takes a hit for you. On touch it is a round button over the right thumb with its
-    // word under it (style.css). Once the boost is taught it says "Lantern" beside the cells and its key cap says what
-    // the key does, "E Boost" (round 10, wave B, DECISIONS 425).
+    // or a tap on it) or, kept, it takes a hit for you. On touch it is a round button over the right thumb (style.css). It
+    // says its name until the boost is taught, then wears the boost's key; a power in it is the power's own picture, the
+    // medal it was taken from (DECISIONS 522: "Avalanche" beside "E Boost" were two names on one button).
     const cells = [0, 1, 2].map(() => {
       const fill = h('span', 'gs-lan-fill');
       this.lanFills.push(fill);
@@ -1022,14 +1038,18 @@ export class Hud {
     });
     const lanW = h('span', 'gs-lan-w');
     this.lanWord = new Txt(lanW);
-    const lanK = kbd(tr('hud.lantern.boost', { key: keyOf('KeyE') }), 'gs-lan-key gs-key-keys');
+    const lanK = kbd(keyOf('KeyE'), 'gs-lan-key gs-key-keys');
     this.lanKey = new Txt(lanK);
+    this.lanSign = h('canvas', 'gs-lan-sign') as HTMLCanvasElement;
+    this.lanSign.width = this.lanSign.height = SIGN_PX;
+    this.lanSign.setAttribute('aria-hidden', 'true');
     // (Round 11: a cell that lights rings once, over the cells and outside the cell's own clip: teach.css.)
     this.lanRing = h('span', 'gs-lan-ring');
     this.lanRing.setAttribute('aria-hidden', 'true');
     this.lanternEl = h(
       'button',
       'gs-lantern',
+      h('span', 'gs-lan-medal', this.lanSign),
       h('span', 'gs-lan-cells', ...cells, this.lanRing),
       lanW,
       lanK,
@@ -1055,35 +1075,14 @@ export class Hud {
     this.lanFiring = new Flag(this.lanternEl, 'is-firing');
     this.tr = h('div', 'gs-hud-tr', this.lanternEl, pause);
 
-    // Top centre: the race pill (the card docks over it, notices.ts), the combo, and the one callout line under them.
-    // The pill: the ghost's glyph, the name, and the gap as a positive number with its word (contract C12), on a solid
-    // chip in its kind colour for a rider ahead, as an outline for one you lead. Under it, while a race to a line of
-    // light runs, how far it has to go ("Beat Juno in 140 m") and a bar.
-    const nameEl = h('span', 'gs-next-name');
-    nameEl.translate = false;
-    const gapNum = h('span', 'gs-next-n gs-num');
-    const gapWord = h('span', 'gs-next-w');
-    const gapUnit = h('span', 'gs-next-u', tr('hud.unit.mGap'));
-    const gapEl = h('span', 'gs-next-gap', gapNum, gapUnit, gapWord);
-    this.nextName = new Txt(nameEl);
-    this.nextGap = new Txt(gapNum);
-    this.nextWord = new Txt(gapWord);
-    this.nextUnit = new Txt(gapUnit);
-    // A friend's challenge ghost wears the same small mint "vs" badge as its row on the results card.
-    const vsEl = h('span', 'gs-next-vs', tr('hud.pill.vs'));
-    vsEl.setAttribute('aria-hidden', 'true');
-    this.nextEl = h('div', 'gs-next gs-pill k-ghost', h('span', 'gs-next-ico', icon('ghost')), nameEl, vsEl, gapEl);
-    this.nextOn = new Flag(this.nextEl);
-    this.nextAhead = new Flag(this.nextEl, 'is-ahead');
-    this.nextBehind = new Flag(this.nextEl, 'is-behind');
-    this.nextEven = new Flag(this.nextEl, 'is-even');
-    this.nextFriend = new Flag(this.nextEl, 'is-friend');
+    // Top centre: how far a race to a line of light has to go ("Beat Juno in 140 m") and its bar, the combo, and the one
+    // callout line under them.
     this.raceBar = h('i', 'gs-raceline-fill');
     const raceT = h('span', 'gs-raceline-t gs-num');
     this.raceLineT = new Txt(raceT);
     this.raceLineEl = h('div', 'gs-raceline', h('span', 'gs-raceline-bar', this.raceBar), raceT);
     this.raceLineOn = new Flag(this.raceLineEl);
-    this.race = h('div', 'gs-race', this.nextEl);
+    this.race = h('div', 'gs-race');
 
     // The combo, once worth keeping: the multiplier on a chip, what it pays with its word, its clock draining left to
     // right, and the one risk in words while a big one's clock runs out ("Don't fall", amber: time, never a reward).
@@ -1178,7 +1177,7 @@ export class Hud {
     this.lanTaught.set(this.boostTaught);
     this.lanWord.str(tr('hud.lantern'));
     // (The player's own key, read each run: the layout map answers after the HUD is built.)
-    this.lanKey.str(tr('hud.lantern.boost', { key: keyOf('KeyE') }));
+    this.lanKey.str(keyOf('KeyE'));
     if (this.layer.show()) {
       this.lanShown = this.lanWards = this.lanLit = this.lanDashes = -1;
       this.fullMask = 0;
@@ -1190,8 +1189,7 @@ export class Hud {
       }
       this.comboCharge = -1;
       this.boxesRead = false;
-      this.litThisRun = false;
-      this.lanOn.set(lanternShown(this.run, false, this.taught.lantern));
+      this.lanOn.set(false);
       this.lastMult = 0;
       this.lastRank = -1;
       this.wantRank = -1;
@@ -1204,17 +1202,16 @@ export class Hud {
       this.rivalSaid.at = -1e9;
       this.placeReady = false;
       this.ofFirstAt = -1;
-      this.pw.reset();
+      this.gw.reset();
       this.sayWant = null;
       this.sayLine.until = -1e9;
       this.sayLine.key = '';
       this.sayLine.on = false;
       this.chipWantF = false;
       this.chipStood.stood = false;
-      // (Round 11, smooth3: and the name the pill last showed. It stayed in the pill, and a run's first rider waited
-      // RANK_SETTLE_MS to replace it with the pill already up: run 2 opened on the last run's rider and gap.)
-      this.nextName.str('');
-      this.pillUntil = -1e9;
+      this.gapOn.set(false);
+      this.tlWait.set(true);
+      figures.wait = true;
       this.raceTo.name = '';
       this.raceEndAt = -1e9;
       this.raceLineOn.set(false);
@@ -1238,7 +1235,7 @@ export class Hud {
     }
   }
 
-  /** The boost has been taught (its tip is up): the lantern says its name and its key cap "E Boost" from now on. */
+  /** The boost has been taught (its tip is up): the lantern wears the key that spends it from now on. */
   setBoostTaught(): void {
     if (this.boostTaught) return;
     this.boostTaught = true;
@@ -1247,18 +1244,12 @@ export class Hud {
     this.onLayout();
   }
 
-  /**
-   * Round 11 (teach1, T1): what the save has been taught (the game sends it as a run begins and as it changes). On
-   * run 1 the lantern comes onto the HUD once its three lessons are done (from its corner, as the corners came at the
-   * run's start); the key cap once the boost's tip has shown.
-   */
+  /** Round 11 (teach1, T1): what the save has been taught (the game sends it as a run begins and as it changes): the key
+   *  cap once the boost's tip has shown. */
   teach(t: HudTeach): void {
     this.taught = { ...t };
     // (Sent before the HUD comes up for a run: show() reads it. Mid-run it only ever adds.)
-    if (!this.layer.open) return;
-    if (t.boost) this.setBoostTaught();
-    if (!this.layer.open || !lanternShown(this.run, this.litThisRun, t.lantern)) return;
-    this.lanternIn();
+    if (this.layer.open && t.boost) this.setBoostTaught();
   }
 
   /** The lantern comes onto the HUD mid-run: from its corner, once. */
@@ -1501,7 +1492,7 @@ export class Hud {
     const now = performance.now();
     // (Round 12, q1: riding what pays it, DECISIONS 462.)
     this.scoreRide.show(now, ms, join, chip ? this.asks.paid.id : undefined);
-    if (!(now >= this.scoreHeldFrom && now < this.scoreHeldUntil)) this.score.str(tr('hud.score', { n: Math.round(this.lastScore) }));
+    this.score.str(tr('hud.score', { n: Math.round(this.lastScore) }));
     // (Round 12, q1: with the Voice on, it comes up at the frame's update once the Voice lets it, update.)
     if (this.scoreOn.on) bump(this.scoreEl, 1.08, 220);
     else if (!voice.on) this.scoreIn();
@@ -1512,17 +1503,6 @@ export class Hud {
     if (!this.scoreOn.set(true)) return;
     if (!reduced()) play(this.scoreEl, [{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE_OUT });
     this.onLayout();
-  }
-
-  /**
-   * Round 11 (clear4): the finish: the score's figure takes the finish's bonus, then holds until the results (`ms`). The
-   * sled coasting past the line still counts metres, and the figure ticking on under the finish card read as the run
-   * still scoring.
-   */
-  holdScore(ms: number, settleMs = 300): void {
-    const now = performance.now();
-    this.scoreHeldFrom = now + settleMs;
-    this.scoreHeldUntil = now + ms;
   }
 
   /** Best combo pace: the combo's figure turns gold-white (your best's colour) and punches once. */
@@ -1619,13 +1599,13 @@ export class Hud {
     this.slowAt = performance.now();
   }
 
-  /** Round 12 (q1): the rider the pill names now ('' with no pill): race news of this rider is the pill's. */
-  get pillName(): string {
-    return this.nextOn.on ? this.pw.nameShown : '';
+  /** The rider the gap names now ('' with none): race news of this rider is the gap's. */
+  get gapRider(): string {
+    return this.gapOn.on ? this.gw.nameShown : '';
   }
 
   /**
-   * A race to a line of light started (the showdown): the pill keeps its rider while it runs, and under it how far the
+   * A race to a line of light started (the showdown): the gap keeps its rider while it runs, and at top centre how far the
    * line is ("Beat Juno in 140 m") with a bar. `markerZ` is where the line stands, `z` where you are as it starts.
    */
   raceStart(name: string, markerZ: number, z: number): void {
@@ -1636,7 +1616,7 @@ export class Hud {
   }
 
   /** The race to the line of light is decided (or the HUD lost track of it). */
-  /** Round 11 (first2): a race to a line of light is on (its line under the pill), or was decided under
+  /** Round 11 (first2): a race to a line of light is on (its line at top centre), or was decided under
    *  RACE_AFTER_MS ago (its result's moment: "Juno Vale got there first" and "Lantern lit" came in the same instant). */
   get racingToLine(): boolean {
     return this.raceTo.name !== '' || performance.now() - this.raceEndAt < RACE_AFTER_MS;
@@ -1675,7 +1655,7 @@ export class Hud {
    */
   flashPass(name: string, kind: GhostKind, passed: boolean, _text = '', word = 'passed'): void {
     // (Round 12, q1, Q3: in a run a plain pass is the place's reason, said with the step once the change has held, for
-    // the biggest stake: the pill's rider over another. A pass undone inside the second is never said. A showdown's or a
+    // the biggest stake: the gap's rider over another. A pass undone inside the second is never said. A showdown's or a
     // duel's result is said as it comes, and a pass of its rider after it is not said again.)
     if (voice.on) {
       // (A double pass, a slingshot's and the rest are passes: only a race's or a duel's result is said as it comes.)
@@ -1687,10 +1667,10 @@ export class Hud {
       } else {
         if (performance.now() - this.rivalSaid.at < RIVAL_OVER_PASS_MS && this.rivalSaid.name === name) return;
         const w = this.passWhy;
-        // (Round 12, q3: the biggest stake keeps the step's reason: the pill's rider, and your pass back of a rider whose
+        // (Round 12, q3: the biggest stake keeps the step's reason: the gap's rider, and your pass back of a rider whose
         // pass of you was said. m1's sheet had "Your best passed you" and then "12.3 s ahead of your best" on the stage
         // card, the pass back never said.)
-        const keeps = (n: string, p: boolean): boolean => n === this.pw.wantName || (p && this.book.owed.has(n));
+        const keeps = (n: string, p: boolean): boolean => n === this.gw.wantName || (p && this.book.owed.has(n));
         if (!w || w.lead || keeps(name, passed) || !keeps(w.name, w.passed)) this.passWhy = { name, kind, passed, lead: false, at: performance.now(), word };
         return;
       }
@@ -1801,8 +1781,8 @@ export class Hud {
 
   private setKind(kind: GhostKind): void {
     if (kind === this.lastKind) return;
-    this.nextEl.classList.remove('k-ghost', 'k-grudge', 'k-you', 'k-friend');
-    this.nextEl.classList.add(kindCls(kind));
+    this.gapEl.classList.remove('k-ghost', 'k-grudge', 'k-you', 'k-friend');
+    this.gapEl.classList.add(kindCls(kind));
     this.lastKind = kind;
   }
 
@@ -1873,7 +1853,6 @@ export class Hud {
     // outside the corner's box: the row of tags and the riders' tags stay off it as off the corners. On keys it stands
     // in the corner, inside its box, and this adds nothing.)
     n = pushRect(out, n, this.lanternEl);
-    if (this.nextOn.on && !this.bandHides()) n = pushRect(out, n, this.nextEl);
     if (this.raceLineOn.on && !this.bandHides()) n = pushRect(out, n, this.raceLineEl);
     // (Round 12, q3: the chip's boxes are the chip's kind, CHIP_BOX: a gate's row that meets one and cannot clear it hushes
     // the chip, archtags.ts. A held chip is its clock alone, and that track is its box: a row or a rider's tag over it hid
@@ -1969,7 +1948,7 @@ export class Hud {
   }
 
   /**
-   * A card docks over the race pill while it shows (the pill fades out under it and waits). In a portrait chase the
+   * A card docks at top centre while it shows (the race line waits under it). In a portrait chase the
    * row carries the avalanche meter, so the card docks under it instead.
    */
   private bandHides(): boolean {
@@ -1978,9 +1957,9 @@ export class Hud {
   }
 
   /**
-   * The lantern's cells fill on the page's beat (decision 205); lighting, a boost and a ward show at once. Round 11
-   * (teach1, T1): on run 1 it joins the HUD once its three lessons are done or the moment it is first lit (the game says
-   * the first lit cell's card, "Lantern lit / Gold lights fill it"); from run 2 it is there from the start. A cell that
+   * The lantern's cells fill on the page's beat (decision 205); lighting, a boost and a ward show at once. It comes onto the
+   * HUD the first time it has something in it, a cell lit or a power (the game says the first lit cell's card, "Lantern lit /
+   * Gold lights fill it"), and stays for the run. A cell that
    * lights rings once; a boost sends the spent cell's light back to the sled; a ward cracks the cell it spent and arcs
    * its light to the rider, ringing round it.
    */
@@ -1988,10 +1967,7 @@ export class Hud {
     let moved = false;
     const litWas = this.lanLit;
     this.lanCharge = l.charge;
-    if (l.cells > 0 && !this.litThisRun) {
-      this.litThisRun = true;
-      moved = this.lanternIn() || moved;
-    }
+    if (!this.lanOn.on && lanternShown(l.cells, l.power?.held === true)) moved = this.lanternIn() || moved;
     if (!this.lanOn.on) {
       // (Off the HUD, its counts still follow, so nothing is drawn late when it comes in.)
       this.lanWards = l.wards;
@@ -2026,7 +2002,7 @@ export class Hud {
     if (l.cells !== this.lanLit) {
       // (A lantern lit is the filled cell's own lift, style.css gs-lan-lit: the pill holds still.)
       this.lanLit = l.cells;
-      this.lanternEl.setAttribute('aria-label', this.boostTaught ? tr('hud.lantern.srBoost', { n: l.cells, key: keyOf('KeyE') }) : tr('hud.lantern.sr', { n: l.cells }));
+      this.lanternSays(l);
     }
     // (Round 11, first2: a save that spent no cell, a charm's, cracks none and sends no light: the lantern did not take it.)
     if (this.lanWards >= 0 && l.wards > this.lanWards && litWas >= 0 && l.cells >= litWas) play(this.lanternEl, [{ filter: 'brightness(1.6)' }, { filter: 'brightness(1)' }], { duration: 320, easing: EASE_OUT });
@@ -2043,12 +2019,18 @@ export class Hud {
     this.lanWards = l.wards;
     // Round 8: a held charm's one signal is on the lantern itself (charmsignals.ts), a class each; the HUD grows
     // nothing else for it.
-    // (The big walls' rules: the power-up it holds is its name until a boost fires it, then runs out under it.)
+    // (The big walls' rules: the power-up it holds is its picture until a boost fires it, then runs out round it.)
     const pw = l.power ?? null;
-    const word = pw ? pw.name : tr('hud.lantern');
-    if (this.lanWord.str(word)) {
+    if ((pw ? pw.id : -1) !== this.lanSignId) {
+      this.lanSignId = pw ? pw.id : -1;
       moved = true;
+      const g = pw ? this.lanSign.getContext('2d') : null;
+      if (pw && g) {
+        g.clearRect(0, 0, SIGN_PX, SIGN_PX);
+        drawSign(g, pw.id, SIGN_PX, getComputedStyle(this.lanSign).color || '#121933');
+      }
       if (pw?.held && !reduced()) play(this.lanternEl, [{ filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }], { duration: 420, easing: EASE_OUT });
+      this.lanternSays(l);
     }
     this.lanHeld.set(pw?.held === true);
     this.lanFiring.set(!!pw && !pw.held);
@@ -2063,6 +2045,12 @@ export class Hud {
       this.lanSig = sig;
     }
     return moved;
+  }
+
+  /** The lantern read out: what is lit, and what its key does now. */
+  private lanternSays(l: HudModel['lantern']): void {
+    const key = keyOf('KeyE');
+    this.lanternEl.setAttribute('aria-label', l.power?.held ? tr('hud.lantern.srPower', { name: l.power.name, key }) : this.boostTaught ? tr('hud.lantern.srBoost', { n: l.cells, key }) : tr('hud.lantern.sr', { n: l.cells }));
   }
 
   /** The strip's dots, a few times a second: transforms alone, each on a row as wide as the strip (style.css). */
@@ -2108,7 +2096,7 @@ export class Hud {
     if (beat) {
       this.figured = true;
       if (this.clockFigure(clock(m.clock), now)) moved = true;
-      if (this.scoreOn.on && !(now >= this.scoreHeldFrom && now < this.scoreHeldUntil)) this.score.str(tr('hud.score', { n: Math.round(m.score) }));
+      if (this.scoreOn.on) this.score.str(tr('hud.score', { n: Math.round(m.score) }));
     }
     // The score goes back once its 2 s are up. (Round 12, q1: and stands while it is due by the Voice's leave, beside the
     // places, counted; riding under what pays it, uncounted, one of the HUD's four: the paid line, the finish card.)
@@ -2128,7 +2116,7 @@ export class Hud {
 
     // The last 300 m: the line to the finish joins the time, in 10 m steps.
     const toLine = m.stage ? metresToLine(m.distance, m.stage.progress) : null;
-    // (Round 12, q1: in the top, asked of the Voice: Q0's rank 38, over the pill alone.)
+    // (In the corner under the time, beside the places: counted, asked of the Voice at Q0's rank 38.)
     const near = toLine !== null && toLine <= FINISH_M && toLine > 0 && voice.state(this.asks.toLine);
     if (this.lineOn.set(near)) moved = true;
     // (Round 12, q2, R3: the score's lift is at the line: it comes up under the finish card, its part, the bonus in
@@ -2164,6 +2152,13 @@ export class Hud {
     if (drafting !== this.drafting) {
       this.drafting = drafting;
       if (!drafting) this.draftSaid = false;
+    }
+
+    // The corner comes in once the start has said its line.
+    if (this.tlWait.on && m.clock >= cornerFrom(this.runNo)) {
+      this.tlWait.set(false);
+      figures.wait = false;
+      moved = true;
     }
 
     // Race position. A new rank must hold for a moment before it shows (ghosts bunched at the start swap places every
@@ -2239,51 +2234,27 @@ export class Hud {
       this.passWhy = null;
     }
 
-    // The race pill: the rider it names while that rider is within 10 m, a race is on, or in the last 300 m, and for
-    // 2 s after. A new target's name has to hold for a moment (a bunched pack swaps the nearest ghost), except a
-    // race's rider, which shows at once.
+    // The gap: the rider ahead of you, or behind when you lead (director.ts out.next), beside the place all the run.
     const g = m.nextGhost;
     const racing = this.raceTo.name !== '' && g !== null && g.name === this.raceTo.name;
-    const duel = g !== null && (g.duel === true || racing);
-    const wanted = m.clock >= PILL_SETTLE_S && pillWanted(g ? g.gap : null, duel, toLine);
-    if (wanted) this.pillUntil = now + PILL_LINGER_MS;
-    // (Round 12, q1: asked of the Voice, which holds it until the race arrives (run 1 at 20 s, run 2 at 6 s) and gives the
-    // top to what outranks it: with its race line it is one thing of two, rank 62; alone, 35. Its rider is chosen as
-    // before (director.ts out.rival): the Voice hides the pill, never the choice. A new rider is a new thing: the name
-    // changes on the 1.5 s rule, Voice.change; as it comes up it brings its rider's name at once.)
-    const appearing = !this.nextOn.on;
-    const pa = this.asks.pill;
-    if (g !== null) {
-      pa.rank = racing ? RANK.pillLine : RANK.pill;
-      pa.words = appearing || this.pw.nameShown === '' ? g.name : this.pw.nameShown;
-    }
-    const showPill = g !== null && (wanted || now < this.pillUntil) && voice.state(pa);
-    if (this.nextOn.set(showPill)) moved = true;
-    if (g && showPill) {
-      // (Round 12, q2, the critics' recheck c1: a pill coming up names its rider at once, with its side and figure.)
-      const p = this.pw;
-      p.frame(g, now, appearing, duel, this.nextName.el.textContent === '');
+    const raced = g !== null && (g.duel === true || racing);
+    const appearing = !this.gapOn.on;
+    const showGap = g !== null && showPlace && m.clock >= GAP_FROM_S;
+    if (this.gapOn.set(showGap)) moved = true;
+    if (g && showGap) {
+      const p = this.gw;
+      p.frame(g, now, appearing, raced);
       if (p.drawName) {
-        if (this.nextName.str(shownName(g.name, g.kind))) moved = true;
+        if (this.gapName.str(g.kind === 'you' ? tr('say.yourBest') : callName(g.name, g.kind))) moved = true;
         this.setKind(g.kind);
-        if (this.nextFriend.set(g.kind === 'friend')) moved = true;
-      }
-      if (p.newUnit) {
-        this.nextUnit.str(tr(p.secs ? 'hud.unit.sGap' : 'hud.unit.mGap'));
-        moved = true;
-      }
-      // The gap beside a name is that ghost's own: while a new name settles, the shown one keeps its last gap.
-      if (g.name === p.nameShown) {
-        const side = p.side;
+        if (this.gapFriend.set(g.kind === 'friend')) moved = true;
         if (p.newSide) {
-          this.nextAhead.set(side > 0);
-          this.nextBehind.set(side < 0);
-          this.nextEven.set(side === 0);
+          this.gapLevel.set(p.side === 0);
+          this.gapW.str(gapWord(p.side));
           moved = true;
         }
-        if (this.nextWord.str(tr(side === 0 ? 'hud.pill.even' : side > 0 ? 'hud.pill.ahead' : 'hud.pill.behind'))) moved = true;
         if (p.text !== null) {
-          this.nextGap.str(p.text);
+          this.gapN.str(p.text);
           if (p.text.length !== this.lastGapLen) {
             this.lastGapLen = p.text.length;
             moved = true;
@@ -2291,17 +2262,17 @@ export class Hud {
         }
       }
     }
-    // The race to a line of light: how far it has to go, under the pill, in 10 m steps.
-    const raceOn = racing && showPill && voice.state(this.asks.raceLine);
+    // The race to a line of light: how far it has to go, at top centre, in 10 m steps.
+    const raceOn = racing && showGap && voice.state(this.asks.raceLine);
     if (this.raceLineOn.set(raceOn)) moved = true;
     if (raceOn) {
       const left = Math.max(0, this.raceTo.z - m.distance);
       const step = Math.max(10, Math.ceil(left / 10) * 10);
-      // (Round 11, clear5: with its rider behind you, by the pill's own side, "Stay ahead for 240 m": "Beat Juno in 240 m"
+      // (Round 11, clear5: with its rider behind you, by the gap's own side, "Stay ahead for 240 m": "Beat Juno in 240 m"
       // with Juno behind you asked for what was done. Side by side keeps the words it had, and a race starting level
       // says "Stay ahead", as its card does: in reading 1 the line flipped three times in 1.5 s as the rider went from
       // "side by side" to "2 m ahead" and back.)
-      const stay = this.pw.side < 0 || (this.pw.side === 0 && (this.raceFill < 0 || this.raceStay));
+      const stay = this.gw.side < 0 || (this.gw.side === 0 && (this.raceFill < 0 || this.raceStay));
       if (beat && (step !== this.raceFill || stay !== this.raceStay)) {
         this.raceFill = step;
         this.raceStay = stay;

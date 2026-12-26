@@ -33,6 +33,10 @@ export const figures = {
   canvas: false,
   /** The HUD is up and has measured its boxes: there is something to draw. */
   on: false,
+  /** Counting in to a race (countin.ts): the figures wait for it, as the rest of the race display does. */
+  hold: false,
+  /** The corner waits for the start's line (hud.ts cornerFrom). */
+  wait: false,
   score: fig(),
   clock: fig(),
   // (The distance is a step quieter than the clock: style.css .gs-dist.)

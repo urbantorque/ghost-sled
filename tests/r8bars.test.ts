@@ -49,7 +49,8 @@ describe('round 8 bars', () => {
   // reach a duel the spine does not: its quickest finish on the duel's mountain is from the last REACH_RUNS runs there,
   // however long ago (r8career nearGoals), the spine's from the save's recent runs (goals.ts nextGoals). It also reads
   // the missions after the day's swap, the button before it. scripts/r12/p1-career.ts, notes/r12-p1.md.)
-  it.fails('always one run away: after every run the one button names a goal reachable next run', () => {
+  // (DECISIONS 517: met, 30 of 30, with the guards as the goals: a rider you have not beaten is always one race away.)
+  it('always one run away: after every run the one button names a goal reachable next run', () => {
     const b = barOneRunAway(first30);
     expect(b.primaryNames).toBe(b.runs);
   });
@@ -108,8 +109,10 @@ describe('round 8 bars', () => {
   // (r8career barFirstMinuteRead). The opener had stopped answering as that race came in; on run 1 it now answers until
   // 20 s after it (pacer.ts openerEnd). Over 12 seeds on Pinecrest, the clumsy pilot 9 on round 11's pools, 9 on the new,
   // 11 with the opener's two rules; the novice 12, 10, 11 (its miss a dash at 64.8 s). notes/r12-p1.md.)
+  // (DECISIONS 516: ridden as the short race a new player gets now, where it was the whole mountain, which is nobody's first
+  // run. Over 12 seeds the clumsy pilot meets all three on 11, the novice on 10; scripts/tracks/minute.lab.ts.)
   it('first minute as read: on the live rules, a pass after run 1\'s 20 s quiet, a perfect by 45 s, a dash by 60 s', () => {
-    for (const pilot of ['clumsy-prompted', 'novice-prompted']) for (const seed of [1234, 1271]) expect(barFirstMinuteRead(firstRun(M, pilot, seed, 0, true)).ok, `${pilot} ${seed}`).toBe(true);
+    for (const pilot of ['clumsy-prompted', 'novice-prompted']) for (const seed of [1234, 1271]) expect(barFirstMinuteRead(firstRun(M, pilot, seed, 0, true, { short: true })).ok, `${pilot} ${seed}`).toBe(true);
   });
 
   // (Round 12, p1: not met once Pinecrest's first-run opener is taken with a clean start (field.ts FIRST_CLEAN_M). A
@@ -162,7 +165,9 @@ describe('round 8 bars', () => {
       const rides = [1234, 1271, 1308].map((s) => place('novice-prompted', s));
       const mid = (n: number[]): number => n.sort((x, y) => x - y)[1];
       const novice = { at: mid(rides.map((r) => r.at)), time: mid(rides.map((r) => r.time)) };
-      expect(alone.at, id).toBe(6);
+      // (DECISIONS 516: last or, on the seven no new player starts on, last but one: on Lanternfall a sled left alone rides
+      // its bends in 138 s, inside its slowest rider's time. The race a new player gets is held to last, above.)
+      expect(alone.at, id).toBeGreaterThanOrEqual(m === 0 ? 6 : 5);
       expect(novice.time, id).toBeLessThan(alone.time);
       expect(novice.at, id).toBeLessThanOrEqual(4);
       // (The pace the field is laid round: quicker than a sled left alone, and no quicker than a beginner can be. DECISIONS

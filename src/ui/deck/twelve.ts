@@ -29,7 +29,7 @@ export const TWELVE_DECK = {
   'twelve.hook.open': { one: 'Beat 1 more to open {mountain}', other: 'Beat {n} more to open {mountain}' },
 
   // ---- a race with one of The Twelve: its start card, and the results' line after it
-  'twelve.start.race': 'Race {name}',
+  'twelve.start.race': 'Beat {name}',
   'twelve.start.beat': 'Beat {time} on {mountain}',
   'twelve.start.ahead': 'Finish ahead on {mountain}',
   'twelve.start.final': 'The last race',
@@ -54,6 +54,13 @@ export function raceName(name: string): string {
   const r = ROSTER.find((x) => x.name === name);
   const k = r ? `twelve.button.${r.key}` : '';
   return k in TWELVE_DECK ? tw(k as keyof typeof TWELVE_DECK) : name;
+}
+
+/** What a rider is called in a headline and on a gate: Bram, Pip, Old Wren, the King; anyone else by the whole name. */
+export function calledName(name: string): string {
+  const r = ROSTER.find((x) => x.name === name);
+  if (!r) return name;
+  return r.key === 'crown' || r.key === 'wren' ? raceName(name) : name.split(' ')[0];
 }
 
 /** A rider of The Twelve's line, by key; the bot's own line for a rider the deck does not hold. */

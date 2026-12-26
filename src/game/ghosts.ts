@@ -3,11 +3,13 @@ import { CAUGHT, fieldPowers } from '../sim/core';
 import { type RiderPoint, type RivalEvent, RivalWatch, draftsOn } from '../sim/rivals';
 import { riderByName } from '../bot/roster';
 import { type Course, type Ramp, courseFor } from '../sim/course';
-import { isBigRecord, isCoreRecord } from '../sim/replay';
+import { isCoreRecord, isTracksRecord } from '../sim/replay';
 import { greatLift } from './shortrun';
 import type { GhostKind } from '../ui/contract';
 import type { GhostRole } from './beats';
-import { AIR_RATE, OPENER_HEAD, OPENER_AIR, OPENER_MIN, IDLE_MAX, PACE_MAX, PACE_MIN, openerEnd, openerLead, openerOf, openerRate, PACE_AIM, PACE_EVERY, PACE_FROM, easeSpeed, idleOffset, ownOnMap, paceRate, playedOnMap, PACE_OPEN, reading, slowMap, stringOffset } from './pacer';
+import { AIR_RATE, OPENER_HEAD, OPENER_AIR, OPENER_MIN, IDLE_MAX, PACE_MAX, PACE_MIN, openerEnd, openerLead, openerOf, openerRate, PACE_AIM, PACE_EVERY, PACE_FROM, easeSpeed, idleOffset, ownOnMap, paceRate, playedOnMap, PACE_OPEN, reading, type Slip, slipMap, slowMap, stringOffset } from './pacer';
+import { slipsFor } from './gates';
+import { hashString } from '../sim/prng';
 import { FINISH_Z, type Standing } from './standing';
 import {
   F_AIRPITCH,
@@ -54,14 +56,17 @@ export interface GhostEntry {
   rival?: boolean;
   /** It reads your pace as you ride (pacer.ts). */
   reads?: boolean;
+  /** One of The Twelve you race head to head (gates.ts rivalPace): the rate its record plays at, and the seconds its slips
+   *  give back. */
+  duel?: { pace: number; lost: number };
   /** Whether its record rode the core ride's ramps (read once, ramped). */
   core?: boolean;
-  /** And whether it rode the big walls' course (read once, walled). */
+  /** And whether it rode the course as it stands now, its big walls where they are (read once, walled). */
   big?: boolean;
 }
 
 const ramped = (e: GhostEntry): boolean => (e.core ??= isCoreRecord(e.record));
-const walled = (e: GhostEntry): boolean => (e.big ??= isBigRecord(e.record));
+const walled = (e: GhostEntry): boolean => (e.big ??= isTracksRecord(e.record));
 
 /** A rider reading you: its clock from here on, in its own ticks. */
 export interface Warp {
@@ -91,6 +96,8 @@ export interface GhostTrack {
   swingEnd: number;
   /** A slow rider's race tick at each sample, flying near true speed (pacer.ts slowMap), else null. */
   map: Float32Array | null;
+  /** Where it slips, in its own ticks (pacer.ts slipMap). */
+  slips: readonly Slip[];
   /** Set once a rider reading you has been read: its clock from then on. */
   warp: Warp | null;
   /** Every clock it has ridden on, in order (from, at, rate: three numbers a reading), and the surge it had
@@ -209,8 +216,8 @@ export function jobsWait(phase: string, now: number, resultsAt: number): boolean
  *  6, and not at all on the dev server's ?r11rules or ?r10rules, which this constant does not follow: a field before run
  *  6 rides lines its player does not have (notes/r12-f2.md, "The fields' lamplit lines"). */
 export const JOB_WINDOW = true;
-/** And the course those riders ride: the core ride's with its big walls (sim/pipes.ts). */
-const JOB_RULES = 2;
+/** And the course those riders ride: the Ghost Tracks' (sim/ghosttracks.ts). */
+const JOB_RULES = 3;
 
 /** A Daily's or a Cup's pool job, as the worker is asked it: with the rules its riders ride (ghostdata.ts WorkerIn). */
 export function poolAsk(reqId: number, seed: number, count: number, salt: number, budgetRuns?: number, maxTicks?: number): Extract<WorkerIn, { type: 'pool' }> {
@@ -411,6 +418,8 @@ export class GhostManager {
       t.samples = m.samples;
       const end = m.finishTick >= 0 ? m.finishTick : m.ticks;
       t.map = slowMap(m.frames, m.samples, t.pace, end);
+      const lost = t.entry.duel ? slipsFor(t.entry.duel.lost) : null;
+      if (lost?.n) ({ map: t.map, slips: t.slips } = slipMap(t.map, m.frames, m.samples, t.pace, end, lost.n, lost.each, hashString(t.entry.name)));
       t.swingEnd = Math.round(end / t.pace);
       if (t.entry.kind === 'pool' && t.entry.role) t.swing = PACK_SWING * t.swingEnd * (t.entry.id % 2 === 0 ? 1 : -1);
       const at = (tick: number): number => (tick < 0 ? tick : unclock(t, tick));
@@ -452,14 +461,15 @@ export class GhostManager {
     this.generation++;
     this.tracks = entries.map((e, i) => ({
       entry: { ...e, id: this.generation * 1000 + i },
-      pace: paceOf(e.record),
+      pace: e.duel?.pace ?? paceOf(e.record),
+      slips: [],
       swing: 0,
       swingEnd: 0,
       map: null,
       warp: null,
       joined: -1,
       power: -1,
-      rate: paceOf(e.record),
+      rate: e.duel?.pace ?? paceOf(e.record),
       own: null,
       read: null,
       ready: false,
@@ -682,6 +692,10 @@ export class GhostManager {
     out.dashing = (flags1 & FLAG_DASHING) !== 0;
     out.warded = (flags1 & FLAG_WARDED) !== 0;
     out.fall = flags1 & FLAG_FALLING ? 1 : flags1 & FLAG_DOWN ? 2 : flags1 & FLAG_UP ? 3 : 0;
+    if (t.slips.length) {
+      const own = (pos + 1) * SAMPLE_EVERY;
+      for (const s of t.slips) if (own >= s.from && own < s.to) out.fall = own < s.from + (s.to - s.from) * 0.4 ? 1 : own < s.from + (s.to - s.from) * 0.7 ? 2 : 3;
+    }
     unpackTrick(flags1, out);
     // (The core ride: a rider whose own record rode the ramp is where it was; one from the rules before is lifted.)
     if (this.great !== null && !ramped(t.entry)) {
@@ -899,6 +913,23 @@ export class GhostManager {
       else hi = m;
     }
     return (hi + 1) * SAMPLE_EVERY;
+  }
+
+  /** The tick of this race a rider passed a place, metres, or null where it never did: for the gap at the results
+   *  (gaplog.ts). A rider who read you is read back over every clock it rode on. */
+  passedAt(t: GhostTrack, z: number): number | null {
+    const f = t.frames;
+    if (!f || t.samples < 2 || f[(t.samples - 1) * FRAME_STRIDE + F_Z] < z) return null;
+    const hi = Math.max(1, this.ownAt(t, z, 0) / SAMPLE_EVERY - 1);
+    const z0 = f[(hi - 1) * FRAME_STRIDE + F_Z];
+    const z1 = f[hi * FRAME_STRIDE + F_Z];
+    const own = (hi + (z1 > z0 ? Math.min(1, Math.max(0, (z - z0) / (z1 - z0))) : 1)) * SAMPLE_EVERY;
+    const w = t.warps;
+    if (!w || w.length === 0) return unclock(t, own);
+    if (own < w[1]) return unclock({ pace: t.pace, swing: t.swing0 ?? 0, swingEnd: t.swingEnd, map: t.map, warp: null }, own);
+    let k = 0;
+    while (k + 3 < w.length && w[k + 4] <= own) k += 3;
+    return w[k] + (own - w[k + 1]) / w[k + 2];
   }
 
   /** The tick a run crossed the line this race ends on (its own ticks), or -1 if it never did. */

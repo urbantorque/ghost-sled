@@ -1,29 +1,21 @@
 import type { Beat, Say, StampPart } from '../game/beats';
-import { clock, margin, splitGap } from '../game/standing';
+import { clock, splitGap } from '../game/standing';
 import { fmt, NBSP } from './fmt';
 import type { Fx } from './fx';
-import type { GhostKind } from './contract';
 import type { RunGoal } from '../game/goals';
 import { callName, type Hud } from './hud';
-import { COMBO_CARD, FINISH_CARD, type FinishClose, type Notices } from './notices';
+import { COMBO_CARD, type Notices } from './notices';
 import { momentLine, missSaid, type MomentPaid } from './momentcopy';
 import { tr } from './deck/hud';
 import { tp } from './deck/pieces';
 import { medalWord, overWords, styleWords } from './deck/names';
 import { lineOutWords, tm } from './deck/mech';
 import { LANDING_RUN, pieceAsked, scoreSaid } from '../game/reached';
-import { finishWaitMs } from '../game/beats';
-import { reduced } from './motion';
 import { DEST, RACE_WAIT_MS, RANK, voice } from '../game/voice';
 
 /** Round 11 (clear3): the set pieces whose order names a thing that comes into sight only as the piece starts (a race's
  *  machine, a bridge that falls): their card waits for its first beat. */
 const TELL_VERBS: ReadonlySet<string> = new Set(['race', 'collapse']);
-
-/** Round 11 (clear3): the score stays up from the finish to the results: the finish's wait and 1 s more, round 11's
- *  margin. (Round 12, the main lane at q1's merge, DECISIONS 465: the wait is b1's finishWaitMs, 3 s, or 4.5 s for a close
- *  finish's beat, which reduced motion does not play.) */
-const FINISH_SCORE_MARGIN_MS = 1000;
 
 /** Round 12 (q1): your own fall or save on the line, right of way with the Voice (game/voice.ts). While it stands no
  *  rider's name comes up (the second critic met "Pip Thistle" drawn on its own crashing sled), and one standing goes. */
@@ -67,7 +59,7 @@ export const JUMP_TAG = { rank: RANK.jump, wait: 600, dest: DEST.combo };
 // Muted passes show nothing at all.
 
 /** Beats that draw their own picture: a `say` on them would print the same moment twice. */
-const OWN_PICTURE = new Set<Beat['type']>(['charmGate', 'showdown', 'callout', 'stomp', 'bank', 'comboLost', 'pass', 'passedBy', 'lead', 'raceNews', 'duel', 'raceCall', 'grudgeSettled', 'finale', 'missionPop', 'unlockPop', 'streakBroken', 'bestComboPace', 'newBest', 'friendBeaten']);
+const OWN_PICTURE = new Set<Beat['type']>(['charmGate', 'showdown', 'callout', 'stomp', 'bank', 'comboLost', 'pass', 'passedBy', 'lead', 'raceNews', 'duel', 'raceCall', 'grudgeSettled', 'finale', 'missionPop', 'unlockPop', 'streakBroken', 'bestComboPace', 'newBest', 'friendBeaten', 'lostHere']);
 
 /** A duel lost and its "pulled away" news arrive together: the news is the same line, shown once. */
 const SAME_LINE_MS = 500;
@@ -423,6 +415,12 @@ export class BeatRouter {
           this.hud.showScore(true);
           break;
         }
+        case 'lostHere': {
+          const text = tr('say.lostHere', { s: b.lost.toFixed(1) });
+          this.fx.pop(text, 0, 'normal');
+          this.hud.say(text);
+          break;
+        }
         case 'friendBeaten': {
           const s = b.say ?? { label: tr('say.friendBeaten', { name: b.name, figure: `${fmt(b.distance)}${NBSP}m` }), points: 0, tone: 'big' };
           // The friend's handle keeps its own case on the line, possessive and all ("BEAT Mila’s 640 M").
@@ -540,29 +538,11 @@ export class BeatRouter {
           break;
         }
         case 'finish': {
-          // (Round 12, the main lane: the results open after b1's wait, longer for a close finish's beat; the card, the
-          // finish's points and the score hold to it. The beat's `close` is set under reduced motion too, for the sound.)
-          const wait = finishWaitMs(!!b.close && !reduced());
+          // (No card and no points of its own: the results are up in 0.6 s, or once a close finish's picture has played, and
+          // their first line is who won and by how much. DECISIONS 518.)
           this.dropGift();
           this.fx.retireStamp();
-          // (The banner band is a polite live region: this says itself.)
-          this.notices.finish(clock(b.seconds), b.rank, b.of, wait, closeOf(b, performance.now(), reduced()));
-          // (Round 11, clear3: and its points, with the score shown to the run's total until the results: the HUD's last
-          // score was 12,000 to 17,000 short of the results', the finish's bonus never said.)
-          // (Round 12, q1: not in the first ten runs, reached.ts SCORE_RUN, unless a points Trial or a score mission is in
-          // force: the results say the points.)
-          if (!scoreSaid(this.hud.runNo, voice.points)) break;
-          // (Round 12, q1: under the finish's card, riding with it: alone it lost the top to the card, every time.)
-          // (Its own tag always, joined to the finish card by the card's one id whether it has asked yet or not: the critics'
-          // recheck n17, n19. It waits for the card up to the results.)
-          if (b.bonus > 0) {
-            this.fx.as?.({ rank: RANK.fall, right: true, wait, dest: DEST.results, joins: FINISH_CARD });
-            this.fx.pop(tr('say.finish'), b.bonus, 'big');
-          }
-          // (The score rides the card too, uncounted, its figure the run's with the bonus in: DECISIONS 462.)
-          this.hud.showScore(false, wait + FINISH_SCORE_MARGIN_MS, voice.on ? FINISH_CARD : undefined);
-          // (Round 11, clear4: and holds it there, the bonus in: the coast past the line counted on under the card.)
-          this.hud.holdScore(wait + FINISH_SCORE_MARGIN_MS);
+          this.notices.overLine();
           break;
         }
         case 'missionPop':
@@ -653,7 +633,7 @@ export class BeatRouter {
     const text = newsText(b);
     if (text === '') return;
     // (A rider brought in beside you at a stage line is who you race next: said as a race word whoever the pill has.)
-    const mine = b.news === 'joined' || (b.ghost.name !== '' && b.ghost.name === this.hud.pillName);
+    const mine = b.news === 'joined' || (b.ghost.name !== '' && b.ghost.name === this.hud.gapRider);
     this.fx.as?.(mine ? { rank: RANK.raceWord, sys: 'race', wait: RACE_WAIT_MS, dest: DEST.pill } : { rank: RANK.news, sys: 'race', wait: 1000, dest: DEST.none });
     this.hud.news(b.ghost.name, b.ghost.kind, text);
   }
@@ -773,31 +753,13 @@ export class BeatRouter {
   }
 }
 
-/** Round 12 (q2, R3): a close finish's words wait out b1's beat: its hold is over, and every rider within 0.5 s has
- *  crossed in the picture, by about 2.3 s of real time (timescale.ts CLOSE_HOLD_S on the eased clock); under reduced
- *  motion, with no hold, once a rider 0.5 s behind has crossed. The results open at 4.5 s, or 3 s reduced. */
-export const CLOSE_WORDS_MS = 2400;
-export const CLOSE_WORDS_REDUCED_MS = 600;
-
-/** Round 12 (q2, R3): a close finish's words for its card, from the finish beat's `close` (b1), or undefined. The gap is
- *  the clocks' tenths, as the results count it (standing.ts margin): "less than 0.1 s" under a tenth. A dead heat (the
- *  same tick) is neither won nor lost: no words. */
-export function closeOf(b: { seconds: number; close?: { name: string; kind: GhostKind; gap: number } | null }, now: number, calm: boolean): FinishClose | undefined {
-  const c = b.close;
-  if (!c || c.gap === 0) return undefined;
-  const gap = (margin({ time: b.seconds, distance: 0 }, { time: b.seconds + c.gap, distance: 0 }) ?? '').replace(/ s$/, `${NBSP}s`);
-  // (Under a tenth the clocks read the same: "Juno Vale just ahead", where "less than 0.1 s ahead of" was six words.)
-  const hair = /^less/.test(gap);
-  return { won: c.gap > 0, name: c.name, kind: c.kind, gap: hair ? '' : gap, ...(hair ? { hair } : {}), at: now + (calm ? CLOSE_WORDS_REDUCED_MS : CLOSE_WORDS_MS) };
-}
-
-/** Round 12 (q2, R1): the run's goal's card, as Ride named it (goals.ts runGoalWords): its title, the line under it, and
- *  the rider it names (a pass of them takes a waiting card away, as a "Catch" card's). Null for a goal not said here. */
+/** Round 12 (q2, R1): the run's goal's card, as Ride named it (goals.ts runGoalWords): its title, a figure to beat (a
+ *  medal's or your best's; a rider is named alone, the gap beside the place says the rest, DECISIONS 523), and the rider it names (a pass of them takes a waiting card away, as a "Catch" card's). Null for a goal not said here. */
 export function goalCard(g: RunGoal): { title: string; sub: string | null; chase?: string } | null {
   switch (g.kind) {
     case 'rider':
     case 'grudge':
-      return g.name ? { title: tr('card.goal.rider', { name: g.name }), sub: g.time ? clock(g.time) : null, chase: g.name } : null;
+      return g.name ? { title: tr('card.goal.rider', { name: g.name }), sub: null, chase: g.name } : null;
     case 'best':
       return g.time ? { title: tr('card.goal.best'), sub: g.old ? tr('card.goal.bestOld', { time: clock(g.time) }) : clock(g.time) } : null;
     case 'unlock': {

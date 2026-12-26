@@ -17,7 +17,11 @@ import { tl } from '../ui/deck/reel';
 //
 // Pure: a function of the course, so a Daily, a Cup and a ghost's replay all get the same shots.
 
-export type ShotKind = 'wide' | 'track' | 'whip' | 'place';
+//  - 'swing' (DECISIONS 524): once a stage, over its leap, the lens goes out to the side for about three seconds: the
+//    sled small against the mountain's peak, home before the landing. Where a mountain has no leaps, the stage's first
+//    flight long enough for one.
+
+export type ShotKind = 'wide' | 'track' | 'whip' | 'place' | 'swing';
 
 /** A place shot's lens, in the rider's frame at full weight: metres back, up and aside, and where it looks: metres
  *  ahead of the rider, up from it and aside toward the open side; degrees added to the lens. */
@@ -84,6 +88,8 @@ export interface Shot {
   lens?: PlaceLens;
   open?: number;
   stand?: number;
+  /** A swing: the least flight it plays over (s, the whole of it). */
+  need?: number;
 }
 
 interface Reveal {
@@ -118,6 +124,10 @@ export const TRACK_IN = 24;
 export const TRACK_LEN = 120;
 /** A wide may open this far before its lip (the camera waits for the air). */
 export const WIDE_RUN = 30;
+
+/** A swing over a leap needs this long a flight, and one off any other jump this long (s). */
+export const SWING_LEAP_S = 2.2;
+export const SWING_ANY_S = 2.8;
 
 interface Sec {
   kind: SectionKind;
@@ -154,6 +164,22 @@ export function planShots(course: Course): Shot[] {
     const l = leaps[big];
     out.push({ kind: 'wide', key: 'bigleap', name: tl('reel.shot.bigleap'), z0: l.z - WIDE_RUN, z1: l.land1, at: l.z });
   }
+
+  // The swings: one a stage, over its leap (the great ramp's, on a run that has one).
+  const lines: number[] = [];
+  for (let z = 0; z < course.finishZ; ) {
+    const sec = course.section(z);
+    if (sec.gate) lines.push(sec.z0);
+    z = sec.z1 + 0.01;
+  }
+  [0, ...lines].forEach((from, i) => {
+    const to = lines[i] ?? course.finishZ;
+    const lip = great ? great.z + great.len : NaN;
+    const leap = leaps.filter((l) => l.z >= from && l.z < to).sort((a, b) => b.height - a.height)[0];
+    const at = lip >= from && lip < to ? { z: lip, end: lip + GREAT_RAMP.clear } : leap ? { z: leap.z, end: leap.land1 } : null;
+    if (!at && leaps.length > 0) return;
+    out.push({ kind: 'swing', key: 'swing' + (i + 1), name: '', z0: at ? at.z - 4 : from, z1: at ? at.end : to, at: at ? at.z : from, need: at ? SWING_LEAP_S : SWING_ANY_S });
+  });
 
   // The tracking shot: the first street long enough to hold it.
   const street = secs.find((s) => s.kind === 'street' && s.z1 - s.z0 >= TRACK_IN + 60 && s.z0 + TRACK_IN < course.finishZ - 80);

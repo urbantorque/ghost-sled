@@ -7,16 +7,16 @@ import { type SpineRun, settleSpine } from '../src/game/rank';
 import { type SaveData, defaultSave } from '../src/game/save';
 import { FINISH_Z } from '../src/game/standing';
 
-// DECISIONS 512: the one ladder. A finish is a bronze, silver and gold are times to beat, and every medal counts toward
-// the next thing you open.
+// DECISIONS 512: the one ladder. Every medal counts toward the next thing you open. A finish alone is none (DECISIONS 517:
+// no prizes for losing); the bronzes a save won by finishing before that are kept, as medals held.
 
 const save = (over: Partial<SaveData> = {}): SaveData => ({ ...defaultSave('tester'), ...over });
 const best = (time?: number) => ({ score: 1, distance: 4560, record: '', ...(time ? { time } : {}) });
 
 describe('what a medal is worth', () => {
-  it('nothing with nothing ridden; a finish is a bronze, even on a save from before the rule', () => {
+  it('nothing with nothing ridden, and nothing for a finish alone', () => {
     expect(medalWorth(save())).toBe(0);
-    expect(heldOn(save({ best: { pinecrest: best(140) } }), 'pinecrest')).toEqual({ stages: [0, 0, 0], run: 1 });
+    expect(heldOn(save({ best: { pinecrest: best(140) } }), 'pinecrest')).toEqual({ stages: [0, 0, 0], run: 0 });
     // (A run that never reached the line is none.)
     expect(worthOn(save({ best: { pinecrest: best() } }), 'pinecrest')).toBe(0);
   });

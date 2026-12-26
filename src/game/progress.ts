@@ -1,13 +1,11 @@
 import type { ResultsNextUnlock } from '../ui/contract';
 import { ChaosEvent, EVENTS } from '../sim/chaos';
 import { biomeForSeed } from '../sim/mountains';
-import { MissionCtx, MissionResult, MissionState, RunSummary, missionDef, missionProgressText, missionTier } from './missions';
-import { isNemesis } from './settle';
+import { MissionCtx, MissionResult, MissionState, RunSummary, missionDef, missionTier } from './missions';
 import type { SaveData } from './save';
 import { type Standing, aheadOf, figure, marginPhrase } from './standing';
 import { nextMountain } from './unlock';
 
-import { SLED_SHOP } from './tracks';
 import { eventWords, mountainName } from '../ui/deck/names';
 import { tr as trR } from '../ui/deck/results';
 import { tr as trH } from '../ui/deck/hud';
@@ -125,15 +123,10 @@ export function liveMissionViews(s: MissionState, sum: RunSummary, ctx: MissionC
   return out;
 }
 
-/** The next unlock to work toward: the next mountain and the one to finish for it (unlock.ts), then the cheapest
- *  sled you do not own (gifts to go, 0 once affordable), then null. */
+/** The next mountain and the one whose rider opens it (unlock.ts), or null once every one is open. */
 export function nextUnlock(d: SaveData): ResultsNextUnlock | null {
   const next = nextMountain(d);
-  if (next) return { kind: 'mountain', name: mountainName(next.mountain.id), biome: biomeForSeed(next.mountain.seed), from: next.from.id };
-  // (Round 9, the shop lane: the garage's prices, tracks.ts SLED_SHOP; the Saucer is found on Almanac page 5.)
-  const sled = SLED_SHOP.filter((s) => s.from === 'shop' && !d.ownedSleds.includes(s.index)).sort((a, b) => a.price - b.price)[0];
-  if (sled) return { kind: 'sled', name: sled.name, gifts: Math.max(0, sled.price - d.gifts), price: sled.price, piece: `sled:${sled.index}` };
-  return null;
+  return next ? { kind: 'mountain', name: mountainName(next.mountain.id), biome: biomeForSeed(next.mountain.seed), from: next.from.id } : null;
 }
 
 /**
@@ -153,31 +146,6 @@ export function eventNote(event: ChaosEvent, metresAway: number): string | null 
   const note = event === ChaosEvent.Avalanche ? 'results.note.avalanche' : event === ChaosEvent.Yeti ? 'results.note.yeti' : event === ChaosEvent.GiftStorm ? 'results.note.giftstorm' : event === ChaosEvent.GhostTrain ? 'results.note.ghosttrain' : null;
   const away = Math.round(metresAway);
   return note && away >= 1 ? trR(note, { m: m(away) }) : null;
-}
-
-/**
- * A one-line title greeting for a returning player, or null. First match wins: a grudge waiting on
- * this mountain (a nemesis says so), the next mountain when a finish here opens it, then the
- * closest open mission with how far along it is. `key` is the mountain's save key (a Daily Mountain
- * is `daily:<day>`).
- */
-export function titleGreeting(d: SaveData, key: string, mountainName: string): string | null {
-  if (d.runs <= 0) return null;
-  const where = key.startsWith('daily') ? tt('title.greet.daily') : key.startsWith('cup') ? tt('title.greet.cup') : mountainName;
-  const g = d.grudge[key];
-  if (g && g.name && g.record) return isNemesis(g) ? tt('title.greet.nemesis', { name: g.name, where }) : tt('title.greet.waiting', { name: g.name, where });
-  const u = nextUnlock(d);
-  if (u && u.kind === 'mountain' && u.from === key) return tt('title.greet.opens', { from: mountainName, mountain: u.name });
-  let best: { text: string; frac: number } | null = null;
-  for (const a of d.missions.active) {
-    const def = missionDef(a.id);
-    if (!def) continue;
-    const t = missionTier(def, a.tier);
-    const frac = t.target > 0 ? Math.min(1, a.best / t.target) : 0;
-    if (frac >= 1) continue;
-    if (!best || frac > best.frac) best = { text: frac > 0 ? `${t.text}: ${missionProgressText(def, a.best, t.target)}` : t.text, frac };
-  }
-  return best ? best.text : null;
 }
 
 /** Names longer than this are ellipsized on the button (the accessible name keeps the whole name). */

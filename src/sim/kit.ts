@@ -9,6 +9,7 @@
 // Pure: no DOM, render or audio imports.
 
 import type { Band, Chunk, Course, KitId, Layout, ObstacleKind, Section, SectionKind, Surface } from './course';
+import type { KitSpan, KitTracks } from './ghosttracks';
 import type { Rng } from './prng';
 
 /** A section as a kit lays it: as course.ts's own beats. */
@@ -93,6 +94,10 @@ export interface Kit {
   lineFor?(c: Course, z: number, r: KitRider): number;
   /** The track's settling line for a speed (the Old Run). */
   raceX?(c: Course, z: number, v: number): number;
+  /** The Ghost Tracks (ghosttracks.ts): the stretches the two tracks part and meet on, in order; and each track's x at z, the
+   *  narrow one null where none is packed. */
+  trackSpans?(c: Course): KitSpan[];
+  tracks?(c: Course, z: number, span: KitSpan): KitTracks;
   /** Where a pop pays (a gully's lip, a roof's end), from z0 to z1. */
   lips?(c: Course, z0: number, z1: number): readonly { z: number; x0: number; x1: number }[];
 }

@@ -2,27 +2,35 @@ import type { MedalSet, MountainCard, ScreenRect, TitleDoor, TitleModel, TitleTr
 import type { InputMode } from '../game/input';
 import { oldLinkLine } from '../game/challenge';
 import { clock } from '../game/standing';
-import { btn, h, type Kid, Layer, sr, type Ctx } from './dom';
+import { btn, h, kbd, type Kid, Layer, padBtn, sr, type Ctx } from './dom';
 import { metres } from './fmt';
 import { icon, type IconName } from './icons';
 import { b9, ico9, medalDisc, ordinal9, sheetGivesBack, sheetOpen } from './kit9';
 import { EASE_OUT, play, reduced } from './motion';
+import { posterUrl } from './posterpics';
 import { pushRect } from './rects';
 import { curly } from './words';
 import { ALL_NAMED, type Reach, shownMountains } from '../game/reached';
 import { SLOT, around, tt } from './deck/title';
-import { hourBase, mountainLine, mountainName, mountainShort } from './deck/names';
+import { ty } from './deck/today';
+import { calledName } from './deck/twelve';
+import { mountainLine, mountainName, mountainShort } from './deck/names';
+import { todayGo, todayLine, todayPill, todayRows, todayTries, todayVeil } from './todayui';
 import { goalRider, runGoalWords as goalWhy } from '../game/goals';
 import './trials.css';
 import './title.css';
 
 // The title (22 December 2026, DECISIONS 510): the mountain is the menu. The scene fills the screen; on it stand the
-// mountain's name, one line that says what this run is for, and Ride. A small wordmark keeps the top left corner;
-// today's race, the garage and settings are round buttons in the top right; and the mountains lie side by side: an arrow
-// at each edge names the next one over, and a swipe or an arrow key goes there. Today's race is the first of them. (It
+// mountain's name, one line that says what this run is for, and Ride. A small wordmark keeps the top left corner; the
+// garage and settings are round buttons in the top right; and the mountains lie side by side: an arrow at each edge names
+// the next one over, and a swipe or an arrow key goes there. Under the line stand a flag, with your best time here (its
+// room holds the medals, the time of day and the mirror), and the way to Today's Race, said in words (DECISIONS 520 and
+// 521; the medals, the time of day, the mirror and a flame to guess at stood on the title). Today's Race is a title of its
+// own: the day's hill, three tries, the times to beat, one button, and the way back (todayui.ts). (It
 // was the logo, a strip of up to eight picture chips, Ride with its reason, a line of what opens next, and four doors:
 // nine buttons and 26 words over the best picture in the game.) A door opens a room from the logo's side (the bottom on
-// a phone): rooms.ts, loaded on demand. Moving between mountains is a veil in the new place's own air (round 7).
+// a phone): rooms.ts, loaded on demand. Moving between mountains is a card that holds the new place's picture, its name
+// where the title will set it (round 7; the picture, DECISIONS 526).
 
 export interface TitleMenuHooks {
   openSleds(): void;
@@ -67,53 +75,61 @@ export function pickerOrder<T extends Pick<MountainCard, 'id' | 'biome' | 'unloc
  *  enough to read, and it sweeps on and off. screens.css (.gs-t-veil) carries the same figures. */
 export const TRAVEL_TIMING = { IN_MS: 260, HOLD_MS: 420, OUT_MS: 460 } as const;
 
+/** Clear space under the card's words (px). */
+const VEIL_FOOT = 6;
+
+/** A screen taller than it is wide: the card holds the picture taken for one. */
+const upright = (): boolean => window.innerHeight > window.innerWidth;
+
+/** How long the title stands before it fetches the pictures of the mountains next door (ms). */
+const NEXT_PIC_MS = 2500;
+
 /** How long the line says what opens a locked mountain that was pressed. */
 const LOCKED_SAY_MS = 3200;
 
-const DOOR_ICON: Record<TitleDoor, IconName> = { events: 'flame', progress: 'trophy', garage: 'sledBold', settings: 'gear' };
+const DOOR_ICON: Record<'garage' | 'settings', IconName> = { garage: 'sledBold', settings: 'gear' };
 
 /** A swipe across the title goes to the next mountain past this (px), if it ran more across than down. */
 const SWIPE_PX = 48;
 /** A press that moved no further than this (px) is a tap. */
 const TAP_PX = 12;
 
-/** One of the places the title can stand at: today's race, or a mountain. */
+/** One of the mountains the title can stand at. */
 export interface Stop {
   id: string;
   name: string;
-  /** The mountain, or null for today's race. */
-  card: MountainCard | null;
+  card: MountainCard;
 }
 
-/** Where the title can go, in order: today's race first, once it is named and made, then the mountains. */
+/** Where an arrow or a swipe can go, in order: the mountains. (Today's Race has a way in and a way back of its own.) */
 export function stops(m: TitleModel): Stop[] {
-  const r = reachIn(m);
-  const out: Stop[] = shownMountains(pickerOrder(m.mountains), r.run, m.selected).map((c) => ({ id: c.id, name: shortName(c), card: c }));
-  if (r.daily && (m.daily.ready || m.selected === 'daily')) out.unshift({ id: 'daily', name: tt('title.today'), card: null });
-  return out;
+  return shownMountains(pickerOrder(m.mountains), reachIn(m).run, m.selected).map((c) => ({ id: c.id, name: shortName(c), card: c }));
 }
 
 /** The stop one over from the one picked, that way: the nearest that is open, or if none is, the nearest that is locked. A
- *  pick that is none of them (the week's Cup) has today's race before it and the first mountain after. */
+ *  pick that is none of them (the week's Cup) has the first open mountain after it. */
 export function stopBeside(list: readonly Stop[], selected: string, way: -1 | 1): Stop | null {
   const at = list.findIndex((x) => x.id === selected);
-  if (at < 0) return way < 0 ? (list.find((x) => !x.card) ?? null) : (list.find((x) => x.card && !x.card.locked) ?? null);
+  if (at < 0) return way < 0 ? null : (list.find((x) => !x.card.locked) ?? null);
   const side = way > 0 ? list.slice(at + 1) : list.slice(0, at).reverse();
-  return side.find((x) => !x.card?.locked) ?? side[0] ?? null;
+  return side.find((x) => !x.card.locked) ?? side[0] ?? null;
 }
+
+/** Today's Race, when the title stands at it. */
+const dayOf = (m: TitleModel): TitleModel['today'] => (m.selected === 'daily' ? (m.today ?? null) : null);
 
 /** The big name and the line under it: the place, and what this run is for, in one sentence. */
 export function titleHead(m: TitleModel): { name: string; line: string } {
   const w = titleRide(m);
   // (A friend's challenge names its mountain; the card over the name says whose ghost, and what to beat.)
   if (m.challenge && (m.challenge.old || m.challenge.mountain) && !m.challenge.daily) return { name: m.mountains.find((x) => x.name === m.challenge?.mountain || shortName(x) === m.challenge?.mountain)?.id ? shortName(m.mountains.find((x) => x.name === m.challenge?.mountain || shortName(x) === m.challenge?.mountain)!) : m.challenge.mountain, line: '' };
-  if (m.selected === 'daily') return { name: tt('title.today'), line: m.daily.time ? tt('title.today.best', { time: clock(m.daily.time) }) : tt('title.today.line') };
+  const day = dayOf(m);
+  if (day) return { name: mountainShort(day.hill), line: todayLine(day) };
   if (m.selected === 'cup') return { name: tt('title.cup'), line: w.why };
   if (m.selected === 'trial') return { name: tt('title.trial'), line: w.why };
   const sel = m.mountains.find((x) => x.id === m.selected) ?? null;
   const name = sel ? shortName(sel) : mountainShort('pinecrest');
-  const duel = w.verb === tt('title.ride.race') && w.who;
-  const line = duel ? tt('title.race.line', { name: duel }) : w.why;
+  const line = w.why;
   return { name, line: line === name || line === sel?.name ? (placeLine(sel?.id ?? 'pinecrest') ?? '') : line };
 }
 
@@ -133,12 +149,17 @@ export class Title {
   /** The veil that carries the title from one mountain to the next, kept across renders so its sweep is never cut by
    *  the re-render it covers. */
   private readonly veil: HTMLElement;
+  /** The picture it holds: the place it is on its way to (DECISIONS 526). */
+  private readonly veilPic: HTMLImageElement;
+  private readonly veilTxt: HTMLElement;
   private readonly veilName: HTMLElement;
   private readonly veilLine: HTMLElement;
   /** Round 10 (DECISIONS 426): under the line, how far the compile under the veil has got, once the wait runs past
    *  the veil's own beat. */
   private readonly veilBar: HTMLElement;
   private travelling = false;
+  private nextTimer = 0;
+  private readonly fetched = new Map<string, HTMLImageElement>();
   private travelTimers: number[] = [];
   /** The first-visit sound toggle: muted here, and the master volume it gives back. */
   private muted = false;
@@ -169,7 +190,10 @@ export class Title {
     this.veilName.setAttribute('translate', 'no');
     this.veilLine = h('span', 'gs-t-veil-line');
     this.veilBar = h('span', 'gs-t-veil-bar', h('i', ''));
-    this.veil = h('div', 'gs-t-veil', h('span', 'gs-t-veil-slab'), h('span', 'gs-t-veil-txt', this.veilName, this.veilLine, this.veilBar));
+    this.veilPic = h('img', 'gs-t-veil-pic');
+    this.veilPic.alt = '';
+    this.veilTxt = h('span', 'gs-t-veil-txt', this.veilName, this.veilLine, this.veilBar);
+    this.veil = h('div', 'gs-t-veil', h('span', 'gs-t-veil-slab', h('span', 'gs-t-veil-still', h('span', 'gs-t-veil-screen', this.veilPic, this.veilTxt))));
     this.veil.setAttribute('aria-hidden', 'true');
     this.veil.hidden = true;
     this.layer = new Layer(this.el, 220);
@@ -189,7 +213,7 @@ export class Title {
       const dx = e.clientX - d.x;
       const dy = e.clientY - d.y;
       if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy) * 1.4) this.step(dx < 0 ? 1 : -1);
-      else if (d.onScene && Math.hypot(dx, dy) <= TAP_PX && !this.travelling && !this.model?.challenge?.waiting) this.hd.onRide();
+      else if (d.onScene && Math.hypot(dx, dy) <= TAP_PX && !this.travelling && !this.model?.challenge?.waiting && this.model && (dayOf(this.model)?.left ?? 1) > 0) this.hd.onRide();
     });
     window.addEventListener('pointercancel', () => (this.down = null));
     window.addEventListener('keydown', (e) => {
@@ -232,7 +256,7 @@ export class Title {
    * the wordmark's row. Layout offsets, so the entrance animation's transform never moves it.
    */
   private dock(): void {
-    const logo = this.el.querySelector<HTMLElement>('.gs-tm-mark');
+    const logo = this.el.querySelector<HTMLElement>('.gs-tm-mark, .gs-td-head');
     if (!logo) return;
     let y = logo.offsetHeight;
     for (let e: HTMLElement | null = logo; e && e !== this.el.parentElement; e = e.offsetParent as HTMLElement | null) y += e.offsetTop;
@@ -242,7 +266,7 @@ export class Title {
   /** The title's words and buttons, for the ghost tags to keep off (ui.ts occluders), and a room while one is open. */
   measure(out: ScreenRect[], n: number): number {
     if (!this.layer.open || !this.main) return n;
-    for (const b of Array.from(this.main.querySelectorAll('.gs-tm-mark, .gs-tm-ico, .gs-tm-go, .gs-tm-name, .gs-tm-line, .gs-tm-extra, .gs-tm-over, .gs-tm-ride'))) n = pushRect(out, n, b);
+    for (const b of Array.from(this.main.querySelectorAll('.gs-tm-mark, .gs-tm-ico, .gs-tm-go, .gs-tm-name, .gs-tm-line, .gs-tm-extra, .gs-tm-over, .gs-tm-ride, .gs-td-head, .gs-td-back, .gs-td-tries, .gs-td-rows'))) n = pushRect(out, n, b);
     if (this.room) n = pushRect(out, n, this.room.el);
     return n;
   }
@@ -264,9 +288,10 @@ export class Title {
   }
 
   /**
-   * Picking another mountain is a designed move, not a swap: a veil in the new place's own air sweeps over the scene
-   * from the logo's side, the app builds the mountain under it (`go`), the place's name and its line hold on the veil,
-   * and it sweeps on off the far edge to show the new shot. Under reduced motion the mountain changes at once.
+   * Picking another mountain is a designed move, not a swap: a slab crosses the scene from the logo's side and shows the
+   * new place's picture as it goes, the app builds the mountain under it (`go`), and it sweeps on off the far edge to show
+   * the new shot. The place's name stands where the title sets it, so it holds still while the scene arrives behind it
+   * (DECISIONS 526; it was the name on a plain gradient). Under reduced motion the mountain changes at once.
    */
   travel(id: string, name: string, go: () => void, line?: string): void {
     if (this.travelling) return;
@@ -276,7 +301,9 @@ export class Title {
     }
     this.travelling = true;
     this.veil.className = `gs-t-veil v-${id} is-in`;
-    this.veilName.textContent = name;
+    const card = this.model?.mountains.find((x) => x.id === id);
+    this.veilName.textContent = card ? shortName(card) : name;
+    this.dressVeil(card?.biome ?? (id === 'daily' ? this.model?.daily.biome : undefined));
     this.veilLine.textContent = line ?? placeLine(id) ?? '';
     this.veil.hidden = false;
     const T = TRAVEL_TIMING;
@@ -317,6 +344,42 @@ export class Title {
     );
   }
 
+  /** The card's picture. */
+  private dressVeil(look: MountainCard['biome'] | undefined): void {
+    const url = look ? posterUrl(look, upright()) : null;
+    this.veilPic.hidden = !url;
+    if (url) this.veilPic.src = url;
+    this.placeVeil();
+  }
+
+  /** The card's words stand where the title's own name does (again as the title under it is drawn). */
+  private placeVeil(): void {
+    const at = this.main?.querySelector('.gs-tm-name')?.getBoundingClientRect();
+    const on = !!at && at.height > 0;
+    const box = this.el.getBoundingClientRect();
+    // (Never so low that the bar under the words, when it shows, runs off the screen's foot.)
+    const low = box.height - this.veilTxt.offsetHeight - VEIL_FOOT;
+    this.veilTxt.style.top = on ? `${Math.round(Math.min(at.top - box.top, low))}px` : '';
+    this.veilTxt.style.bottom = on ? 'auto' : '';
+  }
+
+  /** The pictures of the mountains next door, fetched once the title is quiet, so a card never waits on its own. */
+  private fetchNext(m: TitleModel): void {
+    window.clearTimeout(this.nextTimer);
+    this.nextTimer = window.setTimeout(() => {
+      const list = stops(m);
+      for (const way of [-1, 1] as const) {
+        const to = stopBeside(list, m.selected, way);
+        const url = to && !to.card.locked ? posterUrl(to.card.biome, upright()) : null;
+        if (url && !this.fetched.has(url)) {
+          const img = new Image();
+          img.src = url;
+          this.fetched.set(url, img);
+        }
+      }
+    }, NEXT_PIC_MS);
+  }
+
   /** Round 10 (the smooth lane): a change made under the veil, over the place on screen (a tier change compiling,
    *  app.ts): the veil crosses as a travel does, or the change is made at once under one already crossing. */
   cover(id: string, name: string, go: () => void): void {
@@ -354,12 +417,35 @@ export class Title {
   /** To the next stop over, that way (a swipe, an arrow key, an arrow pressed). */
   private step(way: -1 | 1): void {
     if (!this.model || this.travelling || this.model.firstVisit) return;
+    if (dayOf(this.model)) return this.leaveDay();
     this.go(stopBeside(stops(this.model), this.model.selected, way));
+  }
+
+  /** To Today's Race, and back to the mountain the save stands on. */
+  private toDay(): void {
+    const v = this.model?.today;
+    if (!v || this.travelling) return;
+    this.travel('daily', ty('today.title'), () => this.hd.onDaily(), todayVeil(v));
+  }
+
+  /** Escape, Backspace and the pad's B leave Today's Race, as its Back does. True when there was one to leave. */
+  back(): boolean {
+    if (!this.layer.open || this.el.inert || !this.model || !dayOf(this.model)) return false;
+    this.leaveDay();
+    return true;
+  }
+
+  private leaveDay(): void {
+    const m = this.model;
+    const to = m && (stops(m).find((x) => x.id === m.back) ?? stops(m).find((x) => !x.card.locked));
+    if (!to || this.travelling) return;
+    this.ctx.sound('back');
+    this.go(to, true);
   }
 
   private go(to: Stop | null, said = false): void {
     if (!to) return;
-    if (to.card?.locked) {
+    if (to.card.locked) {
       this.ctx.sound('back');
       // The line says what opens it, for a moment, then goes back to what this run is for.
       this.locked = to.card;
@@ -373,8 +459,7 @@ export class Title {
     }
     this.locked = null;
     if (!said) this.ctx.sound('tap');
-    if (to.card) this.travel(to.id, to.card.name, () => this.hd.onSelectMountain(to.id));
-    else this.travel('daily', tt('title.today'), () => this.hd.onDaily(), tt('title.today.line'));
+    this.travel(to.id, to.name, () => this.hd.onSelectMountain(to.id));
   }
 
   // ---------------------------------------------------------------- the main screen
@@ -397,18 +482,22 @@ export class Title {
     this.lineEl = h('p', 'gs-tm-line');
     this.lineEl.setAttribute('aria-live', 'polite');
     const over = m.challenge ? challengeBanner(m.challenge) : m.selected === 'trial' && m.trial ? trialPanel(m.trial) : null;
-    const extra = m.firstVisit ? null : m.selected === 'daily' ? this.board(m) : this.how(m);
-    const words = h('div', 'gs-tm-words', over ? h('div', 'gs-tm-over', over) : null, name, this.lineEl, extra);
-    main.append(wordmark(), this.icons(m), this.sides(m), words, this.rideBlock(m));
+    const day = dayOf(m);
+    const extra = m.firstVisit ? null : day ? this.board(m) : this.ways(m);
+    const words = h('div', 'gs-tm-words', over ? h('div', 'gs-tm-over', over) : null, name, this.lineEl, day ? todayTries(day) : null, extra);
+    main.classList.toggle('is-today', !!day);
+    main.append(...(day ? [h('h1', 'gs-td-head', ty('today.title')), this.backBtn()] : [wordmark(), this.icons(m), this.sides(m)]), words, this.rideBlock(m));
     this.renderLine();
+    if (!m.firstVisit) this.fetchNext(m);
     // While a room is open the screen under it stays inert (the room gives it back as it closes).
     if (this.room) main.inert = true;
     el.insertBefore(main, this.veil);
+    if (this.travelling) this.placeVeil();
     // The words come from the left and Ride from the right, once; a re-render (a mountain picked, the rivals in) swaps in
     // place. Reduced motion: no movement (tokens.css).
     if (!this.entered) {
       this.entered = true;
-      const from: Array<[Element | null, string]> = [[words, '-22px'], [main.querySelector('.gs-tm-ride'), '22px']];
+      const from: Array<[Element | null, string]> = [[words, '-22px'], [main.querySelector('.gs-td-ride') ?? main.querySelector('.gs-tm-ride'), '22px']];
       from.forEach(([c, x], i) => {
         const e = c as HTMLElement;
         e.classList.add('gs9-enter');
@@ -443,16 +532,16 @@ export class Title {
         nav.append(h('span', ''));
         continue;
       }
-      const lock = !!to.card?.locked;
+      const lock = to.card.locked;
       const word = h('span', 'gs-tm-go-t', to.name);
       word.setAttribute('translate', 'no');
       const b = h('button', `gs-tm-go ${way < 0 ? 'is-prev' : 'is-next'}${lock ? ' is-locked' : ''}`, h('span', 'gs-tm-arrow', icon(way < 0 ? 'arrowL' : 'arrowR')), word, lock ? ico9('lock') : null);
       b.type = 'button';
       b.dataset.fk = way < 0 ? 'prev' : 'next';
       const r = reachIn(m);
-      const best = to.card?.bestTime ? tt(to.card.bestOld ? 'title.chip.bestOldAria' : 'title.chip.bestAria', { name: to.card.name, time: clock(to.card.bestTime) }) : (to.card?.name ?? tt('title.today'));
-      const place = to.card ? placeWords(to.card, r) : '';
-      b.setAttribute('aria-label', lock && to.card ? tt('title.chip.lockedAria', { name: to.card.name, how: lockWords(to.card, r) }) : `${best}${place ? `. ${place}` : ''}`);
+      const best = to.card.bestTime ? tt(to.card.bestOld ? 'title.chip.bestOldAria' : 'title.chip.bestAria', { name: to.card.name, time: clock(to.card.bestTime) }) : to.card.name;
+      const place = placeWords(to.card, r);
+      b.setAttribute('aria-label', lock ? tt('title.chip.lockedAria', { name: to.card.name, how: lockWords(to.card, r) }) : `${best}${place ? `. ${place}` : ''}`);
       b.addEventListener('click', () => {
         if (lock) play(b, [{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 260 });
         this.go(to);
@@ -462,21 +551,40 @@ export class Title {
     return nav;
   }
 
-  /** Today's race: its board, your days in a row and the week's own race, a room behind one quiet button. */
-  private board(m: TitleModel): HTMLElement {
-    return h('div', 'gs-tm-extra', this.room9('events', tt('title.today.board'), m));
+  /** Today's Race's board of real riders, a room behind one quiet button, where a build has one. */
+  private board(m: TitleModel): HTMLElement | null {
+    return m.daily.board ? h('div', 'gs-tm-extra', this.room9('events', tt('title.today.board'), m)) : null;
+  }
+
+  /** The way back from Today's Race to the mountains. (Its key is the pad's B, padnav.ts.) */
+  private backBtn(): HTMLElement {
+    const nav = h('nav', 'gs-tm-icons');
+    nav.append(b9(this.ctx, 'secondary', h('span', 'gs-td-back-t', ty('today.back')), { icon: 'back', fk: 'close-today', cls: 'gs-td-back', sound: 'back', aria: ty('today.backAria'), onClick: () => this.leaveDay() }));
+    return nav;
   }
 
   /** A quiet button with its words that opens one of the title's rooms, marked while something in it is new. */
   private room9(d: 'events' | 'progress', label: Kid | Kid[], m: TitleModel, aria: string = this.doorAria(d, m)): HTMLButtonElement {
     const intro = this.introFor(d, m);
-    const b = b9(this.ctx, 'quiet', label, { icon: d === 'events' ? 'flame' : undefined, fk: `door-${d}`, cls: `gs-tm-room${intro ? ' is-new' : ''}`, aria: intro ? tt('title.door.newAria', { aria }) : aria, onClick: () => this.openDoor(d, b) });
+    const b = b9(this.ctx, 'quiet', label, { icon: d === 'events' ? 'trophy' : 'flag', fk: `door-${d}`, cls: `gs-tm-room${intro ? ' is-new' : ''}`, aria: intro ? tt('title.door.newAria', { aria }) : aria, onClick: () => this.openDoor(d, b) });
     b.dataset.aria = aria;
     b.setAttribute('aria-haspopup', 'dialog');
     return b;
   }
 
+  /** Today's Race: the times to beat on one card, over the next try and what it is for. */
+  private dayRide(m: TitleModel, day: NonNullable<TitleModel['today']>): HTMLElement {
+    const go = todayGo(day);
+    const key = m.inputMode === 'touch' ? null : m.inputMode === 'gamepad' ? padBtn(tt('title.ride.pad')) : kbd(tt('title.ride.key'));
+    key?.setAttribute('aria-hidden', 'true');
+    const b = b9(this.ctx, 'primary', [h('span', 'gs-td-go', h('span', '', go.verb), h('span', 'gs-td-go-w', go.why)), key], { icon: go.does === 'ride' ? 'play' : go.does === 'share' ? 'link' : 'back', fk: 'ride', cls: 'gs-tm-ride', sound: 'confirm', gameKey: true, aria: go.aria, onClick: () => this.hd.onRide() });
+    if (m.inputMode !== 'touch') b.setAttribute('aria-keyshortcuts', 'Space');
+    return h('div', 'gs-td-ride', todayRows(day), b);
+  }
+
   private rideBlock(m: TitleModel): HTMLElement {
+    const day = dayOf(m);
+    if (day) return this.dayRide(m, day);
     const w = titleRide(m);
     // A link's Daily or Cup is still finding its rivals: Ride waits (aria-disabled, so it keeps its focus and its name).
     const waiting = !!m.challenge?.waiting;
@@ -487,51 +595,29 @@ export class Title {
     return b;
   }
 
-  /** Under the line, once there is something to say: the medals you hold here, which open their room; and how you ride
-   *  the mountain, its hour (the day or the other hour, each with a swatch of its sky) and its mirror. */
-  private how(m: TitleModel): HTMLElement | null {
+  /** Under the line, once there is somewhere to go: the flag, with your best time here, which opens the medals, the time of
+   *  day and the mirror; and Today's Race, said in words, or who has beaten you there. */
+  private ways(m: TitleModel): HTMLElement | null {
     const named = m.mountains.find((x) => x.id === m.selected) ?? null;
-    // (Hidden only for a link that rides a mountain: one whose Daily or Cup has gone hides nothing, and Ride may say
-    // "Mirrored" with the switch to turn it off. r1, the recheck's n30.)
+    // (Hidden only for a link that rides a mountain: one whose Cup has gone hides nothing.)
     if (!named || (m.challenge && (m.challenge.old || m.challenge.mountain))) return null;
-    const out = h('div', 'gs-tm-extra gs9-how');
-    if (named.medals && named.bestTime) {
+    const out = h('div', 'gs-tm-extra gs-tm-ways');
+    if (named.bestTime) {
       const best = clock(named.bestTime);
-      out.append(this.room9('progress', [medalDots(named.medals, [], true), h('span', 'gs9-num', best)], m, tt('title.medals.aria', { time: best, medals: medalWords(named.medals) })));
+      // (Mirrored, the time is the mirror's own; before there is one, the flag says where it leads.)
+      const here = m.mirror?.on ? m.bestTime || 0 : named.bestTime;
+      out.append(this.room9('progress', here ? h('span', 'gs9-num', clock(here)) : tt('title.door.progress'), m, tt('title.medals.aria', { time: best, medals: medalWords(named.medals ?? { stages: [0, 0, 0], run: 0 }) })));
     }
-    const name = named.name;
-    // (Round 10, W3: the hour and the mirror show once each is named, runs 16 and 17, reached.ts.)
-    const r = reachIn(m);
-    if (m.hour && r.hours) {
-      const hr = m.hour;
-      const seg = h('div', 'gs9-seg');
-      seg.setAttribute('role', 'group');
-      seg.setAttribute('aria-label', tt('title.how.hour'));
-      // (Round 10, wave B: the mountain's own hour by its own name, "Twilight" beside Frostfang's "Noon".)
-      const base = hourBase(named.id);
-      for (const alt of [false, true]) {
-        const [z, hz] = alt ? hr.alt : hr.day;
-        // (Each sky carries its light, so two skies near one colour still read as two hours: Ember's day and night
-        // were one brown. Round 9, the polish lane.)
-        const sw = h('span', `gs9-swatch l-${hourLight(alt ? hr.name : tt('title.how.day'))}`);
-        sw.style.setProperty('--z', z);
-        sw.style.setProperty('--hz', hz);
-        sw.setAttribute('aria-hidden', 'true');
-        const b = b9(this.ctx, 'quiet', [sw, alt ? hr.name : base.name], { fk: alt ? 'hour-alt' : 'hour-day', aria: alt ? tt('title.how.rideHour', { name, phrase: hr.phrase }) : tt('title.how.rideHour', { name, phrase: base.phrase }), onClick: () => this.hd.onHour?.(alt) });
-        b.setAttribute('aria-pressed', String(hr.on === alt));
-        seg.append(b);
-      }
-      out.append(seg);
-    }
-    // The mirror is a switch, on or off, as settings' switches are, apart from the hour's pair (one of two): drawn as a
-    // third pill beside them it read as a third hour. Round 9, the polish lane. (A mirror not yet open says nothing here,
-    // the five's and the new mountains' alike: a new one's way in, its three home riders, is said on its board under
-    // them. Round 9, the feelui lane, DECISIONS 404: on the title it cost five words a new mountain's title did not have.)
-    if (m.mirror && r.mirror) {
-      const on = m.mirror.on;
-      const b = b9(this.ctx, 'quiet', [tt('title.how.mirrored'), h('span', 'gs9-switch')], { fk: 'mirror', aria: tt('title.how.rideMirrored', { name }), cls: 'gs9-mirror', onClick: () => this.hd.onMirror?.(!on) });
-      b.setAttribute('role', 'switch');
-      b.setAttribute('aria-checked', String(on));
+    if (m.today && reachIn(m).daily) {
+      const p = todayPill(m.today);
+      const intro = this.introFor('events', m);
+      const b = b9(this.ctx, 'quiet', p.text, { icon: p.beaten ? 'ghost' : 'flame', fk: 'door-today', cls: `gs-tm-today${p.beaten ? ' is-beaten' : ''}${intro ? ' is-new' : ''}`, aria: intro ? tt('title.door.newAria', { aria: p.aria }) : p.aria, onClick: () => {
+        if (intro) {
+          this.seen.add(intro);
+          this.hd.onIntroSeen?.(intro);
+        }
+        this.toDay();
+      } });
       out.append(b);
     }
     return out.childElementCount > 0 ? out : null;
@@ -539,7 +625,7 @@ export class Title {
 
   // ---------------------------------------------------------------- the round buttons, top right
 
-  /** Today's race (unless the title stands at it), the garage and settings. A first visit has the sound alone. */
+  /** The garage and settings. A first visit has the sound alone. */
   private icons(m: TitleModel): HTMLElement {
     const nav = h('nav', 'gs-tm-icons');
     nav.setAttribute('aria-label', tt('title.doors.aria'));
@@ -547,8 +633,9 @@ export class Title {
       nav.append(this.soundToggle());
       return nav;
     }
-    if (reachIn(m).daily && m.selected !== 'daily') nav.append(this.door('events', m));
-    nav.append(this.door('garage', m), this.door('settings', m));
+    // (The garage comes with the first sled won: until then there is one sled in it.)
+    if (m.garage !== false) nav.append(this.door('garage', m));
+    nav.append(this.door('settings', m));
     return nav;
   }
 
@@ -570,13 +657,12 @@ export class Title {
     return tt(d === 'events' ? 'title.today' : d === 'progress' ? 'title.door.progress' : 'title.door.settings');
   }
 
-  private door(d: TitleDoor, m: TitleModel): HTMLButtonElement {
+  private door(d: 'garage' | 'settings', m: TitleModel): HTMLButtonElement {
     const intro = this.introFor(d, m);
     const aria = this.doorAria(d, m);
-    const today = d === 'events' && m.daily.ready;
-    const b = btn(this.ctx, { cls: `gs-tm-ico${intro ? ' is-new' : ''}`, icon: DOOR_ICON[d], iconCls: 'gs9-i', aria: intro ? tt('title.door.newAria', { aria }) : aria, onClick: () => (today ? this.go({ id: 'daily', name: tt('title.today'), card: null }, true) : this.openDoor(d, b)) });
+    const b = btn(this.ctx, { cls: `gs-tm-ico${intro ? ' is-new' : ''}`, icon: DOOR_ICON[d], iconCls: 'gs9-i', aria: intro ? tt('title.door.newAria', { aria }) : aria, onClick: () => this.openDoor(d, b) });
     b.dataset.fk = `door-${d}`;
-    b.title = tt(d === 'events' ? 'title.today' : d === 'garage' ? 'title.door.garage' : 'title.door.settings');
+    b.title = tt(d === 'garage' ? 'title.door.garage' : 'title.door.settings');
     // (What a reader hears once the door is opened and what was new in it is seen.)
     b.dataset.aria = aria;
     return b;
@@ -658,11 +744,11 @@ export class Title {
   }
 }
 
-/** What opens a locked mountain, read from its card's words (game/twelve.ts lockText says them from the deck): a
- *  finish on the one before it, so many of The Twelve, or another way. */
-function lockOf(c: Pick<MountainCard, 'unlockText'>): { from: string } | { twelve: number; medals: number } | null {
-  const f = /^Finish\s+(.+)\s+to unlock$/.exec(c.unlockText);
-  if (f) return { from: f[1] };
+/** What opens a locked mountain, read from its card's words (game/twelve.ts lockText says them from the deck): the rider
+ *  who guards the one before it, so many of The Twelve, or another way. */
+function lockOf(c: Pick<MountainCard, 'unlockText'>): { rider: string; from: string } | { twelve: number; medals: number } | null {
+  const f = /^Beat\s+(.+)\s+on\s+(.+)\s+to unlock$/.exec(c.unlockText);
+  if (f) return { rider: f[1], from: f[2] };
   // (Round 10, wave B, DECISIONS 425: Lanternfall's lock names its medals too, the other way in.)
   const tw = /^Win\s+(\d+)\s+more\s+medals?\s+or\s+beat\s+(\d+)\s+more\s+of\s+The\s+Twelve\s+to\s+unlock$/.exec(c.unlockText);
   return tw ? { twelve: Number(tw[2]), medals: Number(tw[1]) } : null;
@@ -701,9 +787,10 @@ export function titleRide(m: TitleModel): { verb: string; why: string; aria: str
   }
   if (raced) return { verb: tt('title.ride.accept'), why: raced.mountain, aria: tt('title.ride.acceptAria', { mountain: raced.mountain }), who: null };
   if (m.selected === 'trial' && m.trial) return { verb: ride, why: tt('title.ride.trialWhy'), aria: tt('title.ride.trialAria', { name: m.trial.name, rule: m.trial.rule }), who: null };
-  if (m.selected === 'daily') {
-    const t = m.daily.time ?? 0;
-    return { verb: ride, why: t > 0 ? tt('title.ride.dailyBest', { time: clock(t) }) : tt('title.ride.dailyWhy'), aria: tt('title.ride.dailyAria'), who: null };
+  const day = dayOf(m);
+  if (day) {
+    const go = todayGo(day);
+    return { verb: go.verb, why: go.why, aria: go.aria, who: null };
   }
   if (m.selected === 'cup') {
     const b = m.cup?.best ?? 0;
@@ -713,7 +800,11 @@ export function titleRide(m: TitleModel): { verb: string; why: string; aria: str
   const hour = m.hour?.on ? m.hour : null;
   const where = tt(hour && mirrored ? 'title.where.both' : hour ? 'title.where.hour' : mirrored ? 'title.where.mirrored' : 'title.where.plain', { name, phrase: hour?.phrase ?? '' });
   const tw = m.twelve ?? null;
-  if (tw?.next?.here && tw.rides !== false && !mirrored) return { verb: tt('title.ride.race'), why: tw.next.name, aria: tt('title.ride.duelAria', { name: tw.next.name, mountain: tw.next.mountain }), who: tw.next.name };
+  if (tw?.next?.here && tw.rides !== false && !mirrored) {
+    // (Who guards the way, and what beating them opens: "Beat Pip to open Ember Peak", DECISIONS 517.)
+    const why = (m.goal?.kind === 'duel' ? goal : null) ?? tt('title.ride.goalDuel', { name: calledName(tw.next.name) });
+    return { verb: ride, why, aria: tt('title.ride.goalAria', { where, why }), who: tw.next.name };
+  }
   if (tw?.final?.here && tw.rides !== false && !mirrored) return { verb: tt('title.ride.race'), why: tt('title.ride.finalWhy'), aria: tt('title.ride.finalAria', { mountain: tw.final.mountain }), who: null };
   // (Round 12, R1: the goal the press carries into the run, from game/goals.ts runGoal. The grudge's reason read the
   // greeting with a pattern older than the greeting's words and never fired; the rung's named a ladder rider the run
@@ -731,7 +822,7 @@ export function titleRide(m: TitleModel): { verb: string; why: string; aria: str
  *  are named, run 3, only that it opens later). */
 export function titleAim(m: TitleModel, c: MountainCard): string {
   const l = lockOf(c);
-  if (l && 'from' in l) return tt('title.aim.finish', { from: l.from, name: c.name });
+  if (l && 'from' in l) return tt('title.aim.beat', { rider: l.rider, from: l.from, name: c.name });
   if (l) return reachIn(m).twelve ? tt(l.medals === 1 ? 'title.aim.twelveOne' : 'title.aim.twelve', { n: l.twelve, v: l.medals, name: c.name }) : tt('title.aim.later', { name: c.name });
   return tt('title.aim.other', { name: c.name, what: c.unlockText.replace(/ to unlock$/, '').replace(/^Beat/, 'beat') });
 }

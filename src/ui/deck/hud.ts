@@ -19,36 +19,33 @@ export const HUD = {
   'hud.pad.pause': 'Start',
   /** The lantern's word beside its cells (under the touch button), on every run it shows. */
   'hud.lantern': 'Lantern',
-  /** The key cap once the boost is taught: the player's key and what it does ("E Boost"). (Round 10, wave B, DECISIONS
-   *  425: the meter keeps its name from run 3 on, so "your lantern" on a card or a charm has a thing to point at.) */
-  // (A non-breaking space: the cap never wraps between its key and its word.)
-  'hud.lantern.boost': '{key} Boost',
   // (The key's letter is the player's own layout's, keycaps.ts: E on most keyboards.)
   'hud.pad.boost': 'X',
   'hud.lantern.sr': { zero: 'Lantern: none lit', one: 'Lantern: 1 of 3 lit', other: 'Lantern: {n} of 3 lit' },
+  'hud.lantern.srPower': '{name} ready. Press {key}',
   'hud.lantern.srBoost': { zero: 'Lantern: none lit', one: 'Lantern: 1 of 3 lit. Press {key} to boost', other: 'Lantern: {n} of 3 lit. Press {key} to boost' },
 
   /** A distance's unit beside its figure; the line to the finish's figure ("120 m"). */
   'hud.unit.m': 'm',
-  'hud.unit.mGap': ' m ',
-  /** Round 12 (q2, R3): the pill's gap in the last 300 m, in seconds ("0.4 s ahead"), spaced as the metres are. */
-  'hud.unit.sGap': ' s ',
   'hud.line.m': '{n} m',
   /** The avalanche's chase, read out. */
   'hud.danger.sr': 'Avalanche chasing, {n} metres behind',
   'hud.danger.close': 'Avalanche close behind',
 
-  // ---------------------------------------------------------------- the race pill (a rider within 10 m, a race on, the last 300 m)
-  /** Between two names on the pill. */
-  'hud.pill.vs': 'vs',
-  'hud.pill.ahead': 'ahead',
-  'hud.pill.behind': 'behind you',
-  'hud.pill.even': 'side by side',
+  // ---------------------------------------------------------------- the gap, beside the place (DECISIONS 522)
+  /** The rider ahead of you, the rider behind you when you lead, and within a metre and a half either way. */
+  'hud.gap.to': '{gap} to {name}',
+  'hud.gap.over': '{gap} ahead of {name}',
+  'hud.gap.level': 'Level with {name}',
+  /** In the last 300 m the gap is in seconds, what the line will say. */
+  'hud.gap.s': '{n} s',
+  /** After a friend's name on the gap. */
+  'hud.gap.vs': 'vs',
   /** Your own best run is never named by your name (contract C7). */
   'hud.pill.best': 'Your best',
-  /** Under the pill while a race to a line of light runs; `m` is "140 m". */
+  /** At top centre while a race to a line of light runs; `m` is "140 m". */
   'hud.pill.race': 'Beat {name} in {m}',
-  // (Round 11, clear5: the race line with its rider, named in the pill above it, beside or behind you.)
+  // (Round 11, clear5: the race line with its rider beside or behind you.)
   'hud.pill.raceStay': 'Stay ahead for {m}',
 
   // ---------------------------------------------------------------- the combo, once it is worth keeping
@@ -144,9 +141,6 @@ export const HUD = {
   // less: one name for both.)
   'say.veryNear': 'Close call',
   'say.rough': 'Rough landing',
-  // (Round 11, clear3: the finish's own points, on the callout line as the card says the time: the HUD's last score
-  // was 12,000 to 17,000 short of the results', the finish's bonus never said.)
-  'say.finish': 'Finish',
   'say.km': '{km} km',
   /** Your own best, inside a line ("0.8 s ahead of your best"); a distance read out. */
   'say.yourBest': 'your best',
@@ -158,6 +152,8 @@ export const HUD = {
   'say.split.behind': '{gap} behind {who}',
   'say.split.ahead': '{gap} ahead of {who}',
   /** A friend's challenge beaten, mid-run. */
+  /** The flag where your last race here was lost, as it comes up. */
+  'say.lostHere': '{s} s lost here',
   'say.friendBeaten': 'Beat {name}’s {figure}',
   'say.survived': 'Survived {name}',
   'say.flowBroken': 'Double points lost',
@@ -266,19 +262,6 @@ export const HUD = {
    *  reader who had never seen the word, and took the card for a checkpoint's. (Its own line: with the name and the
    *  clock, "Stage 2: The Hotel Straights 1:12.4" ran past the HUD's four words.) */
   'card.stage.k': 'Stage {n}',
-  'card.finish': 'Finish',
-  // Round 12 (q2, R3): a close finish (within 0.5 s of a rider, b1's beat), said on the finish card once the beat's hold
-  // is over, never over it: who crossed first and by how much, by the clocks' tenths as the results count it. The name
-  // in its kind's colour. (The critics' recheck s4: four words by ART.md 10's count, the name's words and the figure each
-  // counted: the pill's own words, where that rider stood as you crossed. "0.2 s ahead of Juno Vale" was five.)
-  'card.finish.won': '{name} {gap} behind',
-  'card.finish.lost': '{name} {gap} ahead',
-  // (Under a tenth, the clocks the same: who crossed first, no figure.)
-  'card.finish.wonHair': '{name} just behind',
-  'card.finish.lostHair': '{name} just ahead',
-  /** Your best, as a close finish's rider (first on its line). */
-  'card.finish.best': 'Your best',
-  'card.finish.of': ' of {n}',
   /** The run's mood and event, on the reveal card (a run after the first): its event's chip, and the line read out. */
   'card.mood.watch': 'Watch for: {event}',
   'card.mood.sr': '{name}: {rule}',

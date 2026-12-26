@@ -117,13 +117,13 @@ describe('a stage medal a player has already earned stays earned on the pools ma
         held[i] = 3;
         d.climb = { [m.id]: { v: SIM_VERSION, rung: 40, stages: [...held], medal: 1 } };
         const atStart = { ...d.climb[m.id], stages: [...held] };
-        // This run: slow on every stage (a whole minute a stage over the old bronze), so it earns a finish's bronze and no more (DECISIONS 512).
+        // This run: slow on every stage (a whole minute a stage over the old bronze), so it earns no medal at all (DECISIONS 517).
         const slow = before.stages.map((t) => Math.round(((t ? t[0] : 100) + 60) * 60));
         const ticks = slow.map((_, k) => slow.slice(0, k + 1).reduce((a, b) => a + b, 0));
         const standing = { time: ticks[STAGES - 1] / 60, distance: z };
         const gifts = d.gifts;
         const o = settleClimb(d, m.id, after, SIM_VERSION, atStart, { standing, best: standing, bestBefore: standing, ticks, rides: 5 });
-        expect(o.stageMedals, `${m.id} stage ${i + 1}`).toEqual([1, 1, 1]);
+        expect(o.stageMedals, `${m.id} stage ${i + 1}`).toEqual([0, 0, 0]);
         expect(medalsHeld(d.climb[m.id]).stages[i], `${m.id} stage ${i + 1}: gold held (the new times give that line ${earns})`).toBe(3);
         expect(medalsHeld(d.climb[m.id]).run, m.id).toBe(1);
         expect(o.fresh, m.id).toEqual([]);
@@ -140,9 +140,12 @@ describe('a Climb kept from before, on the board made again (ladder.ts settleCli
   // first settle there used to pay those rungs, say "You beat" their riders and give the top, on a run that bettered
   // nothing: on Pinecrest 368 of 397 held bests from its fastest finisher to 300 s, up to 115 gifts. Now that rank is
   // held, as an old save's is.)
+  // (DECISIONS 516: the Ghost Tracks' pools are quicker than any before them, so no best held ranks higher on today's board
+  // than on an older one and nothing is lifted by them. The rule is for boards that differ the other way, so it is ridden
+  // that way round here: a Climb placed on today's board, met by an older one.)
   const boards = (id: string) => {
     const z = finishZOfKey(id);
-    return { z, old: boardOf(withSlowRiders(oldPool(id), id, false), z), now: boardOf(poolFor(id), z) };
+    return { z, old: boardOf(poolFor(id), z), now: boardOf(withSlowRiders(oldPool(id), id, false), z) };
   };
 
   it('a run that betters nothing is paid nothing, beats nobody and takes no top, wherever the new board ranks the held best', () => {
@@ -232,8 +235,7 @@ describe('a Climb kept from before, on the board made again (ladder.ts settleCli
     let tried = 0;
     for (const m of MOUNTAINS) {
       const z = finishZOfKey(m.id);
-      const old = boardOf(withSlowRiders(oldPool(m.id), m.id, false), z);
-      const now = boardOf(poolFor(m.id), z);
+      const { old, now } = boards(m.id);
       for (let t = 110; t <= 200; t += 2) {
         const best = { time: t, distance: z };
         const was = spotOn(old, best);

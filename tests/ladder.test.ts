@@ -98,7 +98,7 @@ describe('every bundled pool', () => {
 
     it(`${m.id} has three reachable medals on every stage, gold under the whole run's pace`, () => {
       const b = boardOf(pool);
-      const stageLen = courseFor(m.seed).stages.map((st) => st.z1 - st.z0);
+      const stageLen = courseFor(m.seed, false, 3).stages.map((st) => st.z1 - st.z0);
       expect(b.riders.length).toBe(pool.length);
       expect(b.stages.length).toBe(STAGES);
       for (const t of b.stages) {
@@ -107,8 +107,8 @@ describe('every bundled pool', () => {
         expect(bronze).toBeGreaterThan(silver);
         expect(silver).toBeGreaterThan(gold);
         // Gold is a time real riders set: the quickest in the pool beat it. (Round 9: 30 s on a stage of the five's 1,450 m
-        // or more, as much less as a shorter stage is: the Old Run's are 950 to 1,050 m.)
-        expect(gold).toBeGreaterThan(Math.min(30, (30 * stageLen[b.stages.indexOf(t)]) / 1450));
+        // or more, as much less as a shorter stage is: the Old Run's are 950 to 1,050 m. DECISIONS 516: 27 s, on the Ghost Tracks.)
+        expect(gold).toBeGreaterThan(Math.min(27, (27 * stageLen[b.stages.indexOf(t)]) / 1450));
       }
       // A stage gold comes before a whole-run bronze: three of them add up slower than its time.
       const golds = b.stages.reduce((s, t) => s + t![2], 0);
@@ -124,8 +124,8 @@ describe('stage medals', () => {
     expect(stageSeconds([])).toEqual([]);
   });
 
-  it('sets bronze off the slowest rider, silver and gold off the pool', () => {
-    expect(stageThresholds([40, 42, 44, 46, 50])).toEqual([62.5, 47.6, 44]);
+  it('sets all three off the pool: gold its median, and none for crossing the line', () => {
+    expect(stageThresholds([40, 42, 44, 46, 50])).toEqual([47.6, 45.2, 44]);
   });
 
   it('keeps medals a second apart in a pool of ties, and has none with no times', () => {
@@ -142,8 +142,8 @@ describe('stage medals', () => {
     expect(stageMedal(46.2, t)).toBe(2);
     expect(stageMedal(50, t)).toBe(2);
     expect(stageMedal(54.9, t)).toBe(1);
-    // (DECISIONS 512: a finish is a bronze, however slow.)
-    expect(stageMedal(55.2, t)).toBe(1);
+    // (DECISIONS 517: a bronze is earned, never given for crossing the line.)
+    expect(stageMedal(55.2, t)).toBe(0);
     expect(stageMedal(40, null)).toBe(0);
   });
 
@@ -262,12 +262,13 @@ describe('settling a climb', () => {
     expect(climbMoment(o, 'Pinecrest', medalsHeld(null))).toBeNull();
   });
 
-  it('claims no bronze for a mountain an old save had already finished, and pays a silver it had not won', () => {
+  it('claims no bronze for a finish alone, and pays a medal the time earns, whatever an old save had finished', () => {
     const d = save();
     const slow = settle(d, { v: SIM_VERSION, rung: 3 }, finished(170), [], finished(168), finished(168));
     expect(slow.fresh).toEqual([]);
     expect(slow.credit).toBe(0);
-    expect(settle(save(), { v: SIM_VERSION, rung: 3 }, finished(170), [], finished(170), null).fresh).toEqual([3]);
+    // (DECISIONS 517: a mountain's bronze is its guard's, or a time's; a first finish at 170 s is neither.)
+    expect(settle(save(), { v: SIM_VERSION, rung: 3 }, finished(170), [], finished(170), null).fresh).toEqual([]);
     expect(settle(save(), { v: SIM_VERSION, rung: 3 }, finished(125), [], finished(125), finished(168)).fresh).toEqual([3]);
   });
 

@@ -1,20 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ALMANAC, CHAPTER_EXTRAS, CHAPTER_PAGE3_GIFTS, GARAGE_EXTRAS, chapterRewards, shelfExtras } from '../src/game/almanac';
-import { HATS, ORNAMENTS, SCARVES, SETS, SHELVES, TRAILS, chapterPieces, isItem, isOrnament, onSale, onShelf, ornamentById, setPiecesFor, sourceLine } from '../src/game/garage';
+import { ALMANAC, CHAPTER_PAGE3_GIFTS, CHAPTER_PAGE8_GIFTS, chapterRewards } from '../src/game/almanac';
+import { ORNAMENTS, SHELVES, type ShelfId, SOUNDS, TRAILS, freePiece, garageOpen, onSale, onShelf, ornamentById, isOrnament } from '../src/game/garage';
+import { GATES, holderOf } from '../src/game/gates';
 import { KEPT_PAINTS, PAINTS, isPaint, paintById } from '../src/game/paints';
-import { XP, settleSpine, type SpineRun } from '../src/game/rank';
-import { SAVE_KEY, SaveStore, defaultSave, ornamentState, type SaveData } from '../src/game/save';
-import { FINISH_Z } from '../src/game/standing';
-import { SLED_SHOP, TRACK_LINES, creditLines, fitTier, giveTiers, linesToGo, readTracks, tierState, trackOf, trackPrice } from '../src/game/tracks';
-import type { RunSummary } from '../src/game/missions';
-import { MOUNTAINS } from '../src/sim/mountains';
+import { SAVE_KEY, SaveStore, defaultSave, shelfState } from '../src/game/save';
+import { settleSledBest } from '../src/game/settle';
+import { SLED_SHOP, TRACK_LINES, creditLines, readTracks, tiersOn, trackOf } from '../src/game/tracks';
+import { SLEDS } from '../src/sim/sleds';
+import { sledDoes } from '../src/ui/deck/names';
 
-// Round 9, the shop lane: the garage's model (notes/r9-shop.md). Each sled's track opened by riding and fitted for
-// gifts; the found pieces (the Almanac's, the mountains' sets, the months' chapters) never the shop's; no Almanac page
-// ever silent; an old save loads whole.
-
-const DAY = '2026-12-03';
+// The garage's model (DECISIONS 519): six sleds, each won from the rider who rides it and never sold, their parts fitted by
+// riding; three short shelves of what shows from behind; and everything else a save holds kept, wearable, in Old Things.
 
 class MemStorage {
   map = new Map<string, string>();
@@ -29,46 +26,47 @@ class MemStorage {
   }
 }
 
-function sum(over: Partial<RunSummary> = {}): RunSummary {
-  return { mountain: 'pinecrest', biome: 'alpine', score: 9000, distance: FINISH_Z, gifts: 30, lights: 30, dashes: 3, phased: 0, skyGates: 0, wards: 0, perfects: 3, maxAirtime: 1.4, maxHalfTurns: 2, flips: 0, driftSeconds: 4, draftSeconds: 3, nearMisses: 4, bestCombo: 2000, maxSpeed: 34, smashes: 0, gates: 0, yetiHop: false, outranAvalanche: false, ghostsPassed: 4, grudgeBeaten: false, chaos: false, seconds: 130, finished: true, finishSeconds: 130, tumbles: 0, wallRides: 0, grinds: 0, ...over };
-}
-
-function spineRun(over: Partial<SpineRun> = {}): SpineRun {
-  return { key: 'pinecrest', mi: 0, mountainId: 'pinecrest', mirror: false, day: DAY, week: '2026-W49', sum: sum(), time: 130, stageSeconds: [42, 44, 44], beaten: 3, passed: 4, tricks: [{ key: 'spin', fresh: true }], moments: [{ key: 'firstdrop', variant: 0, won: true }], showdownsWon: 0, charms: [], synergies: [], legend: 0, mood: 0, missions: [], rungs: 0, stageMedals: [], runMedal: 0, dayMedal: 0, stars: 0, duelWon: null, crowned: false, newBestTime: false, lostTo: null, board: null, open: ['pinecrest'], dailyReady: false, ...over };
-}
-
-/** A save whose next run turns page `n` (the pages before it claimed). */
-function atPage(n: number): SaveData {
-  const d = defaultSave('Rider');
-  d.runs = 5;
-  let xp = 0;
-  for (let i = 1; i < n; i++) xp += i <= 10 ? 240 + 60 * i : i <= 30 ? 1000 + 80 * (i - 10) : 2800;
-  d.rank = { xp: xp + (n <= 10 ? 240 + 60 * n : 2800) - 10, claimed: n - 1 };
-  return d;
-}
-
-describe('a sled\'s track', () => {
-  it('opens each tier by riding that sled, then fits it for gifts', () => {
-    const d = defaultSave('Rider');
-    expect(tierState(d, 0, 0)).toBe('ride');
-    expect(linesToGo(d, 0, 0)).toBe(TRACK_LINES[0]);
-    creditLines(d, 0, 2);
-    expect(tierState(d, 0, 0)).toBe('ride');
-    expect(fitTier(d, 0)).toBe(-1);
-    creditLines(d, 0, 3);
-    expect(tierState(d, 0, 0)).toBe('open');
-    expect(tierState(d, 0, 1)).toBe('later');
-    // Not without the gifts.
-    expect(fitTier(d, 0)).toBe(-1);
-    d.gifts = 500;
-    expect(fitTier(d, 0)).toBe(0);
-    expect(d.gifts).toBe(500 - trackPrice(0, 0));
-    expect(trackOf(d, 0)).toEqual({ lines: 5, fitted: 1 });
-    expect(tierState(d, 0, 0)).toBe('fitted');
-    expect(tierState(d, 0, 1)).toBe('ride');
+describe('the sleds', () => {
+  it('are won, every one but the Pine Flyer, each from one rider on one mountain, and none is sold', () => {
+    expect(SLED_SHOP).toHaveLength(SLEDS.length);
+    expect(holderOf(0)).toBeNull();
+    const from = SLED_SHOP.slice(1).map((s) => holderOf(s.index));
+    for (const [i, h] of from.entries()) expect(h, SLED_SHOP[i + 1].key).not.toBeNull();
+    expect(new Set(from.map((h) => h!.rider.key)).size).toBe(5);
+    expect(from.map((h) => h!.on).sort()).toEqual(GATES.filter((g) => g.wins).map((g) => g.on).sort());
+    for (const s of SLED_SHOP) expect(s).not.toHaveProperty('price');
+    // No step of the medals and no month gives one, or a piece.
+    for (const p of ALMANAC) for (const r of p.rewards) expect(['sled', 'garage'], `step ${p.n}`).not.toContain(r.kind);
+    for (let m = 1; m <= 12; m++) for (let p = 1; p <= 10; p++) for (const r of chapterRewards(m, p)) expect(['gifts', 'title']).toContain(r.kind);
+    expect(chapterRewards(4, 3)).toEqual([{ kind: 'gifts', gifts: CHAPTER_PAGE3_GIFTS }]);
+    expect(chapterRewards(4, 8)).toEqual([{ kind: 'gifts', gifts: CHAPTER_PAGE8_GIFTS }]);
   });
 
-  it('credits a run\'s lines only to a sled the save owns, three at most', () => {
+  it('each say what they do in one short sentence, no two alike', () => {
+    const said = SLED_SHOP.map((s) => sledDoes(s.key));
+    for (const t of said) {
+      expect(t).not.toBe('');
+      expect(t.split(' ').length, t).toBeLessThanOrEqual(14);
+    }
+    expect(new Set(said).size).toBe(said.length);
+  });
+
+  it('put their parts on as they are ridden, for nothing, and never take back one a save had bought ahead', () => {
+    const d = defaultSave('Rider');
+    expect(tiersOn(d, 0)).toBe(0);
+    for (let i = 0; i < TRACK_LINES.length; i++) {
+      while (trackOf(d, 0).lines < TRACK_LINES[i]) {
+        expect(tiersOn(d, 0)).toBe(i);
+        creditLines(d, 0, 1);
+      }
+      expect(tiersOn(d, 0)).toBe(i + 1);
+    }
+    expect(d.gifts).toBe(defaultSave('Rider').gifts);
+    d.tracks = { flyer: { lines: 3, fitted: 4 } };
+    expect(tiersOn(d, 0)).toBe(4);
+  });
+
+  it('count a run\'s lines only on a sled the save owns, three at most', () => {
     const d = defaultSave('Rider');
     creditLines(d, 3, 3);
     expect(d.tracks).toBeUndefined();
@@ -76,110 +74,63 @@ describe('a sled\'s track', () => {
     expect(trackOf(d, 0).lines).toBe(3);
   });
 
-  it('prices each sled\'s tiers by its factor: 9,930 gifts for all six tracks', () => {
-    expect([0, 1, 2, 3, 4].map((t) => trackPrice(0, t))).toEqual([80, 150, 240, 360, 520]);
-    expect(trackPrice(5, 4)).toBe(830);
-    let all = 0;
-    for (const s of SLED_SHOP) for (let t = 0; t < 5; t++) all += trackPrice(s.index, t);
-    expect(all).toBe(9930);
-  });
-
-  it('reads a strange tracks field as nothing and keeps what it can', () => {
+  it('read a strange tracks field as nothing and keep what they can', () => {
     expect(readTracks(null)).toBeNull();
     expect(readTracks({ flyer: { lines: -4, fitted: 9 }, nope: { lines: 3 } })).toEqual({ flyer: { lines: 0, fitted: 5 } });
     expect(readTracks({ flyer: { lines: 0, fitted: 0 } })).toBeNull();
   });
 
-  it('never touches the sim: tracks.ts and garage.ts read nothing of it', () => {
+  it('keep your best time on each mountain, a slower run never over it, through a save and back', () => {
+    const d = defaultSave('Rider');
+    settleSledBest(d, 'pinecrest', 'flyer', 131.4);
+    settleSledBest(d, 'pinecrest', 'flyer', 133);
+    settleSledBest(d, 'pinecrest', 'lodge', 128.2);
+    settleSledBest(d, 'frostfang', 'lodge', 0);
+    expect(d.sledBest).toEqual({ pinecrest: { flyer: 131.4, lodge: 128.2 } });
+    const back = new SaveStore(new MemStorage({ ...d, sledBest: { ...d.sledBest, nowhere: { flyer: 3 }, ember: { broom: 9, flyer: -2 } } }), 'x').data;
+    expect(back.sledBest).toEqual({ pinecrest: { flyer: 131.4, lodge: 128.2 } });
+    expect(new SaveStore(new MemStorage(defaultSave('A')), 'x').data.sledBest).toBeUndefined();
+  });
+
+  it('never touch the sim: tracks.ts and garage.ts read nothing of it', () => {
     for (const f of ['src/game/tracks.ts', 'src/game/garage.ts', 'src/game/paints.ts', 'src/render/trailforms.ts']) expect(readFileSync(f, 'utf8'), f).not.toMatch(/from '\.\.\/sim/);
   });
 });
 
 describe('the shelves', () => {
-  it('sells the Whirl Saucer nowhere: it is the Almanac\'s page 5', () => {
-    expect(SLED_SHOP[1]).toMatchObject({ key: 'whirl', from: 'almanac', page: 5, price: 0 });
-    expect(ALMANAC[4].rewards.some((r) => r.kind === 'sled' && r.sled === 1)).toBe(true);
+  it('sell about a dozen hats and scarves and three trails, and nothing else', () => {
+    const sold = (k: 'hat' | 'scarf' | 'trail'): string[] => SHELVES[k].filter((i) => onSale(i.source)).map((i) => i.id);
+    expect(sold('hat')).toEqual(['twinpom', 'trapper', 'longcap', 'muffs', 'twintails']);
+    expect(sold('scarf').sort()).toEqual(['awning', 'pennants', 'pomtails', 'rope', 'streamer']);
+    expect(sold('trail')).toEqual(['stardust', 'comet', 'kitetails']);
+    for (const list of [SOUNDS, PAINTS, KEPT_PAINTS, ORNAMENTS]) for (const p of list) expect(onSale(p.source), p.id).toBe(false);
+    for (const k of ['hat', 'scarf', 'trail'] as const) for (const i of SHELVES[k]) if (onSale(i.source)) expect(i.price, i.id).toBeGreaterThanOrEqual(100);
   });
 
-  it('has ten hats (the Crest Knit and the Flop Peak cut), every one of them sold or free, and none of The Twelve\'s', () => {
-    expect(HATS).toHaveLength(10);
-    expect(new Set(HATS.map((h) => h.id)).size).toBe(10);
-    for (const h of HATS) expect(h.name).not.toMatch(/crown|antler|horn|fox|stovepipe|topknot/i);
-  });
-
-  it('lists found pieces on their shelves, never for sale: the Almanac\'s and the sets\'', () => {
-    for (const list of [SCARVES, TRAILS]) for (const p of list) if (p.source.kind === 'almanac' || p.source.kind === 'set') expect(p.price).toBe(0);
-    for (const p of PAINTS) if (p.source.kind === 'almanac') expect(p.price).toBe(0);
-    expect(GARAGE_EXTRAS.map((g) => g.page)).toEqual([17, 28, 38, 42, 46, 50]);
-  });
-
-  it('gives each mountain a set of three on its own motif (the three new ones too), and each month an ornament', () => {
-    expect(Object.keys(SETS)).toEqual(['pinecrest', 'frostfang', 'ember', 'sakura', 'lanternfall', 'oldrun', 'gullhaven', 'gablefall']);
-    const seen = new Set<string>();
-    for (const [m, ids] of Object.entries(SETS)) {
-      const scarf = SHELVES.scarf.find((s) => s.id === ids[0]);
-      const trail = SHELVES.trail.find((s) => s.id === ids[1]);
-      expect(scarf?.source, m).toEqual({ kind: 'set', mountain: m, piece: 0 });
-      expect(trail?.source, m).toEqual({ kind: 'set', mountain: m, piece: 1 });
-      expect(isOrnament(ids[2]), m).toBe(true);
-      expect(ORNAMENTS.find((o) => o.id === ids[2])?.source, m).toEqual({ kind: 'set', mountain: m, piece: 2 });
-      for (const id of ids) {
-        expect(seen.has(id), id).toBe(false);
-        seen.add(id);
-      }
+  it('keep every piece they stopped selling for the save that holds it, off the shelf and still wearable', () => {
+    const old = { hat: 'chullo', scarf: 'inkband', trail: 'honey', sound: 'glass' } as const;
+    const lists = { hat: 'hats', scarf: 'scarves', trail: 'trails', sound: 'sounds' } as const;
+    for (const s of Object.keys(old) as ShelfId[]) {
+      const piece = SHELVES[s].find((i) => i.id === old[s])!;
+      expect(piece.source, piece.id).toEqual({ kind: 'kept' });
+      expect(onShelf(piece.source)).toBe(false);
+      const d = new SaveStore(new MemStorage({ ...defaultSave('A'), [lists[s]]: [piece.id], [s]: piece.id }), 'x').data;
+      expect(shelfState(d, s)).toEqual({ owned: [freePiece(s), piece.id], on: piece.id });
     }
-    // (DECISIONS 512: a set goes by its mountain's medals, and its card says how many.)
-    expect(sourceLine({ kind: 'set', mountain: 'oldrun', piece: 2 })).toBe('Win 12 medals on The Old Run');
-    expect(sourceLine({ kind: 'set', mountain: 'gablefall', piece: 0 })).toBe('Win 4 medals on Gablefall');
-    for (let m = 1; m <= 12; m++) expect(chapterPieces(m).ornament.id).toBe(`ch${m}orn`);
-    expect(chapterRewards(4, 8)).toEqual([{ kind: 'garage', shelf: 'ornament', id: 'ch4orn' }]);
-    expect(shelfExtras('2026-12-01').map((e) => e.shelf)).toEqual(['ornament']);
+    expect(isOrnament('cowbell')).toBe(true);
+    expect(freePiece('finish')).toBe('natural');
+    expect(freePiece('ornament')).toBe('lamp');
   });
 
-  it('gives every mountain a player can ride a set, the new ones on their own boards', () => {
-    // (Gablefall's row waits in SETS for its mountain: a row keyed by a mountain not registered does nothing.)
-    for (const m of MOUNTAINS) expect(SETS[m.id], m.id).toBeDefined();
+  it('are behind a door that comes with the first thing in them', () => {
+    const d = defaultSave('A');
+    expect(garageOpen(d)).toBe(false);
+    expect(garageOpen({ ...d, ownedSleds: [0, 2] })).toBe(true);
+    expect(garageOpen({ ...d, scarves: ['inkband'] })).toBe(true);
+    expect(garageOpen({ ...d, paints: ['plum'] })).toBe(true);
   });
 
-  it("cuts the months' scarves and trails: pages 3 and 6 give gifts, and none is sold or found, but a save that holds one keeps it", () => {
-    for (let m = 1; m <= 12; m++) {
-      expect(chapterRewards(m, 3)).toEqual([{ kind: 'gifts', gifts: CHAPTER_PAGE3_GIFTS }]);
-      expect(chapterRewards(m, 6)).toEqual([{ kind: 'gifts', gifts: CHAPTER_PAGE3_GIFTS }]);
-      expect(SCARVES.find((s) => s.id === `ch${m}scarf`)?.source).toEqual({ kind: 'kept' });
-      expect(TRAILS.find((s) => s.id === `ch${m}trail`)?.source).toEqual({ kind: 'kept' });
-      expect(isItem('scarf', `ch${m}scarf`)).toBe(true);
-      expect(isItem('trail', `ch${m}trail`)).toBe(true);
-    }
-    for (const e of CHAPTER_EXTRAS) expect(e.shelf, e.id).toBe('ornament');
-    expect(CHAPTER_PAGE3_GIFTS).toBeGreaterThan(25 + 5 * 9);
-  });
-
-  it('stops selling one of each pair the critics could not tell apart, its owners keeping it', () => {
-    const months = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    const kept = { hat: ['bobbles'], scarf: ['chunky', 'tassel'], trail: ['sparks'] } as const;
-    for (const [shelf, ids] of Object.entries(kept) as Array<[keyof typeof kept, readonly string[]]>) {
-      for (const id of ids) {
-        const p = SHELVES[shelf].find((x) => x.id === id);
-        expect(p?.source, id).toEqual({ kind: 'kept' });
-        expect(onSale(p!.source, months), id).toBe(false);
-        expect(onShelf(p!.source, false, months), id).toBe(false);
-        expect(onShelf(p!.source, true, months), id).toBe(true);
-      }
-    }
-    // The other of each pair is still sold.
-    for (const id of ['watch']) expect(HATS.find((h) => h.id === id)?.source.kind).toBe('shop');
-    for (const id of ['inkband', 'streamer']) expect(SCARVES.find((s) => s.id === id)?.source.kind).toBe('shop');
-    // A chapter's piece is shown from its month, a found one always, never a kept one to a rider without it.
-    expect(onShelf({ kind: 'chapter', month: 3 }, false, new Set([12]))).toBe(false);
-    expect(onShelf({ kind: 'chapter', month: 3 }, false, new Set([3]))).toBe(true);
-    expect(onShelf({ kind: 'set', mountain: 'oldrun', piece: 0 }, false, new Set())).toBe(true);
-  });
-
-  it('opens a set\'s pieces at 4, 8 and all 12 of its mountain\'s medals', () => {
-    expect([0, 3, 4, 7, 8, 11, 12].map((k) => setPiecesFor(k))).toEqual([0, 0, 1, 1, 2, 2, 3]);
-  });
-
-  it('keeps today\'s paints as finishes, a round 8 chapter paint as a kept finish, and no navy ground', () => {
+  it('keep today\'s paints as finishes, a round 8 chapter paint as a kept finish, and no navy ground', () => {
     for (const id of ['natural', 'pine', 'glacier', 'midnight', 'plum', 'cocoa', 'snow', 'ash', 'almanacdusk']) expect(isPaint(id), id).toBe(true);
     expect(isPaint('ch7paint')).toBe(true);
     expect(paintById('ch7paint').hex).toBe(KEPT_PAINTS[6].hex);
@@ -217,50 +168,6 @@ describe('the shelves', () => {
   });
 });
 
-describe('no Almanac page is ever silent', () => {
-  it('gives a save that bought the Whirl Saucer its first two tiers, said on the card', () => {
-    const d = atPage(5);
-    d.ownedSleds = [0, 1];
-    const o = settleSpine(d, spineRun());
-    const card = o.opened.find((x) => x.reward.kind === 'sled');
-    expect(card?.name).toMatch(/Whirl Saucer: runners and deck fitted/);
-    expect(trackOf(d, 1).fitted).toBe(2);
-    // A revive's second settle takes it back first, then gives it once.
-    const again = settleSpine(d, spineRun(), o.settlement);
-    expect(trackOf(d, 1).fitted).toBe(2);
-    expect(again.opened.find((x) => x.reward.kind === 'sled')?.name).toMatch(/fitted/);
-  });
-
-  it('gives a save that had not the Saucer the Saucer itself', () => {
-    const d = atPage(5);
-    const o = settleSpine(d, spineRun());
-    expect(d.ownedSleds).toContain(1);
-    expect(o.opened.find((x) => x.reward.kind === 'sled')?.name).toBe('The Whirl Saucer');
-  });
-
-  it('pays a chapter piece bought before its page its price back, and says so', () => {
-    const d = atPage(2);
-    d.runs = 3;
-    d.chapters = { '2026-12': { xp: 1500 * 8 - 5, claimed: 7 } };
-    d.ornaments = ['ch12orn'];
-    const before = d.gifts;
-    const o = settleSpine(d, spineRun({ day: '2026-12-03' }));
-    const card = o.opened.find((x) => x.chapter === '2026-12' && x.page === 8);
-    expect(card?.name).toBe('You had the Lantern Star already: 320\u00a0gifts back');
-    expect(d.gifts - before).toBeGreaterThanOrEqual(320);
-  });
-
-  it('puts a chapter\'s ornament in the ornaments held', () => {
-    const d = atPage(2);
-    d.runs = 3;
-    d.chapters = { '2026-12': { xp: 1500 * 8 - 5, claimed: 7 } };
-    settleSpine(d, spineRun({ day: '2026-12-03' }));
-    expect(d.ornaments).toContain('ch12orn');
-    expect(ornamentState(d)).toEqual({ owned: ['lamp', 'ch12orn'], on: 'lamp' });
-    expect(XP.finish).toBeGreaterThan(0);
-  });
-});
-
 describe('the garage on an old save', () => {
   it('loads a round 8 save whole: its paints as finishes, its chapter pieces kept, nothing invented', () => {
     const raw = { v: 1, name: 'Ilse', gifts: 300, lifetimeGifts: 900, ghostsPassed: 12, runs: 30, sled: 1, ownedSleds: [0, 1], mountain: 'pinecrest', best: {}, grudge: {}, missions: { active: [], cursor: 0, completed: 0 }, settings: {}, stats: {}, hints: {}, daily: {}, paints: ['midnight', 'ch7paint'], paint: 'ch7paint', scarves: ['ch12scarf', 'creambar'], scarf: 'ch12scarf', trails: ['stardust', 'almanacmoth'], trail: 'stardust', hats: ['bobbles'], hat: 'bobbles' };
@@ -285,15 +192,5 @@ describe('the garage on an old save', () => {
     const d2 = new SaveStore(new MemStorage({ ...defaultSave('A'), ornaments: [], ornament: 'icefang' }), 'x').data;
     expect(d2.ornament).toBeUndefined();
     expect(ornamentById('nope').id).toBe('lamp');
-  });
-
-  it('knows every Almanac and chapter piece it may hold', () => {
-    for (const e of [...GARAGE_EXTRAS, ...CHAPTER_EXTRAS]) {
-      if (e.shelf === 'paint') expect(isPaint(e.id), e.id).toBe(true);
-      else if (e.shelf === 'ornament') expect(isOrnament(e.id), e.id).toBe(true);
-      else expect(SHELVES[e.shelf].some((s) => s.id === e.id), e.id).toBe(true);
-    }
-    expect(ORNAMENTS[0].id).toBe('lamp');
-    expect(giveTiers(defaultSave('A'), 9, 2)).toBeGreaterThanOrEqual(0);
   });
 });

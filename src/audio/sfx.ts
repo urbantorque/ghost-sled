@@ -536,6 +536,15 @@ export class Sfx {
         this.shimmer(t + 0.06, 8, 9, 0.03);
         break;
       }
+      case 'thunder': {
+        // A mile off: a soft crack, then the roll going away down the valley. Under the band, never over a warning.
+        const v = this.voice(t, 0.6, rand(-0.45, 0.45), 1, PRIO.low);
+        puff(v, t, 0.16, 900, 160, 0.3, v.bank.brown);
+        thump(v, t + 0.04, 52, 30, 0.2, 0.5);
+        puff(v, t + 0.5, 0.14, 260, 90, 0.7, v.bank.brown);
+        puff(v, t + 1.15, 0.09, 200, 70, 0.9, v.bank.brown);
+        break;
+      }
       case 'warn': {
         const v = this.voice(t, 0.1);
         for (const dt of [0, 0.17]) {
@@ -2297,7 +2306,8 @@ export class Sfx {
         else this.pieces.machineOff(t, b.key);
         break;
       case 'finish':
-        this.finishCue(t, b.rank, b.of);
+        // (A race with one of The Twelve sounds as it ended with them, whatever the rest of the field did.)
+        this.finishCue(t, b.duel === 'won' ? 1 : b.duel === 'lost' ? Math.max(2, b.of) : b.rank, b.of);
         // Round 8: a best beaten lights the town (moments.ts): a soft bell for each lamp as it lights.
         if (b.pb) this.townBells(t + 0.25);
         // Round 12 (b1, R3): within half a second of a ghost, the photo's held note and its verdict.

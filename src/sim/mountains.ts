@@ -296,12 +296,47 @@ export function dailySeed(key: string): number {
   return hashString('ghost-sled-daily/' + key);
 }
 
-export function dailyMountain(key: string): MountainDef {
+/** Today's Race (DECISIONS 520): one hill and one sled for everyone, until midnight UTC. */
+export interface DayRace extends MountainDef {
+  id: 'daily';
+  /** The named mountain it is ridden on, and the sled everybody rides (tracks.ts SledId). */
+  hill: Exclude<MountainId, 'daily'>;
+  sled: number;
+}
+
+/** The hills a day can fall on: every mountain but the finale's own. */
+export const DAY_HILLS: readonly Exclude<MountainId, 'daily'>[] = ['pinecrest', 'frostfang', 'gablefall', 'ember', 'oldrun', 'sakura', 'gullhaven'];
+const DAY_SLEDS = 6;
+
+/** The nth day's pick of `of` things: all of them in turn, in an order shuffled for each round, and never the same thing two
+ *  days running. */
+function dayPick(n: number, of: number, salt: number): number {
+  const order = (round: number): number[] => {
+    const out = Array.from({ length: of }, (_, i) => i);
+    for (let i = of - 1; i > 0; i--) {
+      const j = hash32(0x70da, salt, round, i) % (i + 1);
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  };
+  const round = Math.floor(n / of);
+  const now = order(round);
+  // (A round that would open on the last one's end opens on its own second instead.)
+  if (order(round - 1)[of - 1] === now[0] && of > 2) [now[0], now[1]] = [now[1], now[0]];
+  return now[((n % of) + of) % of];
+}
+
+export function dailyMountain(key: string): DayRace {
+  const n = Math.floor(Date.parse(`${key}T00:00:00Z`) / 86400000);
+  const day = Number.isFinite(n) ? n : 0;
+  const hill = DAY_HILLS[dayPick(day, DAY_HILLS.length, 1)];
   return {
     id: 'daily',
-    name: 'Daily Mountain',
+    name: 'Today’s Race',
     tagline: key,
-    seed: dailySeed(key),
+    seed: mountainById(hill)!.seed,
     unlockGhosts: 0,
+    hill,
+    sled: dayPick(day, DAY_SLEDS, 2),
   };
 }

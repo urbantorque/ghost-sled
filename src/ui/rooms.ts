@@ -5,20 +5,23 @@ import { mountainBiome, riderBust } from './art';
 import { poster } from './posters';
 import { rewardGlyph } from './almanac';
 import { h, sr, type Ctx } from './dom';
-import { b9, ico9, medalDisc, openSheet, sheetFrame } from './kit9';
-import { lockWords, medalDots, medalWords, pickerOrder, reachIn } from './title';
+import { b9, ico9, openSheet, sheetFrame } from './kit9';
+import { hourLight, lockWords, medalDots, medalWords, pickerOrder, reachIn, shortName } from './title';
 import { curly } from './words';
 import { prizesWords } from './deck/books';
+import { hourBase } from './deck/names';
 import { tr } from './deck/rooms';
+import { tt } from './deck/title';
 import { twelveBio } from './deck/twelve';
 import './rooms.css';
 
 // The title's two rooms, loaded on demand (title.ts imports this module when a door is opened, so none of it is in the
 // first download). Each is a sheet from the logo's side (the bottom on a phone).
-//   Daily: today's race and its one button, the day's board of real riders where a build has one, and your days in a row.
+//   Daily: the day's board of real riders, where a build has one, and your days in a row.
 //   Progress (DECISIONS 512): one page that answers "what is next?" three ways, the nearest first: the rider of The
-//     Twelve who races you next (or the mountain to open); the next thing your medals open, and how many it takes; then
-//     The Twelve and every mountain's medals. All twelve are a press in.
+//     Twelve who races you next (or the mountain to open); how the mountain you stand on is ridden, its time of day and its
+//     mirror; the next thing your medals open, and how many it takes; then The Twelve and every mountain's medals. All
+//     twelve are a press in.
 // Before the independent review it held eight systems (levels, daily goals, missions, The Twelve, the album, stars, the
 // Cup's league and the Long Night), and no reader could name their next goal from it.
 
@@ -45,19 +48,6 @@ export interface Room {
   close(): void;
   update(m: TitleModel): void;
 }
-
-const MEDAL = ['', tr('rooms.medal.1'), tr('rooms.medal.2'), tr('rooms.medal.3')] as const;
-
-/** A medal's disc and its word as one unit that never breaks between them ("● Silver"; round 9, the polish lane: the
- *  family critic found the disc ending one line and "Silver this week." starting the next). The words after it come
- *  from the deck's entry, cut where the medal goes. */
-const medalLine = (medal: number, entry: string): HTMLElement => {
-  // (The medal's word as the entry has it: "Silver this week" opens a line, "You won silver" sits in one.)
-  const word = entry.includes(MEDAL[medal]) ? MEDAL[medal] : MEDAL[medal].toLowerCase();
-  const at = entry.indexOf(word);
-  const rest = at >= 0 ? entry.slice(at + word.length) : ` ${entry}`;
-  return h('span', '', at > 0 ? entry.slice(0, at) : null, h('span', 'gs9-nw', medalDisc(medal), tr('rooms.medal.word', { word })), rest);
-};
 
 export function openRoom(door: TitleDoor, m: TitleModel, o: RoomOpts): Room {
   const d = door === 'progress' ? 'progress' : 'events';
@@ -146,11 +136,8 @@ function row(t: Array<Node | string | null>, v: Node | string | null, cls = ''):
 
 function eventsRoom(f: Fill): void {
   const { m, body } = f;
-  // Today's Daily (DECISIONS 504): the room opens on the mountain itself, its one line and its one button.
-  const dm = m.daily;
-  const dailyLine = dm.medal ? medalLine(dm.medal, dm.time && dm.time > 0 ? tr('rooms.daily.medalBest', { medal: MEDAL[dm.medal].toLowerCase(), time: clock(dm.time) }) : tr('rooms.daily.medal', { medal: MEDAL[dm.medal].toLowerCase() })) : tr('rooms.daily.line');
-  body.append(poster({ look: dm.biome ?? 'alpine', head: tr('rooms.daily.head'), line: dailyLine, act: chooseDaily(f), cls: 'is-hero' }));
-  if (dm.board) body.append(boardOf(dm.board));
+  // (Its race, its tries and its button are the title's own at the day's hill: todayui.ts, DECISIONS 520.)
+  if (m.daily.board) body.append(boardOf(m.daily.board));
   // Your days in a row, from the second day.
   const fl = m.spine?.flame;
   if (fl && fl.streak >= 2) {
@@ -171,27 +158,6 @@ function boardOf(b: DailyBoard): HTMLElement {
     list.append(li);
   });
   return h('div', '', h('p', 'gs9-block-p', b.of === 1 ? tr('rooms.daily.boardOne') : tr('rooms.daily.board', { of: b.of })), list);
-}
-
-/** Today's race, picked: it closes the room and Ride then says it, once its field is in. Already picked says so. Until
- *  the field is in, nothing (nothing loading is shown). */
-function chooseDaily(f: Fill): HTMLElement | null {
-  const { m, o } = f;
-  if (m.selected === 'daily') return h('span', 'gs9-tag', ico9('check'), tr('rooms.picked'));
-  if (!m.daily.ready) return null;
-  return b9(o.ctx, 'secondary', tr('rooms.pick.daily'), {
-    icon: 'play',
-    fk: 'choose-daily',
-    sound: 'confirm',
-    aria: tr('rooms.choose.daily'),
-    onClick: () => {
-      f.close();
-      // (Ride says what it rides now, so it takes the focus: Space or A rides the run just chosen, where focus left on
-      // the door would open the room again.)
-      document.querySelector<HTMLElement>('.gs9-title [data-fk="ride"]')?.focus({ preventScroll: true });
-      o.travel('daily', tr('rooms.travel.daily'), () => o.hd.onDaily());
-    },
-  });
 }
 
 // ---------------------------------------------------------------- Progress
@@ -232,7 +198,42 @@ function progressRoom(f: Fill): void {
   const { m, r, body } = f;
   const hero = goalPoster(f);
   if (hero) body.append(hero);
-  body.append(...[nextReward(f), r.twelve && m.twelve ? twelveRow(f, m.twelve) : null, medalWall(f)].filter((x): x is HTMLElement => x !== null));
+  body.append(...[howToRide(f), nextReward(f), r.twelve && m.twelve ? twelveRow(f, m.twelve) : null, medalWall(f)].filter((x): x is HTMLElement => x !== null));
+}
+
+/** How the picked mountain is ridden: its time of day (each hour with a swatch of its sky) and its mirror, once each is
+ *  open. (They stood on the title until DECISIONS 521.) */
+function howToRide(f: Fill): HTMLElement | null {
+  const { m, r, o } = f;
+  const c = m.mountains.find((x) => x.id === m.selected);
+  if (!c) return null;
+  const parts: HTMLElement[] = [];
+  if (m.hour && r.hours) {
+    const hr = m.hour;
+    const base = hourBase(c.id);
+    const seg = h('div', 'gs9-seg');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', tt('title.how.hour'));
+    for (const alt of [false, true]) {
+      const [z, hz] = alt ? hr.alt : hr.day;
+      const sw = h('span', `gs9-swatch l-${hourLight(alt ? hr.name : tt('title.how.day'))}`);
+      sw.style.setProperty('--z', z);
+      sw.style.setProperty('--hz', hz);
+      sw.setAttribute('aria-hidden', 'true');
+      const b = b9(o.ctx, 'quiet', [sw, alt ? hr.name : base.name], { fk: alt ? 'hour-alt' : 'hour-day', aria: tt('title.how.rideHour', { name: c.name, phrase: alt ? hr.phrase : base.phrase }), onClick: () => o.hd.onHour?.(alt) });
+      b.setAttribute('aria-pressed', String(hr.on === alt));
+      seg.append(b);
+    }
+    parts.push(seg);
+  }
+  if (m.mirror && r.mirror) {
+    const on = m.mirror.on;
+    const b = b9(o.ctx, 'quiet', [tt('title.how.mirrored'), h('span', 'gs9-switch')], { fk: 'mirror', aria: tt('title.how.rideMirrored', { name: c.name }), cls: 'gs9-mirror', onClick: () => o.hd.onMirror?.(!on) });
+    b.setAttribute('role', 'switch');
+    b.setAttribute('aria-checked', String(on));
+    parts.push(b);
+  }
+  return parts.length ? block(tr('rooms.how.head', { mountain: shortName(c) }), null, null, h('div', 'gs9-how', ...parts)) : null;
 }
 
 /** The next thing your medals open: what it is, how many it takes, and what a medal counts. */
@@ -243,7 +244,7 @@ function nextReward(f: Fill): HTMLElement | null {
   const prizes = bar.next && next ? prizesWords(bar.next, f.r) : null;
   const n = bar.toGo ?? 0;
   const line = prizes && n > 0 ? tr('rooms.next.medals', { n }) : tr('rooms.next.done');
-  const pic = h('span', 'gs9-next-i', ico9(next ? rewardGlyph(next.kind, next) : 'check'));
+  const pic = h('span', 'gs9-next-i', ico9(next ? rewardGlyph(next.kind) : 'check'));
   const name = h('p', 'gs9-next-n', prizes ? curly(prizes.charAt(0).toUpperCase() + prizes.slice(1)) : tr('rooms.next.all'));
   return h('div', 'gs9-next', pic, h('div', '', name, h('p', 'gs9-block-p', line)));
 }

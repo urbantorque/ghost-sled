@@ -70,3 +70,12 @@ export function loadPool(id: string): Promise<boolean> {
   asked.set(id, p);
   return p;
 }
+
+/** Today's Race's riders (DECISIONS 520), a file for every hill and sled the day can pick (scripts/today-pools.ts). */
+const DAYS = import.meta.glob('../data/today/*.json', { import: 'default' }) as Record<string, () => Promise<{ ghosts?: PoolGhostData[] }>>;
+
+/** The day's twelve riders, all on its sled; empty where the file cannot be had. */
+export function loadDay(hill: string, sled: number): Promise<PoolGhostData[]> {
+  const ask = DAYS[`../data/today/${hill}-${sled}.json`];
+  return ask ? ask().then((d) => d.ghosts ?? [], () => []) : Promise.resolve([]);
+}

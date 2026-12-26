@@ -37,9 +37,9 @@ function board(times: Array<[string, number]>): Board {
 }
 
 describe('the run’s one goal', () => {
-  it('a fresh save’s first run: finish Pinecrest, which opens Frostfang', () => {
+  it('a fresh save’s first run: beat Bram, which opens Frostfang', () => {
     const g = runGoal(save(), input());
-    expect(g).toMatchObject({ kind: 'unlock', id: 'frostfang', name: 'Pinecrest', text: 'Frostfang' });
+    expect(g).toMatchObject({ kind: 'unlock', id: 'frostfang', name: 'Bram', text: 'Frostfang' });
   });
 
   it('a first run names only what it showed: the next mountain, never a grudge (D1)', () => {
@@ -65,7 +65,7 @@ describe('the run’s one goal', () => {
   });
 
   it('the rider above you on the ladder, within reach, is the goal, by name, and is the one the field must ride', () => {
-    const d = save({ runs: 8, ghostsPassed: 999, best: { pinecrest: { score: 1, distance: 4560, record: '', time: 130 } }, recent: [recent('pinecrest', 130)] });
+    const d = save({ runs: 8, opened: 999, best: { pinecrest: { score: 1, distance: 4560, record: '', time: 130 } }, recent: [recent('pinecrest', 130)] });
     const b = board([
       ['Quick', 120],
       ['Swift Kenji', 128.8],
@@ -82,13 +82,13 @@ describe('the run’s one goal', () => {
     // (Out of reach, 2 s or more: not the goal. Your best is; and a mountain still shut comes before either.)
     const far = board([['Quick', 120]]);
     expect(runGoal(d, input({ board: far }))?.kind).toBe('best');
-    expect(runGoal({ ...d, ghostsPassed: 0 }, input({ board: b }))?.kind).toBe('unlock');
+    expect(runGoal({ ...d, opened: 0 }, input({ board: b }))?.kind).toBe('unlock');
   });
 
   it('the next medal here once every mountain is open: its time, the whole run\'s, and gold after silver (DECISIONS 512)', () => {
     const b: Board = { ...board([['Quick', 120], ['Swift Kenji', 128.8]]), run: [150, 125, 118] };
     const alone: Board = { ...board([['Quick', 120]]), run: [150, 125, 118] };
-    const d = save({ runs: 40, ghostsPassed: 999, best: { pinecrest: { score: 1, distance: 4560, record: '', time: 130 } }, recent: [recent('pinecrest', 130)] });
+    const d = save({ runs: 40, opened: 999, best: { pinecrest: { score: 1, distance: 4560, record: '', time: 130 } }, recent: [recent('pinecrest', 130)] });
     expect(runGoal(d, input({ board: b }))).toMatchObject({ kind: 'medal', medal: 2, time: 125 });
     d.climb = { pinecrest: { v: 10, medal: 2 } } as unknown as typeof d.climb;
     // (Gold is 12 s off your best: the rider just above you first, and gold when nobody is that near.)
@@ -98,7 +98,7 @@ describe('the run’s one goal', () => {
     d.climb = { pinecrest: { v: 10, medal: 3 } } as unknown as typeof d.climb;
     expect(runGoal(d, input({ board: b }))).toMatchObject({ kind: 'rider', why: 'rung', name: 'Swift Kenji' });
     // (A mountain never finished asks for the line, not for a medal's time.)
-    expect(runGoal(save({ runs: 40, ghostsPassed: 999 }), input({ board: b }))?.kind).toBe('first');
+    expect(runGoal(save({ runs: 40, opened: 999 }), input({ board: b }))?.kind).toBe('first');
   });
 
   it('never a mission: they are settled and paid, and shown on no screen (DECISIONS 512)', () => {
@@ -115,8 +115,8 @@ describe('the run’s one goal', () => {
     expect(runGoal(d, input({ called: { name: 'vik_sleds', time: 107.6 } }))).toMatchObject({ name: 'vik_sleds', time: 107.6 });
   });
 
-  it('with every mountain open by ghosts: your best here, else a first time here', () => {
-    const d = save({ runs: 40, ghostsPassed: 40, best: { pinecrest: { score: 1, distance: 4560, record: '', time: 131.4 } } });
+  it('with every mountain open: your best here, else a first time here', () => {
+    const d = save({ runs: 40, opened: 40, best: { pinecrest: { score: 1, distance: 4560, record: '', time: 131.4 } } });
     expect(runGoal(d, input())).toMatchObject({ kind: 'best', time: 131.4 });
     expect(runGoal(d, input({ key: 'ember', mi: 2 }))).toMatchObject({ kind: 'first' });
   });
@@ -128,7 +128,7 @@ function card(id: string, name: string, over: Partial<MountainCard> = {}): Mount
 
 function title(over: Partial<TitleModel> = {}): TitleModel {
   return {
-    mountains: [card('pinecrest', 'Pinecrest'), card('frostfang', 'Frostfang Glacier', { locked: true, unlockText: 'Finish Pinecrest to unlock' })],
+    mountains: [card('pinecrest', 'Pinecrest'), card('frostfang', 'Frostfang Glacier', { locked: true, unlockText: 'Beat Bram on Pinecrest to unlock' })],
     selected: 'pinecrest',
     daily: { key: DAY, best: 0, ready: true },
     best: 0,
@@ -164,12 +164,12 @@ describe('a rival called here, and the results’ rematch', () => {
   });
 
   // (r1, the recheck's n9, n17: worked out from the spine's own button on every pick and every stop.)
-  it('a rematch that gives way becomes a plain Ride Again, never the Daily; with the call stopped, the rematch is back', () => {
+  it('a rematch that gives way becomes a plain Again, never the Daily; with the call stopped, the rematch is back', () => {
     const d = save({ runs: 30, ghostsPassed: 30 });
     const raw: PrimaryButton = { kind: 'rematch', text: 'Rematch Juno Vale', sub: '1.4 s behind', aria: 'Rematch Juno Vale', goal: { kind: 'rematch', names: ['Juno Vale'] } };
     const held = buttonWithCall(raw, runGoal(d, input({ called: { name: 'Tam Skerry', time: 118 } })));
     expect(held.kind).toBe('again');
-    expect(held.text).toBe('Ride Again');
+    expect(held.text).toBe('Again');
     expect(held.goal).toBeNull();
     expect(buttonWithCall(raw, runGoal(d, input()))).toBe(raw);
     // (A duel's rematch keeps its button whatever is called: the duel rides next.)
@@ -181,7 +181,7 @@ describe('a rival called here, and the results’ rematch', () => {
   // (r1, the recheck's n16, n18: Ride Again's promise of the ladder's next rider took The Hollow King into a field.)
   it('the field refuses a withheld rider whoever promised them', () => {
     const pool = (JSON.parse(readFileSync(join(process.cwd(), 'src', 'data', 'ghosts', 'pinecrest.json'), 'utf8')) as { ghosts: Array<{ name: string; score: number; record: string; distance: number; ticks: number; finishTick?: number }> }).ghosts;
-    const king = { key: 'pinecrest', name: KING.name, score: pool[3].score, record: pool[3].record };
+    const king = { key: 'pinecrest', name: KING.name, score: pool[pool.length - 1].score, record: pool[pool.length - 1].record };
     for (const seed of [1, 2, 3, 4, 5]) {
       const base = { pool: pool as unknown as Parameters<typeof pickField>[0]['pool'], kind: 'pool' as const, mood: Mood.None, event: ChaosEvent.None, count: 8, anchor: 130, seed, bestScore: 0, you: null, grudge: null, friend: null, promised: king, key: 'pinecrest' };
       expect(pickField({ ...base, withheld: [KING.name] }).map((f) => f.name)).not.toContain(KING.name);
@@ -216,13 +216,13 @@ describe('a rival called here, and the results’ rematch', () => {
 });
 
 describe('Ride names the goal', () => {
-  it('on a first visit: the finish that opens Frostfang, said once', () => {
-    const r = titleRide(title({ firstVisit: true, ghostsPassed: 0, goal: { kind: 'unlock', key: 'pinecrest', id: 'frostfang', name: 'Pinecrest', text: 'Frostfang' } }));
-    expect(plain(r.why)).toBe('Finish Pinecrest to open Frostfang');
+  it('on a first visit: the rider who opens Frostfang, said once', () => {
+    const r = titleRide(title({ firstVisit: true, ghostsPassed: 0, goal: { kind: 'unlock', key: 'pinecrest', id: 'frostfang', name: 'Bram', text: 'Frostfang' } }));
+    expect(plain(r.why)).toBe('Beat Bram to open Frostfang');
   });
 
   it('a grudge, by what to do (the old pattern never matched the greeting and never fired)', () => {
-    const r = titleRide(title({ greet: 'Snowdrop beat you and waits on Pinecrest', goal: { kind: 'grudge', key: 'pinecrest', name: 'Snowdrop' } }));
+    const r = titleRide(title({ goal: { kind: 'grudge', key: 'pinecrest', name: 'Snowdrop' } }));
     expect(r.why).toBe('Beat Snowdrop, who beat you here');
     expect(r.who).toBe('Snowdrop');
   });
@@ -234,14 +234,17 @@ describe('Ride names the goal', () => {
 
   it('your best, a first time, and a medal, each a thing to do', () => {
     expect(goalWhy({ kind: 'best', key: 'pinecrest', time: 131.4 })).toBe('Beat your best: 2:11.4');
-    expect(goalWhy({ kind: 'first', key: 'ember' })).toBe('Finish for bronze');
+    expect(goalWhy({ kind: 'first', key: 'ember' })).toBe('Your first ride here');
     expect(plain(goalWhy({ kind: 'medal', key: 'pinecrest', medal: 2, time: 125 }))).toMatch(/silver/i);
     expect(plain(goalWhy({ kind: 'medal', key: 'pinecrest', medal: 2, time: 125 }))).toContain('2:05.0');
   });
 
   it("the results' plain Ride Again before a race with one of The Twelve names the race, as the title's Race does", () => {
     // (Captured run 51 from mid-50: the button said "elif.twirl is 0.9 s ahead", a ladder rider met in no race.)
-    expect(goalWhy({ kind: 'duel', key: 'ember', name: 'Suki Ember', time: 109.85 })).toBe('Race Suki Ember');
+    expect(goalWhy({ kind: 'duel', key: 'lanternfall', name: 'The Hollow King', time: 109.85 })).toBe('Beat the King');
+    // (A guard's race says what beating them opens, or the sled they ride.)
+    expect(goalWhy({ kind: 'duel', key: 'ember', name: 'Suki Ember', id: 'oldrun', text: 'Old Run' })).toBe('Beat Suki to open Old Run');
+    expect(goalWhy({ kind: 'duel', key: 'gullhaven', name: 'Tavi Rook', sled: 'Wisp' })).toBe('Beat Tavi to win the Wisp');
     expect(goalWhy({ kind: 'final', key: 'lanternfall' })).toBe('All twelve at once');
     expect(goalWhy({ kind: 'friend', key: 'pinecrest', name: 'Pat' })).toBe('Beat Pat here');
   });

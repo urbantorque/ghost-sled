@@ -61,6 +61,14 @@ export function dailyDate(key: string): string {
   return Number.isNaN(t) ? key : DF.format(t);
 }
 
+const DL = new Intl.DateTimeFormat(undefined, { month: 'long', day: 'numeric', timeZone: 'UTC' });
+
+/** "2026-12-24" -> "December 24" or "24 December", as the player's locale has it. */
+export function dayLong(key: string): string {
+  const t = Date.parse(key + 'T00:00:00Z');
+  return Number.isNaN(t) ? key : DL.format(t);
+}
+
 /** CSS class carrying the ghost colour role: mint (pool, friend, daily), rose (grudge), gold-white (you). */
 export function kindCls(kind: GhostKind): string {
   return kind === 'grudge' ? 'k-grudge' : kind === 'you' ? 'k-you' : 'k-ghost';

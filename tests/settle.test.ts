@@ -56,7 +56,8 @@ describe('settling a run (revive guard)', () => {
     const second = settleRun(d, summary({ distance: 2100, ghostsPassed: 3, perfects: 2, yetiHop: true }), first.settlement);
     expect(d.runs).toBe(1);
     expect(d.ghostsPassed).toBe(3);
-    expect(second.markBefore).toBe(2);
+    // (Ghosts passed move no mountain: a guard beaten does, unlock.ts.)
+    expect(second.markBefore).toBe(0);
     expect(d.stats.perfects).toBe(2);
     expect(d.stats.yetiHops).toBe(1);
   });
@@ -386,8 +387,9 @@ describe('the daily medal and streak (stretch)', () => {
   it('thresholds sit at the 60th, 30th and 10th percentile of the pool times', () => {
     expect(t).toEqual([204, 177, 159]);
     expect(medalThresholds([])).toBeNull();
-    // (DECISIONS 512: a finish is a bronze, however slow; no finish is none.)
-    expect(medalFor(204.1, t)).toBe(1);
+    // (DECISIONS 517: a finish alone is no medal; DECISIONS 512 had made it a bronze.)
+    expect(medalFor(204.1, t)).toBe(0);
+    expect(medalFor(203.9, t)).toBe(1);
     expect(medalFor(null, t)).toBe(0);
     expect(medalFor(170, t)).toBe(2);
     expect(medalFor(150, t)).toBe(3);
@@ -437,8 +439,7 @@ describe('the daily medal and streak (stretch)', () => {
     const d = defaultSave('Test');
     settleRun(d, finished(150), null, 'daily:2026-10-24', t);
     settleRun(d, finished(235), null, 'daily:2026-10-25', t);
-    // (A finish is a bronze: DECISIONS 512.)
-    expect(d.daily).toMatchObject({ streak: 2, medal: 1, last: '2026-10-25' });
+    expect(d.daily).toMatchObject({ streak: 2, medal: 0, last: '2026-10-25' });
     expect(dailyStreakNow(d.daily, '2026-10-26')).toBe(2);
     expect(dailyMedalNow(d.daily, '2026-10-26')).toBe(0);
     // 26 skipped: the 27th starts over.

@@ -145,7 +145,7 @@ describe('the screens get plain models', () => {
     expect(m.ticks.reduce((a, t) => a + t.xp, 0)).toBe(o.xp);
     const first = defaultSave('Rider');
     first.runs = 1;
-    expect(resultsSpine(settleSpine(first, run), first, TODAY).primary).toMatchObject({ kind: 'again', text: 'Ride Again' });
+    expect(resultsSpine(settleSpine(first, run), first, TODAY).primary).toMatchObject({ kind: 'again', text: 'Again' });
   });
 
   it('fills the title, the Almanac and the album from a plain save', () => {
@@ -156,7 +156,6 @@ describe('the screens get plain models', () => {
     expect(t.bar.page).toBeGreaterThan(0);
     expect(t.flame).toMatchObject({ litToday: true, streak: 1 });
     expect(t.chapter?.name).toBe('Lantern Night');
-    expect(t.lanterns).toHaveLength(1);
     const a = almanacModel(d, TODAY);
     expect(a.pages).toHaveLength(50);
     expect(a.pages[0].state).toBe('opened');

@@ -25,18 +25,18 @@ export const CRASH_RESULTS_REDUCED_MS = 950;
 // crash (reduced motion never waits).
 export const CRASH_PACK_NEAR_M = 25;
 export const CRASH_PACK_MAX_MS = 1600;
-/** Over the line the results wait this long, through the coast into the town square; a tap skips it,
- *  from FINISH_SKIP_MS on (so a press held over from the run's last jump never skips by accident). */
-export const FINISH_RESULTS_MS = 3000;
+/** Over the line the results wait this long, and come up over the coast into the town square, which goes on under them; a
+ *  tap skips it, from FINISH_SKIP_MS on (so a press held over from the run's last jump never skips by accident). (3 s
+ *  until the second independent review: "Half a second after the line it says Pip won by 5.4". DECISIONS 518.) */
+export const FINISH_RESULTS_MS = 620;
 export const FINISH_SKIP_MS = 500;
 /** Round 12 (the b1 lane, R3): a close finish's beat (within timescale.ts CLOSE_FINISH_S of a ghost) holds the picture
  *  deeper and longer (finishRate's close curve, about 4 s of real time, then the swing), so the results wait longer for
  *  it. Under reduced motion no finish eases, and the app asks for the plain wait. */
-export const FINISH_CLOSE_MS = 4500;
-/** The finish's wait before the results open (app.ts crossedLine). The finish card and the HUD's score hold to it, plus
- *  their margins of 0.4 s and 1 s (round 12, the main lane at q1's merge, DECISIONS 465). They see only the beat, whose
- *  `close` is set under reduced motion too (the sound keeps it), so beatsui.ts reads `finishWaitMs(!!b.close && !reduced())`
- *  (ui/motion.ts reduced), as the director's FinishClock does. */
+export const FINISH_CLOSE_MS = 2300;
+/** The results' one button takes a press from this long after they open. */
+export const AGAIN_AFTER_MS = 450;
+/** The finish's wait before the results open (app.ts crossedLine). */
 export function finishWaitMs(close: boolean): number {
   return close ? FINISH_CLOSE_MS : FINISH_RESULTS_MS;
 }
@@ -110,6 +110,8 @@ export type Beat =
   | (B & { type: 'newGround'; z: number })
   | (B & { type: 'newBest'; score: number })
   | (B & { type: 'friendBeaten'; name: string; distance: number })
+  /** The flag where the last race with this rider was lost, coming up (render/marks.ts; DECISIONS 518). lost: seconds. */
+  | (B & { type: 'lostHere'; lost: number })
   /** gifts: credited by the app. banner: notices 'finale' tone; else a callout. stamp: fx.stamp. */
   | (B & { type: 'finale'; event: ChaosEvent; outcome: FinaleOutcome; text: string; sub: string | null; gifts: number; grade: number; banner: boolean; stamp: boolean })
   | (B & { type: 'missionPop'; id: string; text: string; reward: number })
@@ -129,7 +131,7 @@ export type Beat =
   /** Over the line: the race ends here. rank and of: your place (only ghosts already over it lead you). pb (round 8):
    *  a best beaten, faster than your best's finish, or a finish where your best did not (a first finish is not one:
    *  there was nothing to beat). The world scales the finish by these (moments.ts finishScale). */
-  | (B & { type: 'finish'; bonus: number; seconds: number; rank: number; of: number; pb?: boolean; close?: CloseFinish })
+  | (B & { type: 'finish'; bonus: number; seconds: number; rank: number; of: number; pb?: boolean; close?: CloseFinish; duel?: 'won' | 'lost' })
   | (B & { type: 'grind'; phase: 'start' | 'end'; id: number })
   | (B & { type: 'km'; km: number })
   | (B & { type: 'ghostTrick'; ghost: GhostRef; quality: 'clean' | 'perfect' | 'sketchy'; word: string | null; x: number; y: number; z: number })

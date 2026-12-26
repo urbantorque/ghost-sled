@@ -7,7 +7,7 @@ import type { GhostRole } from './beats';
 import { medalWord } from '../ui/deck/names';
 import { poolTime } from './field';
 import type { PoolGhostData } from './ghostdata';
-import { openByFinish, unlockMark } from './unlock';
+import { unlockMark } from './unlock';
 import { tr } from '../ui/deck/results';
 
 // Settling a run into the save: the run count, ghosts passed, lifetime stats, missions and the
@@ -105,8 +105,8 @@ export function medalsFor(pool: readonly Pick<PoolGhostData, 'distance' | 'ticks
 /** The medal a finish time earns; only a finish earns one (time null: 0). */
 export function medalFor(time: number | null, t: MedalThresholds): number {
   if (time === null) return 0;
-  // (The one ladder, medals.ts: the line is a bronze, whatever the clock. Silver and gold are times to beat.)
-  let medal = 1;
+  // (No medal for crossing the line alone, DECISIONS 517.)
+  let medal = 0;
   for (let i = 0; i < 3; i++) if (time <= t[i]) medal = i + 1;
   return medal;
 }
@@ -282,6 +282,13 @@ export function settleBest(d: SaveData, key: string, at: BestRun | null, run: Be
   return { newTop: run.score > prev, newTime: run.time !== null && (at?.time === undefined || run.time < at.time) };
 }
 
+/** Your best time with this sled on a mountain (DECISIONS 519): what its card in the garage is measured by. */
+export function settleSledBest(d: SaveData, mountain: string, sled: string, time: number): void {
+  const had = d.sledBest?.[mountain]?.[sled];
+  if (time <= 0 || (had !== undefined && had <= time)) return;
+  d.sledBest = { ...(d.sledBest ?? {}), [mountain]: { ...(d.sledBest?.[mountain] ?? {}), [sled]: time } };
+}
+
 /** A grudge on this many wins in a row is a nemesis. */
 export const NEMESIS_STREAK = 3;
 /** The rival you were racing when you fell: a ghost this close to you at the crash (m, either side)
@@ -409,8 +416,6 @@ export function settleRun(d: SaveData, sum: RunSummary, prior: Settlement | null
   const markBefore = unlockMark(d);
   // (A short first run opens no mountain, by its line or by the ghosts it beat to it: the next run is the whole one.)
   if (!sum.short) d.ghostsPassed += Math.max(0, sum.ghostsPassed - (prior?.passed ?? 0));
-  // A finish opens the next mountain (unlock.ts), whatever place it took.
-  if (sum.finished) openByFinish(d, key ?? sum.mountain);
   // Missions refill from the biomes open now, so a mountain this run unlocked joins the rotation.
   const missionsBefore = prior ? prior.missionsBefore : clone(d.missions);
   d.missions = clone(missionsBefore);

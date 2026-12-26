@@ -306,9 +306,9 @@ export function arrived(sys: Sys | undefined, run: number, s: number, quiet: boo
 /** The lessons a save's first run gives: with the jump's (right of way), all the words it needs. (23 December 2026: and
  *  the boost's, which a first run asks for only while it holds a power caught from a ghost (hints.ts `fire`): an avalanche
  *  was held to the line with nothing said of how to set it off.) */
-const FIRST_RUN_IDS: ReadonlySet<string> = new Set(['lesson:steer', 'lesson:crouch', 'lesson:back', 'lesson:dash', 'danger']);
-/** What run 2 still says under the paid line's rank: the race's pill and the metres to the line. */
-const SECOND_RUN_IDS: ReadonlySet<string> = new Set(['pill', 'toline']);
+const FIRST_RUN_IDS: ReadonlySet<string> = new Set(['lesson:steer', 'lesson:crouch', 'lesson:back', 'lesson:tracks', 'lesson:dash', 'danger']);
+/** What run 2 still says under the paid line's rank: the metres to the line. */
+const SECOND_RUN_IDS: ReadonlySet<string> = new Set(['toline']);
 
 /**
  * What a save's first two runs leave unsaid (21 December 2026, the greenlight review's "Cut, don't add": a first ride

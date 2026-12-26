@@ -46,12 +46,6 @@ export function targetZ(o: Pick<OldLink, 'distance' | 'seed'>): number {
   return Math.min(o.distance, finishZOf(o.seed));
 }
 
-/** The mountain a link's run was ridden on, among what can be ridden today (the four, today's Daily,
- *  this week's Cup): null for a day or a week that has gone, whose course no ride can open. */
-export function linkMountain<M extends Pick<RideMountain, 'seed'>>(seed: number | undefined, today: readonly M[]): M | null {
-  return today.find((m) => m.seed === seed) ?? null;
-}
-
 /** The friend line on the title. */
 export interface LinkLine {
   name: string;
@@ -67,17 +61,15 @@ export interface LinkLine {
 
 /**
  * What the title says about a friend's run, given what Ride would do: `riding` is the selected
- * mountain, `today` all a link can open. Null once another mountain is picked, or the link's could not
+ * mountain, `at` where the run is raced (today.ts linkPlace; null for a week that has gone). Null once another mountain is picked, or the link's could not
  * be got ready, because the ride under that button would not be theirs.
  */
-export function linkLine(rec: Pick<RunRecord, 'name' | 'score' | 'distance' | 'seed' | 'ticks'>, today: readonly Pick<RideMountain, 'id' | 'name' | 'seed'>[], riding: Pick<RideMountain, 'seed'>, waiting: boolean): LinkLine | null {
+export function linkLine(rec: Pick<RunRecord, 'name' | 'score' | 'distance' | 'seed' | 'ticks'>, at: Pick<RideMountain, 'id' | 'seed'> | null, riding: Pick<RideMountain, 'id' | 'seed'>, waiting = false): LinkLine | null {
   const who = { name: rec.name, score: rec.score };
-  const at = linkMountain(rec.seed, today);
-  // Another day's Daily or another week's Cup: no mountain named, and no ghost can ride.
+  // Another week's Cup: no mountain named, and no ghost can ride.
   if (!at) return { ...who, mountain: '', daily: true };
-  if (at.seed !== riding.seed) return null;
+  if (at.id !== riding.id) return null;
   const run = { distance: rec.distance, time: recordStanding(rec).time };
-  if (at.id === 'daily') return { ...who, ...run, mountain: tt('title.challenge.daily'), daily: true, waiting };
   if (at.id === 'cup') return { ...who, ...run, mountain: tt('title.challenge.cup'), waiting };
   return { ...who, ...run, mountain: mountainName(at.id) };
 }

@@ -122,6 +122,12 @@
   min-height: 48px;
 }
 
+/* (Two figures wide from the first, so the tenth rider's face stands under the ninth's.) */
+.gs9-rung .gs9-order-n {
+  flex: none;
+  min-width: 2ch;
+}
+
 .gs9-rung .gs9-bust {
   width: 40px;
   height: 40px;

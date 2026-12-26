@@ -5,7 +5,8 @@ import { PI, TAU, angleDiff, approach, clamp, datan2, dcos, dsin, wrapAngle } fr
 import { MAX_RUN_TICKS, actionOf, draftOf, spiritOf, steerOf } from './input';
 import { Rng } from './prng';
 import { Combo, StyleKind } from './scoring';
-import { SledDef, sledById } from './sleds';
+import { SledDef, rideById, sledById } from './sleds';
+import { EDGE, LET_GO, LIP, NARROW, NONE, RIDES, SLED, TRACK, type TrackKind, type TrackPlan, WIDE, trackUnder } from './ghosttracks';
 import { CHARM, CHARM_COUNT, type CharmGate, PATH_ID0, PATH_STEP, START_GATE_Z, STARTER_POOL, firstGateZ, laneOf, offersFor, synergiesOf } from './charms';
 import { SHOWDOWN_POINTS, SHOWDOWN_UNITS, STEAL_POINTS, STEAL_UNITS } from './rivals';
 import { DOUBLE_GAP, GRAB_LATCH, GRAB_STEER, LATCH_TICKS, LET_GO_TICKS, SIGNATURE, SPECIAL_TICKS, SPECIAL_WINDOW, TAP_TICKS, TRICK, TRICKS, TWEAK_LATE, grabTier, nameFlight, sigFallTier, sigTier } from './tricks';
@@ -67,6 +68,10 @@ const GET_UP_INVULN = 150;
  *  blow always did. It was 9: a rider just back on the sled at 12 m/s fell again on the next rock, and a third
  *  of a first-timer's falls came under 16 m/s. A fast sled falls on less (HIT_FAST into it past HIT_FAST_SPEED),
  *  as before. */
+const NO_GOLD: readonly number[] = [];
+/** The Ghost Tracks' Glide Wings: three seconds, where they had seven. */
+const WINGS_SHORT = 190;
+const TREES: ReadonlySet<ObstacleKind> = new Set<ObstacleKind>(['pine', 'blossom', 'charpine']);
 const HIT_HARD = 12;
 const HIT_FAST = 6;
 const HIT_FAST_SPEED = 24;
@@ -231,7 +236,11 @@ export type SimEvent =
   | { type: 'drift'; phase: 'start' | 'tier' | 'release' | 'end'; tier: number }
   | { type: 'boost'; amount: number; source: 'drift' | 'perfect' | 'slingshot' | 'pop' | 'wall' }
   /** The core ride: up on a wall (side: 1 right, -1 left), dropped back in or thrown off it. `store`: 0 to 1. */
-  | { type: 'wall'; phase: 'on' | 'drop' | 'launch' | 'off' | 'slip'; side: -1 | 1; store: number; big?: boolean }
+  | { type: 'wall'; phase: 'on' | 'drop' | 'launch' | 'off' | 'slip' | 'over'; side: -1 | 1; store: number; big?: boolean }
+  /** The Ghost Tracks (ghosttracks.ts): into a track, or out of both. `span`: the stretch's index; `gold`: your best's own. */
+  | { type: 'track'; kind: TrackKind; span: number; gold: boolean }
+  /** What a sled did with what it hit (ghosttracks.ts RIDES): the saucer's bounce, the Lodge's shrug, the Wisp's slip. */
+  | { type: 'ride'; what: 'bounce' | 'shrug' | 'slip' | 'packed'; id: number }
   | { type: 'chaos'; phase: 'warn' | 'start' | 'end' | 'success'; event: ChaosEvent }
   | { type: 'revive' }
   /** A charm gate crossed (charms.ts): the lane taken and the charm it gave (-1 for an empty arch). */
@@ -296,6 +305,9 @@ export interface SimConfig {
   /** The big walls (pipes.ts, DECISIONS 507): only beside the core ride, a record's format 5. Every change reads Sim.b.
    *  Absent, not one statement of the run changes (tests/pipes.test.ts). */
   big?: boolean;
+  /** The Ghost Tracks (ghosttracks.ts, DECISIONS 516): only beside the big walls, a record's format 5, its second rule.
+   *  Every change reads Sim.t. Absent, not one statement of the run changes (tests/tracks.test.ts). */
+  tracks?: TracksConfig;
   /** A save's short first run (game/shortrun.ts): the run ends at this stage's line (0 the first) and coasts on from it.
    *  Never in a record: a short run is never kept as one, so every saved and shared record rides its whole course, and
    *  only the results' own replay of the run just ridden carries it. Absent, not one statement of the run changes. */
@@ -305,6 +317,13 @@ export interface SimConfig {
    *  floors anybody, and a fall is up sooner: no lying in the snow, a stand twice as quick and a harder push off.
    *  Never in a record, as endStage: the run is never kept as one. Absent, not one statement of the run changes. */
   starter?: boolean;
+}
+
+/** What a run on the Ghost Tracks rides with: `help`, the nose brought back to the course when the keys are let go (as every
+ *  run had it before; a first race has it anyway), and `gold`, what the rider's best rode on each stretch (0 to 2). */
+export interface TracksConfig {
+  help?: boolean;
+  gold?: readonly number[];
 }
 
 /** The least speed a short first run's sled comes to the great ramp's lip at (m/s), and how fast it is brought up to it
@@ -593,7 +612,11 @@ export class Sim {
     this.w = config.window === true;
     this.c = config.core === true;
     this.b = this.c && config.big === true;
-    this.course = courseFor(config.seed, config.starter === true, this.b ? 2 : this.c);
+    this.t = this.b && config.tracks !== undefined;
+    this.course = courseFor(config.seed, config.starter === true, this.t ? 3 : this.b ? 2 : this.c);
+    this.tracks = this.t ? this.course.tracks : null;
+    this.help = !this.t || config.tracks?.help === true || config.firstRun === true || config.starter === true;
+    this.gold = config.tracks?.gold ?? NO_GOLD;
     this.great = config.starter === true ? this.course.greatRamp : null;
     this.bigRamp = this.c ? this.course.greatRamp : null;
     // (Round 9: the Old Run's track. Read once here, so the five's paths test a constant false and nothing else.)
@@ -603,7 +626,7 @@ export class Sim {
     // (Round 9, Gablefall: ground on two levels, the street and the roofs, and a sled held to the street from the side.
     // Read once here, false on every other course.)
     this.levelOn = this.course.hasLevels;
-    this.sled = sledById(config.sled);
+    this.sled = this.t ? rideById(config.sled) : sledById(config.sled);
     this.mood = moodInfo(config.chaos.mood).params;
     // (DECISIONS 511: no run says a combo any more, so Lantern Night's is what a player can see: lights fill it faster.)
     if (this.b && config.chaos.mood === Mood.Lantern) this.mood = { ...this.mood, lightValue: 1.5 };
@@ -765,6 +788,110 @@ export class Sim {
     this.fe = feelOn(config.feel ?? (this.c ? CORE_FEEL : this.w ? WINDOW_FEEL : undefined));
   }
 
+  /** The Ghost Tracks (SimConfig.tracks): false, and nothing they change runs. */
+  readonly t: boolean;
+  readonly tracks: TrackPlan | null;
+  /** Let go and the nose comes back to the course. True on every run before the tracks. */
+  readonly help: boolean;
+  private readonly gold: readonly number[];
+  /** The track the sled is in, the stretch it was last in one on, and how much of its air drag that has taken off. */
+  onTrack: TrackKind = NONE;
+  trackSpan = -1;
+  onGold = false;
+  private slick = 0;
+  /** Ticks in each track, two a stretch: what the next best's gold is read from. */
+  private rode: Uint16Array | null = null;
+  /** The tick it was last steered on. */
+  steerTick = 0;
+  /** The Wisp's ticks until it can slip through something again. */
+  slipIn = 0;
+
+  /** How settled in a track the sled is, 0 to 1 (the narrow one's all). */
+  get packed(): number {
+    return clamp(this.slick / (1 - TRACK.dragNarrow), 0, 1);
+  }
+
+  /** What this run rode on each stretch, for its best's gold: the track it was in most, if it was in one for long enough. */
+  get rodeTracks(): number[] {
+    const t = this.tracks;
+    const r = this.rode;
+    if (t === null || r === null) return [];
+    return t.spans.map((s, i) => {
+      const w = r[i * 2];
+      const n = r[i * 2 + 1];
+      if (w + n < 45) return NONE;
+      return n >= w * 0.6 && s.kind !== 'one' ? NARROW : WIDE;
+    });
+  }
+
+  /** A tick on the snow of the Ghost Tracks: which track is under the sled, and what it takes off the air's drag. */
+  private trackStep(): void {
+    const s = this.s;
+    const plan = this.tracks!;
+    const kind = trackUnder(plan, s.x, s.z, this.onTrack);
+    const span = plan.spanAt(s.z);
+    const i = span ? span.index : -1;
+    const gold = kind !== NONE && span !== null && this.gold[i] === kind;
+    if (kind !== this.onTrack || (kind !== NONE && gold !== this.onGold)) this.events.push({ type: 'track', kind, span: i, gold });
+    this.onTrack = kind;
+    this.onGold = gold;
+    if (kind !== NONE) {
+      this.trackSpan = i;
+      if (i >= 0) (this.rode ??= new Uint16Array(plan.spans.length * 2))[i * 2 + (kind === NARROW ? 1 : 0)]++;
+    }
+    const want = kind === NONE ? 0 : 1 - (kind === NARROW ? TRACK.dragNarrow : TRACK.dragWide) * (gold ? TRACK.gold : 1);
+    const all = 1 - TRACK.dragNarrow;
+    this.slick = approach(this.slick, want, (all / (want > this.slick ? TRACK.on : TRACK.off)) * DT);
+  }
+
+  /** Over the lip of a big wall: thrown back off it, slower. */
+  private overLip(side: -1 | 1): void {
+    const s = this.s;
+    const c = this.course;
+    this.onBig = false;
+    this.wallSide = 0;
+    this.wallStore = 0;
+    this.gripSpent = false;
+    this.grip = 0.4;
+    s.speed *= LIP.keep;
+    const line = this.lineHeading();
+    s.vx = s.speed * dsin(line) - side * LIP.across * dcos(line);
+    s.vz = s.speed * dcos(line) + side * LIP.across * dsin(line);
+    s.velHeading = datan2(s.vx, s.vz);
+    s.heading = s.velHeading;
+    s.vy = ((c.baseY(s.z + 12) - c.baseY(s.z)) / 12) * s.speed + LIP.up;
+    s.wobble = LIP.wobble;
+    s.drifting = false;
+    this.events.push({ type: 'wall', phase: 'over', side, store: 0, big: true });
+    this.takeoff('lip');
+  }
+
+  /** Whether a big wall is under the sled or just ahead of it: nothing flies over one. */
+  private nearPipe(): boolean {
+    const s = this.s;
+    return this.course.pipeK(s.z) > 0.2 || this.course.pipeK(s.z + s.speed * 1.1) > 0.4;
+  }
+
+  /** The saucer off a rock. */
+  private bounce(id: number, nx: number, nz: number, vn: number): void {
+    const s = this.s;
+    s.vx += nx * vn * 1.7;
+    s.vz += nz * vn * 1.7;
+    // (Always on down the hill: a rock met head on turns it aside, never back.)
+    if (s.vz < 6) s.vz = 6;
+    const keep = s.speed * RIDES.bounceKeep;
+    s.velHeading = clamp(datan2(s.vx, s.vz), -0.9, 0.9);
+    s.heading = s.velHeading;
+    s.speed = keep;
+    s.vx = keep * dsin(s.velHeading);
+    s.vz = keep * dcos(s.velHeading);
+    s.vy = Math.max(s.vy, 0) + RIDES.bounceUp;
+    s.invuln = Math.max(s.invuln, 12);
+    s.ghost = Math.max(s.ghost, 12);
+    this.events.push({ type: 'ride', what: 'bounce', id });
+    if (s.grounded) this.takeoff('pop');
+  }
+
   /** Round 12, the sim's window (DECISIONS 454, SimConfig.window): true on a run whose record carries bit 30. Every change
    *  the window makes reads it where it acts, so with it false nothing it holds runs. */
   readonly w: boolean;
@@ -904,7 +1031,7 @@ export class Sim {
     if (id === POWER.wave) this.wave = WAVE.ticks;
     else if (id === POWER.wings) {
       this.charmMask |= 1 << POWER.wings;
-      this.wingsT = FIRED.wings;
+      this.wingsT = this.t ? WINGS_SHORT : FIRED.wings;
       // (Up at once, off the snow: they are seen to open.)
       if (s.grounded && !s.grinding && this.wallSide === 0) {
         s.vy = Math.max(s.vy, 0) + FIRED.lift;
@@ -921,6 +1048,8 @@ export class Sim {
 
   /** The wings fold on the snow once their time is up; the wall runners go after one big wall, or untouched at the end. */
   private powersOut(): void {
+    // (The Ghost Tracks: they fold before a big wall, never over it.)
+    if (this.t && this.wingsT > 1 && this.nearPipe()) this.wingsT = 1;
     if (this.wingsT > 0 && --this.wingsT === 0) this.wingsT = this.s.grounded ? 0 : 1;
     if (this.wingsT === 0 && this.charmMask & (1 << POWER.wings)) this.endPower(POWER.wings);
     if (this.runnersT > 0) this.runnersT--;
@@ -1095,6 +1224,7 @@ export class Sim {
       s.pressStartedGrounded = s.grounded;
     }
 
+    if (steerTarget !== 0) this.steerTick = this.tick;
     const rate = Math.abs(steerTarget) < Math.abs(s.steer) || steerTarget * s.steer < 0 ? 10 : 8;
     s.steer = approach(s.steer, steerTarget, rate * DT);
 
@@ -1505,6 +1635,8 @@ export class Sim {
     const s = this.s;
     const c = this.course;
     const look = 9 + s.speed * 0.45;
+    // (The Ghost Tracks with the help on: down the wide one.)
+    if (this.t && this.help && !this.trackOn && c.pipeK(s.z) === 0) return datan2(c.safeX(s.z + look) + (s.x - c.safeX(s.z)) * 0.7 - s.x, look);
     // (In a fork, the channel the sled is in, never toward the ridge between them.)
     return datan2(c.backX(s.z + look, s.x) - c.backX(s.z, s.x), look);
   }
@@ -1563,6 +1695,7 @@ export class Sim {
     // (A big wall with the grip gone: there is no steering up it.)
     if (this.onBig && (this.gripSpent || s.speed < RIDE.slow) && yawInput * this.wallSide > 0) yawInput = 0;
     const line = this.lineHeading();
+    if (this.t) this.trackStep();
     const relNow = s.heading - line;
     let authority = 1;
     if (!s.drifting && relNow * yawInput > 0) {
@@ -1590,7 +1723,9 @@ export class Sim {
     // leans toward the middle once it is well off it. Never a pull while the player is steering.
     else if (!s.drifting) {
       const free = 1 - Math.abs(s.steer) / 0.3;
-      if (free > 0) {
+      // (The Ghost Tracks: nobody holds it to the course. Let go and it points down the hill, wherever the hill goes.)
+      if (free > 0 && !this.help) s.heading += clamp(-s.heading, -1, 1) * LET_GO * free * DT;
+      else if (free > 0) {
         const near = pipe ? 0 : clamp((Math.abs(off) - 0.68) / 0.32, 0, 1) * 0.36;
         const target = line - (off > 0 ? near : -near);
         s.heading += clamp(target - s.heading, -1, 1) * 1.6 * (this.c ? LINE_EASE : 1) * (pipe ? RIDE.ease : 1) * free * DT;
@@ -1629,7 +1764,9 @@ export class Sim {
 
     if (this.c) this.ride(e, off, action, pipe);
     const wallHeld = this.c && this.wallSide !== 0;
-    if (wallHeld) this.sweep(e, this.onBig ? PIPE.top : WALL.top);
+    // (The Ghost Tracks: held up against it, a sled goes over the lip. pipeRide throws it off.)
+    if (wallHeld) this.sweep(e, this.onBig ? (this.t ? (s.steer * this.wallSide > 0.4 ? PIPE.top + LIP.over : LIP.at - 0.4) : PIPE.top) : WALL.top);
+    if (this.t && !s.grounded) return;
 
     // Low speed: swing the nose back toward the fall line so the sled can never get stuck.
     if (s.speed < 3) {
@@ -1686,11 +1823,17 @@ export class Sim {
     let cd = CD * this.sled.drag * this.mood.drag * surf.drag * flowDrag;
     if (surf.ice && this.has(CHARM.frost)) cd *= 0.8;
     // The tuck: the crouch on a straight line is worth about 3 m/s at cruise.
-    if (action && Math.abs(s.steer) < 0.3 && !s.drifting) cd *= this.has(CHARM.stride) ? 0.72 : 0.82;
+    if (action && Math.abs(s.steer) < 0.3 && !s.drifting) cd *= this.t ? (this.sled.id === SLED.flyer ? RIDES.flyerTuck : RIDES.tuck) : this.has(CHARM.stride) ? 0.72 : 0.82;
+    if (this.t) {
+      cd *= 1 - this.slick;
+      // (Nobody steering, and out in the powder at the edge: it drags. A rider's own line there costs nothing.)
+      if (e > EDGE.from && !pipe && !this.trackOn && !this.levelOn && this.tick - this.steerTick > EDGE.idle) cd *= EDGE.drag;
+    }
     if (this.c) cd *= (DRAG_IDLE + (DRAG_DRIVEN - DRAG_IDLE) * this.drive) * (this.wave > 0 ? 1 - (1 - WAVE.drag) * (0.3 + 0.7 * this.hands()) : 1) * (this.wallRest === 0 ? WALL.deep : 1) * (this.onBig && this.gripSpent ? RIDE.drag : 1);
     // A dash cuts through the air: most of the drag is gone while it lasts.
     if (s.dash > 0) cd *= DASH_DRAG;
     s.speed -= (cd * s.speed * s.speed + MU * g) * DT;
+    if (this.t && this.onTrack !== NONE && this.tick - this.steerTick < TRACK.hands) s.speed += (this.onTrack === NARROW ? TRACK.pushNarrow : TRACK.pushWide) * this.packed * DT;
     if (s.speed < 0) s.speed = 0;
     this.applyBoost();
     // (A short first run: nobody comes to the great ramp too slow to fly.)
@@ -1709,7 +1852,7 @@ export class Sim {
     if (this.levelOn) nx = this.levelHold(nx, nz, s.z, s.y);
     const ny = c.ground(nx, nz);
     const vyFollow = (ny - s.y) / DT;
-    const stick = action ? 1.7 : 1;
+    const stick = Math.max(action ? 1.7 : 1, this.t && this.onTrack !== NONE ? 1 + (TRACK.stick - 1) * this.packed : 1);
     // (Round 9, the Old Run: on a tilted wall a turn moves the follow height by the slope times the sideways change, which
     // is not the ground falling away; what launches there is the ground below the plane the sled is on: A4.)
     const launch = wallHeld ? ny < s.y + (vec.x * s.vx + vec.z * s.vz) * DT - g * WALL.grip * DT * DT * 1.5 : this.trackOn ? ny < s.y + (vec.x * s.vx + vec.z * s.vz) * DT - g * stick * DT * DT * 1.5 : vyFollow < s.vy - g * stick * DT * 1.5;
@@ -1793,6 +1936,11 @@ export class Sim {
     if (s.drifting) gain = DRIVE.drift;
     else if (dir !== 0 && this.turnTicks < DRIVE.carveTicks && s.speed > 8) gain = DRIVE.carve;
     else if (action && Math.abs(s.steer) < 0.3) gain = this.drive < DRIVE.tuckMost ? DRIVE.tuck : 0;
+    // (The Ghost Tracks: keeping to one is riding too.)
+    if (this.t && this.onTrack !== NONE && this.tick - this.steerTick < TRACK.hands) {
+      if (this.onTrack === NARROW) gain = Math.max(gain, TRACK.driveNarrow);
+      else if (this.drive < TRACK.driveMost) gain = Math.max(gain, TRACK.driveWide);
+    }
     if (dir !== 0) this.turnTicks++;
     if (this.b && (pipe || this.onBig)) {
       this.pipeRide(e, off, pipe);
@@ -1841,9 +1989,14 @@ export class Sim {
     const h = clamp(e / PIPE.top, 0, 1);
     this.wallStore = h;
     if (h > this.wallPeak) this.wallPeak = h;
+    if (this.t && e > LIP.at) {
+      this.overLip(side);
+      return;
+    }
     if (this.gripSpent) return;
     // (Wall Runners: a wall takes no grip while they last.)
-    if (!this.power(POWER.wall)) this.grip -= DT * (1 / RIDE.gripFoot + (1 / RIDE.gripTop - 1 / RIDE.gripFoot) * h);
+    // (The Ghost Tracks: packed snow holds; and the Tea Tray sticks for as long as the button is held.)
+    if (!this.power(POWER.wall) && !(this.t && this.sled.id === SLED.tray && s.action)) this.grip -= DT * (1 / RIDE.gripFoot + (1 / RIDE.gripTop - 1 / RIDE.gripFoot) * h) * (this.t && this.onTrack === NARROW ? TRACK.grip : 1);
     if (this.grip <= 0) {
       this.grip = 0;
       this.gripSpent = true;
@@ -1957,6 +2110,7 @@ export class Sim {
   /** The core ride, once a tick of the race: the wave's push and the snowball's growth. */
   private powers(): void {
     const s = this.s;
+    if (this.slipIn > 0) this.slipIn--;
     if (this.wave > 0) {
       this.wave--;
       if (s.tumble === 0 && !s.crashed && s.speed < MAX_SPEED - 2) {
@@ -2564,6 +2718,15 @@ export class Sim {
       s.lateStompTicks = airtime >= 0.4 ? (this.stompTicks > 9 ? FIRST_RUN_LATE : 5) : 0;
       this.lateTricks = { halfTurns, flips, trickPts, cleanPts, cleanBoost };
     }
+    // (The Ghost Tracks: come down into one, and it takes the sled at once.)
+    if (this.t && quality !== 'sketchy' && airtime >= TRACK.land.from) {
+      const kind = trackUnder(this.tracks!, s.x, s.z, NONE);
+      if (kind !== NONE) {
+        this.slick = 1 - (kind === NARROW ? TRACK.dragNarrow : TRACK.dragWide);
+        s.boostPool += kind === NARROW ? TRACK.land.narrow : TRACK.land.wide;
+        this.events.push({ type: 'ride', what: 'packed', id: kind });
+      }
+    }
     if (quality !== 'perfect' && impact > 12) s.speed *= 0.93;
     // Touching down on a falling slope turns the drop into speed: a cliff landed well pays.
     if (quality !== 'sketchy' && s.speed > 1) {
@@ -2620,6 +2783,7 @@ export class Sim {
     // The allowance only ever falls once the dash is over: with the ease, or with the speed, if that drops first.
     else if (this.overcap > 0) this.overcap = Math.max(0, Math.min(this.overcap - OVERCAP_EASE * DT, s.speed - MAX_SPEED));
     let cap = MAX_SPEED - (this.has(CHARM.bark) ? 1 : 0) + this.overcap;
+    if (this.t) cap += TRACK.over * clamp((this.slick - (1 - TRACK.dragWide)) / (TRACK.dragWide - TRACK.dragNarrow), 0, 1);
     // (Round 12, the feel lab: softCap, what was earned over the cap eases off. Null without SimConfig.feel: not run.)
     if (this.fe !== null && this.fe.softCap) cap += this.softStep(cap);
     if (s.speed > cap) s.speed = cap;
@@ -2668,7 +2832,7 @@ export class Sim {
     s.boostPool += DASH_BOOST;
     this.stats.dashes++;
     this.events.push({ type: 'dash', phase: 'start', cells: this.cells });
-    if (this.held >= 0) this.firePower();
+    if (this.held >= 0 && !(this.t && this.held === POWER.wings && this.nearPipe())) this.firePower();
   }
 
   private applyBoost(): void {
@@ -2728,6 +2892,26 @@ export class Sim {
       s.airPitch = 0;
       s.spinRate = 0;
       s.pitchRate = 0;
+      return;
+    }
+    // (The Ghost Tracks: nothing knocks the Lodge over. It lurches, and rides on slower.)
+    if (this.t && this.sled.id === SLED.lodge) {
+      s.speed = Math.max(6, s.speed * RIDES.shrugKeep);
+      s.heading = s.velHeading;
+      s.airYaw = 0;
+      s.airPitch = 0;
+      s.spinRate = 0;
+      s.pitchRate = 0;
+      s.drifting = false;
+      s.driftCharge = 0;
+      s.driftTier = 0;
+      s.vx = s.speed * dsin(s.velHeading);
+      s.vz = s.speed * dcos(s.velHeading);
+      s.invuln = WARD_INVULN;
+      s.ghost = WARD_GHOST;
+      s.wobble = 18;
+      this.coolFlow(1);
+      this.events.push({ type: 'ride', what: 'shrug', id: -1 });
       return;
     }
     const stage = this.stageTicks.length;
@@ -4037,6 +4221,7 @@ export class Sim {
           }
           this.resolvedObstacles.add(o.id);
           this.nearMiss.delete(o.id);
+          if (this.t && this.rideThrough(o)) continue;
           if (o.soft) {
             this.destroyed.add(o.id);
             s.vx *= 0.88;
@@ -4060,6 +4245,10 @@ export class Sim {
             continue;
           }
           if (s.invuln === 0 && (vn > (this.has(CHARM.bark) ? 15 : HIT_HARD) || (vn > HIT_FAST && s.speed > HIT_FAST_SPEED))) {
+            if (this.t && this.sled.id === SLED.whirl && !TREES.has(o.kind)) {
+              this.bounce(o.id, hit.nx, hit.nz, vn);
+              return;
+            }
             // (Round 9, Gablefall: a chimney is named; no course of the five stands one.)
             this.wipeout(o.kind === 'pine' || o.kind === 'blossom' || o.kind === 'charpine' ? 'tree' : o.kind === 'chimney' ? 'chimney' : 'rock');
             return;
@@ -4089,6 +4278,31 @@ export class Sim {
         if (s.z > Math.max(o.z, o.z2) + o.r + 1.5 && prevZ <= Math.max(o.z, o.z2) + o.r + 1.5) this.resolveNearMiss(o);
       }
     }
+  }
+
+  /** What a sled's own way takes it through (ghosttracks.ts RIDES): the Comet Bob's charge and the Wisp's slip. */
+  private rideThrough(o: Obstacle): boolean {
+    const s = this.s;
+    if (this.sled.id === SLED.comet && s.action && (o.soft || o.r <= RIDES.smash)) {
+      this.destroyed.add(o.id);
+      s.vx *= RIDES.smashKeep;
+      s.vz *= RIDES.smashKeep;
+      s.speed = Math.sqrt(s.vx * s.vx + s.vz * s.vz);
+      this.stats.smashes++;
+      this.events.push({ type: 'smash', id: o.id, x: o.x, y: o.y, z: o.z });
+      this.style('smash', 150);
+      return true;
+    }
+    if (this.sled.id === SLED.wisp && !o.soft && this.slipIn === 0) {
+      this.slipIn = RIDES.slip;
+      s.ghost = Math.max(s.ghost, 24);
+      s.vx *= RIDES.slipKeep;
+      s.vz *= RIDES.slipKeep;
+      s.speed *= RIDES.slipKeep;
+      this.events.push({ type: 'ride', what: 'slip', id: o.id });
+      return true;
+    }
+    return false;
   }
 
   private resolveNearMiss(o: Obstacle): void {
@@ -4520,6 +4734,11 @@ export class Sim {
       mixF(this.held);
       mixF(this.wingsT);
       mixF(this.runnersT);
+    }
+    if (this.t) {
+      mixF(this.slick);
+      mixF(this.onTrack);
+      mixF(this.slipIn);
     }
     mixF(this.heat);
     mixF(s.flowLevel);

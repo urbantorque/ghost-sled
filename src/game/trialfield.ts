@@ -45,7 +45,7 @@ function fieldFor(made: readonly { skill: number; track: Track; signature: boole
  *  steps done and its steps in all, as the pool's opts.progress is; it changes nothing the field holds.) */
 export function trialField(t: Trial, maxTicks = 60 * 60 * 3.5, window = false, progress?: (done: number, of: number) => void, core: CourseRules = false): TrialRun[] {
   const cfg = trialConfig(t, 0, window, core);
-  const rules: BotRules = cfg.window ? { window: true, ...(cfg.core ? { core: cfg.big ? 2 : true } : {}) } : {};
+  const rules: BotRules = cfg.window ? { window: true, ...(cfg.core ? { core: cfg.tracks ? 3 : cfg.big ? 2 : true } : {}) } : {};
   const mi = MOUNTAINS.findIndex((m) => m.seed === cfg.seed);
   const seed = t.seed;
   const made: { skill: number; track: Track; signature: boolean }[] = [];

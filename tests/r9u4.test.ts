@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { INTROS_KEPT, INTROS_SEEN_KEPT, SAVE_KEY, SaveStore, defaultSave } from '../src/game/save';
-import { rewardGlyph } from '../src/ui/almanac';
-import { iconSvg } from '../src/ui/icons';
 
 // Round 9, the u4 lane (notes/r9-u4.md): what can be held without a page. The title's "New" kept in the save (an old
-// save loads whole, a strange one is read safely); a garage piece drawn with its shelf's glyph.
+// save loads whole, a strange one is read safely).
 
 class MemStorage {
   map = new Map<string, string>();
@@ -48,16 +46,5 @@ describe('the title\'s "New" in the save', () => {
     expect(d.intros?.[INTROS_KEPT - 1].line).toBe('line 39');
     expect(d.introsSeen?.length).toBe(INTROS_SEEN_KEPT);
     expect(d.introsSeen?.[0]).toBe(`line ${40 - INTROS_SEEN_KEPT}`);
-  });
-});
-
-describe('a garage piece on the results', () => {
-  it('is drawn with its shelf\'s glyph, never the sled\'s', () => {
-    expect(rewardGlyph('garage', { shelf: 'scarf' })).toBe('scarf');
-    expect(rewardGlyph('garage', { shelf: 'trail' })).toBe('trail');
-    expect(rewardGlyph('garage', { shelf: 'ornament' })).toBe('ornament');
-    expect(rewardGlyph('garage', { shelf: 'paint' })).toBe('brush');
-    for (const g of ['scarf', 'trail', 'ornament', 'brush'] as const) expect(iconSvg(g)).toMatch(/<path/);
-    expect(rewardGlyph('sled')).toBe('sledBold');
   });
 });

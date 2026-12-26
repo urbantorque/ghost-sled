@@ -1,8 +1,7 @@
 import { type Deck, deckOf } from './index';
 
-// The garage's words (round 10, W1 and W2): its shelves and their notes, each piece's one line (game/garage.ts,
-// paints.ts, audio/sledsounds.ts read them here by id), each sled's line and its five parts in five words or fewer
-// (game/tracks.ts), where a piece comes from, the buttons, and the town lanterns. A piece's name stays its own.
+// The garage's words: its shelves, each piece's name and its one line (game/garage.ts, paints.ts, audio/sledsounds.ts
+// read them here by id), and the buttons. What a sled does is said in names.ts sledDoes: the results say it too.
 
 export const GARAGE = {
   'garage.title': 'Garage',
@@ -10,20 +9,21 @@ export const GARAGE = {
   'garage.wallet': { one: '1 gift to spend', other: '{n} gifts to spend' },
   'garage.tabs': 'Shelves',
   'garage.strip': 'Pieces on this shelf',
-  'garage.shelf.sled': 'Sled',
+  'garage.shelf.sled': 'Sleds',
   'garage.shelf.hat': 'Hats',
   'garage.shelf.scarf': 'Scarves',
   'garage.shelf.trail': 'Trails',
-  'garage.shelf.finish': 'Paint',
-  'garage.shelf.sound': 'Sounds',
-  'garage.shelf.ornament': 'Ornaments',
-  // (Round 10, wave B: the towns' lamps are lamps; the lantern is the meter a boost spends, one name for one thing.)
-  'garage.shelf.lamps': 'Lamps',
-  // (Under a picture, a word or two: worn or on the sled now, still to earn.)
+  // (What a rider holds of the pieces no longer sold.)
+  'garage.shelf.old': 'Old Things',
+  // (Under a picture, a word or two: worn or on the sled now.)
   'garage.tile.on': 'On',
-  'garage.tile.found': 'Earn it',
   'garage.state.owned': 'Yours',
-  'garage.state.found': 'Earned in play',
+  'garage.state.locked': 'Not yours yet',
+  // (A sled: who to beat for it, and your best time with it on the mountain you have picked.)
+  'garage.beat': 'Beat {rider} on {mountain}',
+  'garage.bestOn': 'Your best on {mountain}',
+  'garage.noTime': 'No time yet on {mountain}',
+  'garage.tile.noTime': 'No time yet',
   'garage.gifts': { one: '1 gift', other: '{n} gifts' },
   'garage.more': '{n} more to go',
   'garage.yourSled': 'Your sled',
@@ -32,90 +32,20 @@ export const GARAGE = {
   // (The one button, DECISIONS 514: its verb, with the price beside it; both are said together to a screen reader.)
   'garage.go.buy': 'Buy',
   'garage.go.confirm': 'Confirm',
-  'garage.go.fit': 'Fit',
-  'garage.go.light': 'Light',
   'garage.go.ride': 'Ride It',
   'garage.go.use': 'Use It',
+  'garage.go.off': 'Take It Off',
   'garage.go.for': { one: '{verb} for 1 gift', other: '{verb} for {n} gifts' },
   'garage.wear': 'Wear It',
-  'garage.onSale': 'On sale in its month',
-  'garage.listen': 'Listen',
   /** A round 8 chapter's paint a save still holds: its month's name and the word. */
   'garage.paint.kept': '{name} paint',
   // (Round 10, wave B: the garage's toasts, app.ts.)
   'garage.tried': '{name}, tried on',
-  'garage.new': 'New',
-  // ---- a sled: its line, its move, and its five parts
-  'garage.part.next': 'Next part: {part}',
-  'garage.partsAll': 'All five parts fitted',
-  'garage.partsAria': '{n} of {of} parts fitted',
-  // (Stages ridden on this sled, before its next part can be fitted.)
-  'garage.part.ride': { one: '{part} after 1 more stage', other: '{part} after {n} more stages' },
+  // ---- a sled's own move
   'garage.watch': 'Watch Its Move',
   'garage.watchMove': 'Watch its move, the {name}',
-  'garage.part.0': 'Runners',
-  'garage.part.1': 'Deck',
-  'garage.part.2': 'Crest',
-  'garage.part.3': 'Lamp post',
-  'garage.part.4': 'Patterns',
-  /** Each sled's one line, on the title and here. */
-  'garage.sled.flyer': 'Good at everything',
-  'garage.sled.whirl': 'Spins fast but slips more',
-  'garage.sled.lodge': 'Lands softly but turns slowly',
-  'garage.sled.comet': 'Fastest, but slow to drift',
-  'garage.sled.wisp': 'Fast behind a ghost',
-  'garage.sled.crumpet': 'Long boosts but low jumps',
-  'garage.how.flyer': 'Stand up and bow with both arms out',
-  'garage.how.whirl': 'Sit still while the saucer spins',
-  'garage.how.lodge': 'Lie back, hands behind your head',
-  'garage.how.comet': 'Let go and trail from one runner',
-  'garage.how.wisp': 'Float above the sled, hands off',
-  'garage.how.crumpet': 'Sit cross-legged and turn the tray',
-  'garage.tier.flyer.0': 'Runners curled into tall handles',
-  'garage.tier.flyer.1': 'A quilted pad and blanket',
-  'garage.tier.flyer.2': 'A tall carved crest',
-  'garage.tier.flyer.3': 'A lit lamp on a post',
-  'garage.tier.flyer.4': 'Red patterns that glow',
-  'garage.tier.whirl.0': 'A steel ring round the rim',
-  'garage.tier.whirl.1': 'A quilted cushion',
-  'garage.tier.whirl.2': 'A curved wooden backrest',
-  'garage.tier.whirl.3': 'A lit lamp on a mast',
-  'garage.tier.whirl.4': 'A spiral that glows',
-  'garage.tier.lodge.0': 'Steel strips on the runners',
-  'garage.tier.lodge.1': 'A blanket roll on the deck',
-  'garage.tier.lodge.2': 'A crest board at the tail',
-  'garage.tier.lodge.3': 'A hoop with a lantern',
-  'garage.tier.lodge.4': 'Slat patterns that glow',
-  'garage.tier.comet.0': 'Raised steel runner tails',
-  'garage.tier.comet.1': 'A quilted backrest',
-  'garage.tier.comet.2': 'Two fins with comets',
-  'garage.tier.comet.3': 'A lit lamp on a post',
-  'garage.tier.comet.4': 'A comet that glows',
-  'garage.tier.wisp.0': 'Long curled runner tails',
-  'garage.tier.wisp.1': 'A pad with cream cords',
-  'garage.tier.wisp.2': 'Two swept wings',
-  'garage.tier.wisp.3': 'A lamp on a long stalk',
-  'garage.tier.wisp.4': 'Wing patterns that glow',
-  'garage.tier.crumpet.0': 'A raised rail round the rim',
-  'garage.tier.crumpet.1': 'A cream cloth in the tray',
-  'garage.tier.crumpet.2': 'Two tall curled handles',
-  'garage.tier.crumpet.3': 'A small lit lamp',
-  'garage.tier.crumpet.4': 'A ring that glows',
-  // ---- where a piece comes from (game/garage.ts sourceLine): a mountain's set is named with its stars (run 13)
-  'garage.from.level': 'Win more medals to open it',
-  'garage.from.set': { one: 'Win 1 medal on {mountain}', other: 'Win {n} medals on {mountain}' },
-  'garage.from.month': 'From the {name} month',
-  'garage.from.kept': 'No longer sold. It stays yours.',
-  // ---- the town lanterns (the Lantern Row)
-  'garage.towns.line': 'Lamps you light hang over its finish',
-  'garage.towns.all': 'All lit',
-  // (Round 10, wave B: "1 of 8 lit" read as eight towns.)
-  'garage.towns.lit': '{lit} of {of} lamps lit',
   // ---- the moment a piece is yours (app.ts garageMoment: the words, then the name in bold after the bar)
   'garage.moment.yours': 'Yours: |{name}',
-  'garage.moment.fitted': 'Your {sled}: |{part} fitted',
-  'garage.moment.lit': 'A lamp lit in |{town}',
-  'garage.moment.town': 'the town',
   // ---- each piece's name, by shelf and id (names are names: kept as the garage has them)
   'garage.name.scarf.classic': 'Classic Knit',
   'garage.name.scarf.creambar': 'Cream Bar',
@@ -353,36 +283,4 @@ export function itemLine(shelf: string, id: string, fallback = ''): string {
 export function itemName(shelf: string, id: string): string {
   const k = `garage.name.${shelf}.${id}`;
   return has(k) ? tg(k) : id;
-}
-
-/** A sled's line, its move and its five parts, by its key (game/tracks.ts SLED_SHOP). */
-export function sledLine(key: string, fallback = ''): string {
-  const k = `garage.sled.${key}`;
-  return has(k) ? tg(k) : fallback;
-}
-export function sledHow(key: string, fallback: string): string {
-  const k = `garage.how.${key}`;
-  return has(k) ? tg(k) : fallback;
-}
-export function sledParts(key: string, fallback: readonly string[]): [string, string, string, string, string] {
-  return [0, 1, 2, 3, 4].map((i) => {
-    const k = `garage.tier.${key}.${i}`;
-    return has(k) ? tg(k) : (fallback[i] ?? '');
-  }) as [string, string, string, string, string];
-}
-
-/** Where a piece that is not the shop's comes from. */
-export type From = { kind: 'almanac'; page: number } | { kind: 'set'; mountain: string; medals: number } | { kind: 'chapter'; name: string } | { kind: 'kept' };
-export function fromWords(src: From): string {
-  switch (src.kind) {
-    case 'almanac':
-      // (Page n comes with level n + 1: a fresh save is level 1.)
-      return tg('garage.from.level', { n: src.page + 1 });
-    case 'set':
-      return tg('garage.from.set', { mountain: src.mountain, n: src.medals });
-    case 'chapter':
-      return tg('garage.from.month', { name: src.name });
-    case 'kept':
-      return tg('garage.from.kept');
-  }
 }

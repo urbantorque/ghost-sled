@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { isValidGhostName } from '../src/bot/names';
 import { PoolGhost, fallsOf } from '../src/bot/pool';
 import { MOUNTAINS } from '../src/sim/mountains';
-import { isBigRecord, isCoreRecord, isWindowRecord, recordFromString, replayRecord } from '../src/sim/replay';
+import { isBigRecord, isCoreRecord, isTracksRecord, isWindowRecord, recordFromString, replayRecord } from '../src/sim/replay';
 import { SIM_VERSION } from '../src/sim/sim';
 
 // Bundled pools are produced by scripts/generate-ghosts.ts. Every stored ghost must still replay to
@@ -87,8 +87,12 @@ describe('bundled ghost pools', () => {
         expect(digest(hashes), f).toBe(pool.hashes);
       });
 
-      it('every record is ridden on the rules the game rides: the window, the core ride and the big walls (DECISIONS 507)', () => {
-        for (const g of pool.ghosts) expect([isWindowRecord(g.record), isCoreRecord(g.record), isBigRecord(g.record)], g.name).toEqual([true, true, true]);
+      it('every record is ridden on the rules the game rides: the window, the core ride, the big walls and the Ghost Tracks (DECISIONS 516)', () => {
+        for (const g of pool.ghosts) expect([isWindowRecord(g.record), isCoreRecord(g.record), isBigRecord(g.record), isTracksRecord(g.record)], g.name).toEqual([true, true, true, true]);
+      });
+
+      it('nobody in it never got down (DECISIONS 516)', () => {
+        expect(pool.ghosts.filter((g) => g.finishTick < 0).map((g) => g.name)).toEqual([]);
       });
     });
   }

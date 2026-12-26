@@ -366,7 +366,40 @@ const TUMBLE_NDC = -0.08;
 const WALL_ROLL = 0.03;
 /** And up a big wall (DECISIONS 507): how far the horizon banks at its top (rad), and how much wider the lens opens (deg). */
 const BIG_ROLL = 0.62;
-const BIG_FOV = 7;
+// (DECISIONS 524: 7 degrees made the rider a speck and the wall a road. The lens rides a third closer up there instead.)
+const BIG_FOV = 2;
+const BIG_CLOSE = 0.33;
+/** DECISIONS 524: how far the chase lens keeps from whatever stands solid at the side (m: a house front, a canyon's rock, a
+ *  big wall's top), and how far off the middle the rider may then stand (NDC). Hugging an edge, the lens rode a metre off
+ *  the wall and the wall filled half the frame. */
+const WALL_CLEAR = 4;
+const WALL_RIDER_X = 0.36;
+const WALL_EASE = 5;
+/** DECISIONS 524, the swing: once a stage, over its leap, the lens goes out to the side for about three seconds, the sled
+ *  small against the mountain's own peak, and is home before the landing. Metres from the rider and over it, the lens
+ *  (deg), where the rider and the peak stand on the screen (NDC x), and the rider's row. */
+const SWING_R = 14;
+const SWING_R_TALL = 13;
+/** How far round (1 the whole way to the side) and metres over the rider, best first: the first pair with the mountain clear
+ *  of the lens is the flight's. Between a canyon's walls it stays more behind and stands higher. */
+const SWING_TRY: readonly (readonly [round: number, rise: number])[] = [[1, 3], [0.75, 3], [1, 4.5], [0.5, 3], [0.75, 4.5], [0.3, 3], [0.5, 4.5], [0.3, 4.5], [1, 6.5], [0.5, 6.5]];
+const SWING_ROOM = 0.8;
+const SWING_FOV = 58;
+const SWING_FOV_TALL = 76;
+const SWING_RIDER_X = 0.32;
+const SWING_PEAK_X = 0.42;
+const SWING_ROW = -0.2;
+/** The rider's row sinks this much for each metre the lens stands higher, so the peak's top stays in the picture. */
+const SWING_ROW_UP = 0.06;
+/** Seconds: least flight left to start one, its way out and back, the most it stays, and how long before touchdown the
+ *  lens is the chase's again. */
+export const SWING_NEED = 1.9;
+const SWING_IN = 0.85;
+const SWING_BACK = 0.7;
+const SWING_HOLD = 3;
+export const SWING_HOME = 0.5;
+/** The peak may stand this far round from the way down (rad) and still be what the swing looks at. */
+const SWING_PEAK_MAX = 0.4;
 /**
  * Round 10 (the hud lane): the chase lens holds the horizontal distance it keeps on a straight through a carve or a
  * wall ride, never nearer than this share of it. The eased follow cuts the chord of a carve's arc, and stepped in by
@@ -414,8 +447,9 @@ const FINISH_R = 5.2;
 const FINISH_R_PORTRAIT = 9.2;
 /** Portrait results (contract C6): where in the open band the rider is centred, as a multiple of the band
  *  measured from the top (0.5 its middle): low enough that the moment's line over the band's top clears the
- *  head and the stars. */
-const BAND_AIM = 1.36;
+ *  head and the stars. (DECISIONS 528: 1.36 until the results lost their panel. The cards stand at the foot now, so there
+ *  is snow to spare under the rider and the bobble of the hat was touching the second line.) */
+const BAND_AIM = 1.7;
 const FINISH_UP = 0.95;
 /** Its lens, and where the rider sits (NDC): low in a wide frame, the sky over the slope above it, where
  *  the shells burst. A lens straight at the rider saw only the snow it came down. */
@@ -651,6 +685,15 @@ export class ChaseCamera {
   private tumbleK = 0;
   private wallK = 0;
   private bigK = 0;
+  /** DECISIONS 524: the lens's eased step off a wall (m along x). */
+  private wallStep = 0;
+  /** The swing: its weight, seconds into it (-1 none), its side (+1 right of travel) and the last one played. */
+  private swingK = 0;
+  private swingT = -1;
+  private swingSide = 1;
+  private swingUp = SWING_TRY[0][1];
+  private swingRound = 1;
+  private swingLast: Shot | null = null;
   /** The chase lens's horizontal distance on the last straight (HOLD_SHARE), 0 until it has one. */
   private holdD = 0;
   /** The finish shot: render seconds into it, the swing's start (azimuth, radius, height), which way it
@@ -778,7 +821,9 @@ export class ChaseCamera {
   surface: ((x: number, z: number) => number) | null = null;
   /** The course corridor at a three.js z: its centre x and half width (the results shot of a wreck
    *  in the trees is taken from the open course side). */
-  corridor: ((z: number) => { x: number; hw: number }) | null = null;
+  corridor: ((z: number) => { x: number; hw: number; limit?: number }) | null = null;
+  /** The compass bearing of the mountain's own peak on the skyline (massif.ts), or null for a mountain with none. */
+  peakAz: number | null = null;
   /** Round 9 (Gullhaven): the side a long fall opens on beside a flight at three.js z (+1 toward three.js +x, -1, 0 for
    *  none); null on every other course. */
   fallSide: ((z: number) => number) | null = null;
@@ -1147,6 +1192,9 @@ export class ChaseCamera {
     this.riseFrom = NaN;
     this.riseLeft = 0;
     this.tumbleK = this.wallK = this.bigK = this.leadYaw = 0;
+    this.wallStep = this.swingK = 0;
+    this.swingT = -1;
+    this.swingLast = null;
     this.finSeeded = false;
     this.finRes = 0;
     this.flightK = this.wideK = this.heroK = this.heroLeft = this.trackK = this.trackSide = 0;
@@ -1259,6 +1307,166 @@ export class ChaseCamera {
   private placeFov(): number {
     const L = this.placeShot?.lens;
     return L && this.mode === 'chase' ? L.fov * smooth01(this.placeShotM) : 0;
+  }
+
+  /** The swing's weight (0 to 1), for probes. */
+  get swingNow(): number {
+    return this.swingK;
+  }
+
+  /** Up a big wall the lens closes in along its line to the rider, which keeps its place in the frame; beside a wall it
+   *  steps in off it, and turns just enough that the rider stays near the middle. */
+  private clearLens(t: CamTarget, lens: Vector3, look: Vector3, dt: number): void {
+    const big = Math.abs(this.bigK) * BIG_CLOSE;
+    if (big > 1e-4) {
+      const ox = (t.pos.x - lens.x) * big;
+      const oy = (t.pos.y + 0.55 - lens.y) * big;
+      const oz = (t.pos.z - lens.z) * big;
+      lens.set(lens.x + ox, lens.y + oy, lens.z + oz);
+      look.set(look.x + ox, look.y + oy, look.z + oz);
+    }
+    const cor = this.corridor?.(lens.z);
+    let want = 0;
+    if (cor?.limit !== undefined) {
+      const lat = lens.x - cor.x;
+      const most = Math.max(0, cor.hw + cor.limit - WALL_CLEAR);
+      if (Math.abs(lat) > most) want = Math.sign(lat) * most - lat;
+      // (A canyon's rock leans in well short of the limit: the wall is where the drawn ground stands as high as the lens.)
+      // (Asked from 2.5 m off the middle: Gablefall's street is a 12 m one between its fronts, whatever the corridor's own
+      // half width says, and there the lens rode in the house wall's shade.)
+      if (this.surface && Math.abs(lat) > Math.min(2.5, cor.hw * 0.4)) {
+        const side = Math.sign(lat);
+        // (Beside the lens, halfway to the rider, and beside the rider, who may hug it a little closer.)
+        const gap = Math.min(this.wallGap(lens, side, 0), this.wallGap(lens, side, 3), this.wallGap(lens, side, 5.5) + 1);
+        if (gap < WALL_CLEAR) want = side > 0 ? Math.min(want, gap - WALL_CLEAR) : Math.max(want, WALL_CLEAR - gap);
+      }
+    }
+    this.wallStep += (want - this.wallStep) * (1 - Math.exp(-dt * WALL_EASE));
+    if (Math.abs(this.wallStep) < 1e-3) return;
+    lens.x += this.wallStep;
+    look.x += this.wallStep;
+    const yaw = azimuth(look.x - lens.x, look.z - lens.z);
+    const off = wrapAngle(azimuth(t.pos.x - lens.x, t.pos.z - lens.z) - yaw);
+    const most = Math.atan(WALL_RIDER_X * Math.tan(MathUtils.degToRad(this.fov) / 2) * this.aspect);
+    // (Only what the step itself put it off by: a carve's own look is left alone.)
+    const own = Math.atan2(Math.abs(this.wallStep), Math.max(1, Math.hypot(t.pos.x - lens.x, t.pos.z - lens.z)));
+    const turn = Math.sign(off) * Math.min(own, Math.max(0, Math.abs(off) - most));
+    if (turn !== 0) this.aimLook(look, lens, yaw + turn, Math.atan2(look.y - lens.y, Math.hypot(look.x - lens.x, look.z - lens.z)));
+  }
+
+  /** Metres from the lens out to where the drawn ground stands as high as it does, `on` metres further down the run
+   *  (WALL_CLEAR when it does not that near). */
+  private wallGap(lens: Vector3, side: number, on: number): number {
+    const x = lens.x + this.dirS.x * on;
+    const z = lens.z + this.dirS.z * on;
+    let h0 = this.surface!(x, z) - lens.y + 0.4;
+    if (h0 >= 0) return 0;
+    for (let d = 1; d <= WALL_CLEAR; d++) {
+      const h = this.surface!(x + side * d, z) - lens.y + 0.4;
+      if (h >= 0) return d - 1 + -h0 / (h - h0);
+      h0 = h;
+    }
+    return WALL_CLEAR;
+  }
+
+  /** Puts a look point 10 m from `from` along a compass bearing and a pitch. */
+  private aimLook(look: Vector3, from: Vector3, yaw: number, pitch: number): void {
+    const c = Math.cos(pitch) * 10;
+    look.set(from.x + Math.sin(yaw) * c, from.y + Math.sin(pitch) * 10, from.z - Math.cos(yaw) * c);
+  }
+
+  /** The rider's bearing from the swing's lens: the peak a little inside one edge of the frame, the rider inside the other. */
+  private swingBearing(side: number, round: number): { rider: number; look: number } {
+    const travel = azimuth(this.dirS.x, this.dirS.z);
+    const peak = this.peakAz ?? (this.sun ? azimuth(this.sun.x, this.sun.z) : travel);
+    const rel = wrapAngle(peak - travel);
+    const at = travel + (Math.abs(rel) > 1.2 ? 0 : MathUtils.clamp(rel, -SWING_PEAK_MAX, SWING_PEAK_MAX));
+    const tw = Math.tan(MathUtils.degToRad(this.aspect < 1 ? SWING_FOV_TALL : SWING_FOV) / 2) * this.aspect;
+    // (Less far round, the rider keeps its place in the frame and the peak comes in toward the middle.)
+    const aside = Math.atan(SWING_RIDER_X * tw);
+    this.swingAim.rider = at - side * (Math.atan(SWING_PEAK_X * tw) + aside) * round;
+    this.swingAim.look = this.swingAim.rider + side * aside;
+    return this.swingAim;
+  }
+  private readonly swingAim = { rider: 0, look: 0 };
+
+  /** How clear of the mountain the swing's lens would stand on a side, now and further down the flight (m, the least). */
+  private swingRoom(t: CamTarget, side: number, round: number, rise: number, left: number): number {
+    const up = this.surface ?? this.ground;
+    if (!up) return Infinity;
+    const b = this.swingBearing(side, round).rider;
+    const r = this.aspect < 1 ? SWING_R_TALL : SWING_R;
+    let least = Infinity;
+    for (const u of [0, 0.35, 0.7]) {
+      const px = t.pos.x + this.dirS.x * t.speed * left * u;
+      const pz = t.pos.z + this.dirS.z * t.speed * left * u;
+      // (The flight's own height there: straight from here to where it lands.)
+      const py = MathUtils.lerp(t.pos.y, this.landAt.y, u);
+      for (const k of [1, 0.55]) least = Math.min(least, py + rise * k - up(px - Math.sin(b) * r * k, pz + Math.cos(b) * r * k));
+    }
+    return least;
+  }
+
+  /** Picks the flight's swing: as far round as the mountain leaves room for, from the course's middle when both sides do. */
+  private pickSwing(t: CamTarget, left: number): void {
+    const first = this.middleSide(t) || 1;
+    for (const [round, rise] of SWING_TRY)
+      for (const side of [first, -first]) {
+        if (this.swingRoom(t, side, round, rise, left) < SWING_ROOM) continue;
+        this.swingSide = side;
+        this.swingRound = round;
+        this.swingUp = rise;
+        return;
+      }
+    this.swingSide = first;
+    this.swingRound = 0.3;
+    this.swingUp = 4.5;
+  }
+
+  /** The swing's clock: it starts in the air over a stage's leap (game/shots.ts 'swing') with flight enough left, on the
+   *  side with room, and eases home before the landing. None under reduced motion. */
+  private stepSwing(t: CamTarget, dt: number, reduced: boolean): void {
+    const air = t.airborne ? (t.airTime ?? 0) : 0;
+    const left = !t.airborne || t.airLeft === undefined ? 0 : Number.isFinite(t.airLeft) ? t.airLeft : air > 0.2 ? 5 : 0;
+    if (this.mode !== 'chase' || reduced) {
+      this.swingK = 0;
+      this.swingT = -1;
+      return;
+    }
+    if (this.swingT < 0 && this.shots && left >= SWING_NEED && air > 0.12 && (t.tumble ?? 0) === 0 && (t.bigWall ?? 0) === 0) {
+      const z = -t.pos.z;
+      for (const s of this.shots) {
+        if (s.kind !== 'swing' || s === this.swingLast || z < s.z0 || z > s.z1 || air + left < (s.need ?? 0)) continue;
+        this.pickSwing(t, left);
+        this.swingLast = s;
+        this.swingT = 0;
+        break;
+      }
+    }
+    if (this.swingT >= 0) this.swingT += dt;
+    const out = Math.min(smooth01((left - SWING_HOME) / SWING_BACK), 1 - smooth01((this.swingT - SWING_HOLD) / SWING_BACK));
+    const want = this.swingT < 0 ? 0 : Math.min(smooth01(this.swingT / SWING_IN), out);
+    // (The landing's time is a guess that moves with the steering: the way home never jumps.)
+    const most = dt / (t.airborne ? 0.45 : 0.3);
+    this.swingK = MathUtils.clamp(want, this.swingK - most, this.swingK + most);
+    if (this.swingT > SWING_IN && want === 0 && this.swingK === 0) this.swingT = -1;
+  }
+
+  /** Takes the lens out to the swing's place, by its weight. */
+  private swingLens(t: CamTarget, lens: Vector3, look: Vector3): void {
+    const k = this.swingK;
+    if (k < 1e-4) return;
+    const r = this.aspect < 1 ? SWING_R_TALL : SWING_R;
+    const b = this.swingBearing(this.swingSide, this.swingRound);
+    const yaw0 = azimuth(look.x - lens.x, look.z - lens.z);
+    const pitch0 = Math.atan2(look.y - lens.y, Math.hypot(look.x - lens.x, look.z - lens.z));
+    const to = this.tmp5.set(t.pos.x - Math.sin(b.rider) * r, t.pos.y + 0.6 + this.swingUp, t.pos.z + Math.cos(b.rider) * r);
+    const up = this.surface ?? this.ground;
+    if (up) to.y = Math.max(to.y, up(to.x, to.z) + 1.2);
+    const th = Math.tan(MathUtils.degToRad(this.aspect < 1 ? SWING_FOV_TALL : SWING_FOV) / 2);
+    const pitch = -Math.atan2(to.y - t.pos.y - 0.6, r) - Math.atan((SWING_ROW - SWING_ROW_UP * (this.swingUp - 3)) * th);
+    lens.lerp(to, k);
+    this.aimLook(look, lens, yaw0 + wrapAngle(b.look - yaw0) * k, MathUtils.lerp(pitch0, pitch, k));
   }
 
   /** Takes the lens and its look point toward the place shot's own (game/shots.ts PLACE_LENS), by its weight: a
@@ -1375,13 +1583,14 @@ export class ChaseCamera {
     let edge = 1;
     let slow = 1;
     if (this.mode === 'chase') {
-      dof = Math.max(this.heroK * HERO_DOF, this.trackK * TRACK_DOF);
+      // (The swing's picture is the mountain: sharp, and without speed's smear.)
+      dof = Math.max(this.heroK * HERO_DOF, this.trackK * TRACK_DOF) * (1 - this.swingK);
       // (22 December 2026, DECISIONS 509: the bars are the great jump's alone. They came down on ordinary jumps too, and
       // meant nothing by the third.)
       box = t.great === true ? 1 : 0;
       // Speed's blur, held back in the hero frame (a slow frame is a sharp one) and halved under reduced
       // motion, as the streaks are; the whip smears the whole frame for its fifth of a second.
-      const speedBlur = blurK(t.speed) * (reduced ? 0.5 : 1) * (1 - 0.7 * this.heroK) * this.blurCalm;
+      const speedBlur = blurK(t.speed) * (reduced ? 0.5 : 1) * (1 - 0.7 * Math.max(this.heroK, this.swingK)) * this.blurCalm;
       blur = Math.max(speedBlur, this.whipBlur);
       // (Round 8: speed's blur keeps to the frame's edge; the whip's is the whole frame's.)
       edge = this.whipBlur > speedBlur * 0.5 ? 0 : 1;
@@ -1878,6 +2087,12 @@ export class ChaseCamera {
   }
 
   /** Round 10 (DECISIONS 428): the finish shot as it stands, to come back to after the reel (null before it starts). */
+  /** Where the finish's swing comes to rest, as an angle round the rider (sin on x, cos on z); null before the line. What
+   *  stands beside the rider in the results is set for that view (marks.ts). */
+  finishRest(): number | null {
+    return this.finSeeded ? this.finAz + this.finSide * (Math.PI - FINISH_SHORT) : null;
+  }
+
   finishState(): FinishState | null {
     return this.finSeeded ? { t: this.finT, az: this.finAz, r: this.finR, up: this.finUp, side: this.finSide, res: this.finRes } : null;
   }
@@ -1976,6 +2191,7 @@ export class ChaseCamera {
     const realDt = tr > 1e-4 ? dt / tr : 0;
     this.stepVista(t, dt, reduced);
     this.stepShots(t, dt, realDt, reduced);
+    this.stepSwing(t, dt, reduced);
     // What the shots move the lens by (none of it under reduced motion).
     const wideM = this.wideK * this.vistaK;
     const heroM = reduced ? 0 : this.heroK;
@@ -2013,7 +2229,9 @@ export class ChaseCamera {
       // (The big-air vista and a section's lift open it out too, by half as much: the phone's frame
       // is already high and its rider must keep its size.)
       const back = 3.5 + spK * 0.4 - Math.min(t.speed, TOP_SPEED) * 0.083 + vista * VISTA_OUT * 0.5 + rise * RISE_OUT * 0.5 + reveal * REVEAL_OUT * 0.5 + this.mqBack() * 0.5 + (wideM * WIDE_OUT - trackM * TRACK_CLOSE) * 0.5 + pl.back * pk;
-      const up = 3.0 + spK * 0.2 + (t.airborne ? 0.4 : 0) + vista * VISTA_UP * 0.5 + rise * RISE_UP * 0.5 + (Math.abs(open) * OPEN_UP + reveal * REVEAL_UP) * 0.5 + this.mqUp() * 0.5 + (wideM * WIDE_UP - trackM * TRACK_DOWN) * 0.5 + pl.up * pk;
+      // (Higher by 0.75 m, DECISIONS 526: on the falling ground the horizon stood at 38% of the height, and the sky took the
+      // room of the snow beside the rider and the tracks ahead.)
+      const up = 3.75 + spK * 0.2 + (t.airborne ? 0.4 : 0) + vista * VISTA_UP * 0.5 + rise * RISE_UP * 0.5 + (Math.abs(open) * OPEN_UP + reveal * REVEAL_UP) * 0.5 + this.mqUp() * 0.5 + (wideM * WIDE_UP - trackM * TRACK_DOWN) * 0.5 + pl.up * pk;
       // (The hero frame pushes in from wherever that left the lens.)
       desired.copy(t.pos).addScaledVector(this.dirS, -MathUtils.lerp(back, HERO_BACK + 2.2, heroM * 0.6));
       desired.y += MathUtils.lerp(up, HERO_UP + 1.2, heroM * 0.6);
@@ -2327,6 +2545,7 @@ export class ChaseCamera {
     // The crash orbit's long lens on the ghost that passes your wreck.
     if (this.mode === 'crash') baseFov = this.packZoomFov(t, baseFov, held, dt);
     baseFov += BIG_FOV * Math.abs(this.bigK);
+    if (this.mode === 'chase') baseFov = MathUtils.lerp(baseFov, portrait ? SWING_FOV_TALL : SWING_FOV, this.swingK);
     if (this.packCut) this.fov = baseFov;
     else this.fov += (baseFov - this.fov) * (1 - Math.exp(-fdt * (heroM > 0.01 ? 9 : 5)));
     this.camera.fov = this.fov;
@@ -2349,7 +2568,7 @@ export class ChaseCamera {
       rollT -= this.vistaS * this.vistaK * this.fallK * FALL_ROLL * (portrait ? 0.5 : 1);
       rollT -= this.wallK * WALL_ROLL;
       // (A place shot's lens stands level.)
-      rollT *= 1 - smooth01(this.placeShotM);
+      rollT *= (1 - smooth01(this.placeShotM)) * (1 - this.swingK);
       rollT = MathUtils.clamp(rollT, -ROLL_MAX, ROLL_MAX);
     }
     if (reduced) this.roll = 0;
@@ -2422,7 +2641,11 @@ export class ChaseCamera {
     const rz = fx;
     const lens = this.lens.copy(this.pos);
     const look = this.lookT.copy(this.look);
-    if (this.mode === 'chase') this.placeLens(t, lens, look);
+    if (this.mode === 'chase') {
+      this.clearLens(t, lens, look, fdt);
+      this.placeLens(t, lens, look);
+      this.swingLens(t, lens, look);
+    }
     if (this.mode === 'chase') {
       const jr = this.jx;
       const jb = this.jz;

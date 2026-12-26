@@ -1,11 +1,10 @@
 import { MOUNTAINS } from '../sim/mountains';
-import type { AlbumModel, AlmanacModel, ChapterView, ContractView, FlameView, LanternTownView, LeagueView, RankBarView, ResultsSpine, RewardCard, StickerCard, TitleSpine } from '../ui/contract';
-import { ALMANAC, CHAPTER_PAGES, CHAPTER_PAGE_XP, PAGES, type Reward, chapterKey, chapterOf, chapterSet, featureOpen, hourOpen, legsOpen, mirrorOpen, pageAt, pagesOpened, rewardName, titlesEarned } from './almanac';
+import type { AlbumModel, AlmanacModel, ChapterView, ContractView, FlameView, LeagueView, RankBarView, ResultsSpine, RewardCard, StickerCard, TitleSpine } from '../ui/contract';
+import { ALMANAC, CHAPTER_PAGES, CHAPTER_PAGE_XP, PAGES, type Reward, chapterKey, chapterOf, featureOpen, hourOpen, legsOpen, mirrorOpen, pageAt, pagesOpened, rewardName, titlesEarned } from './almanac';
 import { albumCatalogue, albumCompletion } from './album';
 import { CONTRACT_XP, FORM_XP, contractText } from './contracts';
 import { CALENDAR_GIFTS, CALENDAR_XP, flameNow } from './flame';
 import type { PoolGhostData } from './ghostdata';
-import { LANTERNS, LANTERN_TOWNS, ROW_LENGTH, litIn } from './lanterns';
 import { leagueField, leagueNow } from './league';
 import { medalsToNext } from './medals';
 import type { SpineOutcome } from './rank';
@@ -26,9 +25,7 @@ import { mountainName } from '../ui/deck/names';
 
 function card(r: Reward, page: number, chapter: string | null = null, name: string = rewardName(r)): RewardCard {
   // (A mirror's card names its mountain's id too: its Almanac page rides it, the modes lane.)
-  // (Round 9, the shop lane: a reward the save already held says what it gave instead, rank.ts grant.)
-  // (Round 9, U4: a garage piece says its shelf, so the results draw it with its shelf's glyph, not a sled's.)
-  return r.kind === 'mirror' || r.kind === 'hour' ? { kind: r.kind, name, page, chapter, mountain: r.mountain } : r.kind === 'garage' ? { kind: r.kind, name, page, chapter, shelf: r.shelf } : { kind: r.kind, name, page, chapter };
+  return r.kind === 'mirror' || r.kind === 'hour' ? { kind: r.kind, name, page, chapter, mountain: r.mountain } : { kind: r.kind, name, page, chapter };
 }
 
 /** The rank bar at an amount of XP. */
@@ -80,7 +77,6 @@ export function chapterView(d: SaveData, today: string): ChapterView | null {
   if (!def) return null;
   const ch = d.chapters?.[key] ?? { xp: 0, claimed: 0 };
   const page = Math.min(CHAPTER_PAGES, Math.floor(ch.xp / CHAPTER_PAGE_XP));
-  const owned = (shelf: string, id: string): boolean => (shelf === 'scarf' ? d.scarves : shelf === 'trail' ? d.trails : d.paints)?.includes(id) ?? false;
   return {
     key,
     name: def.name,
@@ -89,7 +85,6 @@ export function chapterView(d: SaveData, today: string): ChapterView | null {
     of: CHAPTER_PAGES,
     into: page >= CHAPTER_PAGES ? 0 : ch.xp - page * CHAPTER_PAGE_XP,
     need: page >= CHAPTER_PAGES ? 0 : (page + 1) * CHAPTER_PAGE_XP - ch.xp,
-    set: chapterSet(def.month).map((e) => ({ id: e.id, shelf: e.shelf, name: e.name, price: e.price, owned: owned(e.shelf, e.id) })),
     older: Object.keys(d.chapters ?? {}).filter((k) => k !== key && (d.chapters![k].claimed ?? 0) < CHAPTER_PAGES).sort(),
   };
 }
@@ -136,18 +131,7 @@ export function titleSpine(d: SaveData, today: string, o: { week: string; cupPoo
     mirrors: MOUNTAINS.filter((m) => mirrorOpen(d, m.id)).map((m) => m.id),
     hours: MOUNTAINS.filter((m) => hourOpen(d, m.id)).map((m) => m.id),
     titles: titlesEarned(d),
-    lanterns: lanternRow(d, o.open),
   };
-}
-
-/** The Lantern Row, a town a mountain that is open: for the title, the garage's shelf and the world. */
-export function lanternRow(d: SaveData, open: (mountain: string) => boolean): LanternTownView[] {
-  return LANTERN_TOWNS.filter((t) => open(t.mountain)).map((t) => {
-    const lit = litIn(d, t.mountain);
-    const row = LANTERNS.filter((l) => l.mountain === t.mountain);
-    const next = row[lit];
-    return { mountain: t.mountain, town: t.town, lit, of: ROW_LENGTH, lanterns: row.map((l) => ({ id: l.id, index: l.index, price: l.price, lit: l.index < lit })), next: next ? { id: next.id, price: next.price, affordable: d.gifts >= next.price } : null };
-  });
 }
 
 export function almanacModel(d: SaveData, today: string): AlmanacModel {

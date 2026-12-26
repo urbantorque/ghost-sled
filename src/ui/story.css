@@ -1,7 +1,7 @@
 /*
-  The results (DECISIONS 513, sequence.ts): the scene is the picture, and the words stand at its corners as the title's
-  do (title.css). Top left the place and its sentence; bottom right the one card, when there is one, over the one button;
-  top right the round buttons. On a screen taller than it is wide the column and the round buttons share the thumbs' band
+  The results (DECISIONS 513 and 518, sequence.ts): the scene is the picture, and the words stand at its corners as the
+  title's do (title.css). Top left who won and its sentence; bottom right the gap or what was won, over the one button;
+  top right the way back. On a screen taller than it is wide the column and the round buttons share the thumbs' band
   under the rider (contract C6). "Your run" is a short sheet from the column's side.
 */
 
@@ -59,6 +59,18 @@
   line-height: 0.98;
   letter-spacing: -0.03em;
   white-space: nowrap;
+}
+
+/* ("Pip won by 5.4": a line of words, their name in their own colour. The slant's tails need the taller line.) */
+.gs9-mo-fig.is-duel {
+  padding-bottom: 0.04em;
+  font-size: clamp(44px, 11.4vmin, 116px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.gs9-mo-who {
+  color: var(--rider, var(--c-ghost));
 }
 
 /* (A wreck's figure is longer, and sits a little crooked, ART.md 10. The rotate property, not transform: the beat's
@@ -131,6 +143,168 @@
   height: 38px;
 }
 
+/* (A sled won: the sled itself, as wide as the card lets it stand.) */
+.gs9-got-art.is-sled {
+  width: clamp(104px, 9.4vw, 136px);
+  height: clamp(84px, 7.6vw, 108px);
+}
+
+.gs9-got-art.is-sled img,
+.gs9-got-art.is-sled svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ---- the gap: their line flat, yours over or under it, the worst stretch lit (gapchart.ts) ---- */
+.gs9-gap.gs9-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: var(--sp-2);
+  width: 100%;
+  height: auto;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  border: 0;
+  border-radius: var(--r-card);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.gs9-gap:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.gs9-gap-t {
+  font-weight: var(--fw-label);
+  line-height: var(--lh-text);
+}
+
+.gs9-gap-plot {
+  position: relative;
+  display: block;
+  height: clamp(84px, 13.5vmin, 118px);
+  margin-right: 6px;
+}
+
+.gs9-gap-lines,
+.gs9-gap-lines svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.gs9-gap-lines :is(path, polyline) {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.gs9-gap-lines .is-them {
+  stroke: var(--rider, var(--c-ghost));
+  stroke-width: 2.5px;
+}
+
+.gs9-gap-lines .is-you {
+  stroke: var(--c-text);
+  stroke-width: 3.5px;
+}
+
+.gs9-gap-lines .is-bad {
+  stroke: var(--c-you-hover);
+  stroke-width: 5px;
+}
+
+.gs9-gap-band {
+  position: absolute;
+  border-radius: 6px;
+  background: rgba(255, 97, 67, 0.28);
+}
+
+.gs9-gap-dot {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: var(--c-text);
+  box-shadow: 0 0 0 2px var(--c-ink);
+}
+
+.gs9-gap-who,
+.gs9-gap-at {
+  position: absolute;
+  padding: 0 4px;
+  font-size: var(--fs-s, 15px);
+  font-weight: var(--fw-label);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.gs9-gap-who {
+  right: 0;
+  margin-top: -6px;
+  color: var(--rider, var(--c-ghost));
+  transform: translateY(-100%);
+}
+
+.gs9-gap-who.is-under {
+  margin-top: 6px;
+  transform: none;
+}
+
+.gs9-gap-at {
+  margin-left: 6px;
+  color: #ffb3a3;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: var(--fw-display);
+  font-size: clamp(15px, 2.1vmin, 18px);
+  transform: translateY(-50%);
+}
+
+.gs9-gap-at.is-left {
+  margin: 0 6px 0 0;
+}
+
+/* ---- the row: what beating them opens ---- */
+.gs9-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 48px;
+  padding: 8px var(--sp-4);
+}
+
+.gs9-row > .gs9-i {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--c-gift);
+}
+
+.gs9-row > .gs9-medal {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.gs9-row-t {
+  margin: 0;
+  padding-bottom: 0.06em;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: var(--fw-display);
+  font-size: clamp(17px, calc(var(--u) * 1.2), 22px);
+  line-height: 1.15;
+}
+
 .gs9-got-art.is-gift > .gs9-i {
   color: var(--c-gift);
 }
@@ -170,6 +344,13 @@
 .gs9-go > .gs9-i {
   width: 0.78em;
   height: 0.78em;
+}
+
+/* (The key is a note beside the verb: at the verb's own size it took a third of the button and broke the reason onto a
+   third line.) */
+.gs9-go > .gs-kbd:not(.gs-pad-btn) {
+  flex: none;
+  font-size: clamp(13px, 2vmin, 16px);
 }
 
 .gs9-go-t {
@@ -235,19 +416,22 @@
   padding: 0 16px 0 13px;
 }
 
-.gs9-gifts {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3em;
-  color: var(--c-gift);
+.gs9-res-word {
   font-size: var(--fs-l);
   font-weight: var(--fw-label);
   white-space: nowrap;
 }
 
-.gs-tm-ico .gs9-gifts .gs9-i {
-  width: 1em;
-  height: 1em;
+.gs9-det-p.is-paid {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.gs9-det-p.is-paid .gs9-i {
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--c-gift);
 }
 
 .gs9-res-icons .gs-tm-ico:focus-visible {
@@ -274,6 +458,33 @@
   --from-y: 0px;
 }
 
+/* (The race is told as it was ridden: the lines run down the mountain, then the bad stretch lights.) */
+.gs9-story.is-playing .gs9-gap.is-on .gs9-gap-lines {
+  animation: gs9-gap-draw 620ms var(--ease-out) both;
+}
+
+.gs9-story.is-playing .gs9-gap.is-on :is(.gs9-gap-band, .gs9-gap-dot, .gs9-gap-at) {
+  animation: gs9-gap-lit 220ms 420ms ease-out both;
+}
+
+@keyframes gs9-gap-draw {
+  from {
+    clip-path: inset(-20% 100% -20% 0);
+  }
+  to {
+    clip-path: inset(-20% -4% -20% 0);
+  }
+}
+
+@keyframes gs9-gap-lit {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .gs9-story.is-done [data-beat] {
   opacity: 1;
   animation: none;
@@ -284,7 +495,8 @@
     opacity: 1;
   }
 
-  .gs9-story [data-beat].is-on {
+  .gs9-story [data-beat].is-on,
+  .gs9-story.is-playing .gs9-gap.is-on :is(.gs9-gap-lines, .gs9-gap-band, .gs9-gap-dot, .gs9-gap-at) {
     animation: none;
   }
 }
@@ -419,7 +631,9 @@
     background: linear-gradient(180deg, rgba(18, 25, 51, 0.6) 0%, rgba(18, 25, 51, 0.2) 20%, rgba(18, 25, 51, 0) 32%, rgba(18, 25, 51, 0) 48%, rgba(18, 25, 51, 0.6) 66%, rgba(18, 25, 51, 0.84) 100%);
   }
 
+  /* (The way back stands over the words, by the thumb that opened it: top left, and Share at the other edge.) */
   .gs9-mo {
+    top: calc(var(--st) + clamp(48px, 7.2vmin, 56px) + var(--sp-3));
     right: var(--sr);
     width: auto;
     max-width: none;
@@ -427,6 +641,12 @@
 
   .gs9-mo-fig {
     font-size: clamp(64px, 22vw, 150px);
+  }
+
+  .gs9-mo-fig.is-duel {
+    font-size: clamp(38px, 11.8vw, 92px);
+    white-space: normal;
+    text-wrap: balance;
   }
 
   .gs9-mo.is-wreck .gs9-mo-fig {
@@ -439,7 +659,6 @@
 
   .gs9-col {
     left: var(--sl);
-    bottom: calc(var(--sb) + clamp(48px, 7.2vmin, 56px) + var(--sp-3));
     width: auto;
   }
 
@@ -456,13 +675,20 @@
   }
 
   .gs9-res-icons {
-    top: auto;
     left: var(--sl);
-    bottom: var(--sb);
   }
 
-  /* (Home by the edge, your run at the other, the garage between.) */
-  .gs9-res-icons > :last-child:not(:first-child) {
+  .gs9-res-word {
+    display: none;
+  }
+
+  .gs9-res-icons .gs-tm-ico.has-n {
+    display: grid;
+    width: clamp(48px, 7.2vmin, 56px);
+    padding: 0;
+  }
+
+  .gs9-res-icons > :nth-child(2) {
     margin-left: auto;
   }
 
@@ -497,6 +723,25 @@
   .gs9-got-art {
     width: 48px;
     height: 48px;
+  }
+
+  .gs9-got-art.is-sled {
+    width: 96px;
+    height: 72px;
+  }
+
+  .gs9-gap {
+    gap: 4px;
+    padding: 10px var(--sp-3);
+  }
+
+  .gs9-gap-plot {
+    height: 64px;
+  }
+
+  .gs9-row {
+    min-height: 40px;
+    padding: 6px var(--sp-3);
   }
 
   .gs9-go {

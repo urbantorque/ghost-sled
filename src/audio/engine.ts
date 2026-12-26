@@ -193,7 +193,9 @@ export type UiSound =
   | 'results-mallet'
   /** Round 9, the shop lane: a gift opened in the garage, and a tier fitted to a sled. */
   | 'gift-open'
-  | 'tier-fit';
+  | 'tier-fit'
+  /** DECISIONS 525: a blizzard's bolt, heard a second after it is seen. */
+  | 'thunder';
 
 type MuteReason = 'sdk' | 'ad' | 'hidden' | 'user';
 

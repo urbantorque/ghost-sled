@@ -113,7 +113,7 @@ export function stageDress(biome: BiomeId): readonly [Dress, Dress, Dress] {
  * side only (seaward is the cliff). Gablefall: on a house front over the street, where a house stands (at its eave,
  * so its flag hangs clear of a rider's head in the street).
  */
-function spotAt(c: Course, z: number, side: -1 | 1, out: number, ground: (x: number, z: number) => number): { x: number; y: number } | null {
+export function spotAt(c: Course, z: number, side: -1 | 1, out: number, ground: (x: number, z: number) => number): { x: number; y: number } | null {
   switch (c.biome) {
     case 'oldrun': {
       const t = trackAt(c, z);

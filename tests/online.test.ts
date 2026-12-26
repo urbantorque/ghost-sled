@@ -4,7 +4,7 @@ import { cupChaos } from '../src/game/cup';
 import { pickField } from '../src/game/field';
 import { Online, RIDER_KEY, keepMine, onlineFor, readMine, riderToken } from '../src/platform/online';
 import { runBot } from '../src/bot/bot';
-import { dailySeed } from '../src/sim/mountains';
+import { dailyMountain } from '../src/sim/mountains';
 import { recordFromString, recordToString, type RunRecord } from '../src/sim/replay';
 import { handle } from '../server/service';
 import { memoryStore, type Store } from '../server/store';
@@ -16,10 +16,11 @@ const DAY = '2026-12-21';
 const ORIGIN = 'https://sled.example';
 const NOON = new Date(`${DAY}T12:00:00Z`);
 
-/** A real finish of the day's mountain, in the day's weather, by the bot. */
+/** A real finish of the day's race, on its hill and its sled, by the bot. */
 const finishOf = (day: string): RunRecord => {
+  const race = dailyMountain(day);
   for (let k = 1; k < 20; k++) {
-    const { record, sim } = runBot(dailySeed(day), dailyChaos(day), { skill: 0.7, seed: k, sled: 0, name: 'Vesper Lane' }, 60 * 60 * 5, undefined, { window: true, core: 2 });
+    const { record, sim } = runBot(race.seed, dailyChaos(day), { skill: 0.7, seed: k, sled: race.sled, name: 'Vesper Lane' }, 60 * 60 * 5, undefined, { window: true, core: 3 });
     if (sim.finished) return record;
   }
   throw new Error('no bot finished the day');
@@ -73,7 +74,7 @@ describe('a short link', () => {
 });
 
 describe('the Daily board', () => {
-  it("runs one race a day: the day's own weather, whoever asks", () => {
+  it("runs one race a day: clear, with the day's own number, whoever asks", () => {
     expect(dailyChaos(DAY)).toEqual(dailyChaos(DAY));
     expect(new Set(['2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23'].map((d) => dailyChaos(d).seed)).size).toBe(4);
   });
@@ -109,15 +110,16 @@ describe('the Daily board', () => {
     expect(names.size).toBe(2);
   });
 
-  it("refuses another day's run, other weather, a wreck, and a day that is over", async () => {
+  it("refuses another day's run, another sled, other weather, a wreck, and a day that is over", async () => {
     const { online } = service();
     const tok = 'd'.repeat(32);
     expect(boardRefuses(finish, DAY)).toBeNull();
-    expect(boardRefuses(finish, '2026-12-22')).toBe('course');
-    expect(boardRefuses({ ...finish, chaos: cupChaos('2026-W52') }, DAY)).toBe('weather');
+    expect(boardRefuses(finish, '2026-12-22')).toBe('race');
+    expect(boardRefuses({ ...finish, sled: (finish.sled + 1) % 6 }, DAY)).toBe('race');
+    expect(boardRefuses({ ...finish, chaos: cupChaos('2026-W52') }, DAY)).toBe('race');
     expect(boardRefuses({ ...finish, ticks: BOARD_MAX_TICKS + 1 }, DAY)).toBe('long');
     // (A run without the big walls rode another mountain: DECISIONS 507.)
-    expect(boardRefuses({ ...finish, big: undefined }, DAY)).toBe('rules');
+    expect(boardRefuses({ ...finish, tracks: undefined }, DAY)).toBe('rules');
     expect(await online.post(DAY, boardRecord({ ...finish, inputs: finish.inputs.slice(0, 3) }), tok)).toBeNull();
     const late = service(memoryStore(), new Date('2026-12-22T09:00:00Z'));
     expect(await late.online.post(DAY, boardRecord(finish), tok)).toBeNull();
@@ -162,7 +164,7 @@ describe('the Daily board', () => {
     };
     const bots = Array.from({ length: 80 }, (_, k) => at(`Bot ${k}`, 110 + k));
     const people = [at('Rider 1111', 146.5), at('Rider 2222', 150.5), at('Rider 3333', 60)];
-    const ask = (real?: ReadonlySet<string>) => pickField({ pool: [...bots, ...people], real, kind: 'daily', mood: finish.chaos.mood, event: finish.chaos.event, count: 5, anchor: 150, recent: [150, 150, 150], seed: 7, bestScore: 0, you: null, grudge: null, friend: null, key: `daily:${DAY}` });
+    const ask = (real?: ReadonlySet<string>) => pickField({ pool: [...bots, ...people], real, kind: 'daily', mood: finish.chaos.mood, event: finish.chaos.event, count: 5, anchor: 150, recent: [150, 150, 150], seed: 7, bestScore: 0, you: null, grudge: null, friend: null, key: `daily:${DAY}`, finishZ: Math.floor(finish.distance) });
     const field = ask(new Set(people.map((g) => g.record)));
     expect(field).toHaveLength(5);
     expect(field.map((f) => f.name)).toEqual(expect.arrayContaining(['Rider 1111', 'Rider 2222']));

@@ -3,7 +3,7 @@ import { firstRunOf } from './charmpool';
 
 // The short first run (21 December 2026, the owner's word: "Shorten first run"). Pinecrest is 4,500 m, and a weak
 // rider's first go at it took five to six minutes: longer than most people give a game they have just opened. So a
-// save's very first run ends at the first stage line, 1,450 m down, with the finish the whole mountain has: the arch,
+// save's very first run ends at the first stage line, 1,758 m down, with the finish the whole mountain has: the arch,
 // the confetti, a place among the ghosts at that line. The second run is the whole mountain.
 //
 // It is a race of its own and not Pinecrest finished: it opens no mountain, sets no best time, keeps no ghost of you and
@@ -27,8 +27,8 @@ export const SHORT_STAGE = 0;
  *  six on 16 and within a second of the next rider on half, the novice 2nd or 3rd, the skilled pilots first. */
 export const SHORT_OPEN_M = 20;
 
-/** Its line, metres: the riders of its field are ones who reach it without a fall (field.ts cleanTo). */
-export const SHORT_LINE_M = 1450;
+/** Its line, metres (the big wall it ends on is a stretch longer than the 1,450 m it was, DECISIONS 516): the riders of its field are ones who reach it without a fall (field.ts cleanTo). */
+export const SHORT_LINE_M = 1758;
 
 /** Metres a rider's ghost is lifted at `z` over the great ramp, `v` its speed (m/s): up the ramp's face, then a flight
  *  off its lip, measured from the ground its record rode. */

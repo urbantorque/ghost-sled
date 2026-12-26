@@ -44,7 +44,8 @@ const v3 = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
 /** The rider on the stand at the origin, facing -z (the door and the yard are behind it, +z). */
 const SHOTS: Record<PlaceShot, Shot> = {
   home: { pos: v3(-3.2, 2.2, -4.7), look: v3(0.1, 1.25, 0.2), fov: 48 },
-  sled: { pos: v3(-3.0, 1.62, -4.1), look: v3(0, 0.98, 0.1), fov: 39 },
+  // (Room over the hat: a sled on the stand seats the rider highest of all.)
+  sled: { pos: v3(-3.0, 1.64, -4.1), look: v3(0, 1.12, 0.1), fov: 42 },
   hatBack: { pos: v3(0.9, 2.6, 3.9), look: v3(0, 1.72, 0), fov: 36 },
   hatFront: { pos: v3(-0.8, 2.5, -3.9), look: v3(0, 1.72, 0), fov: 36 },
   scarf: { pos: v3(1.4, 2.1, 3.9), look: v3(0, 1.22, 0.1), fov: 44 },

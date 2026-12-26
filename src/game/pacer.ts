@@ -223,6 +223,47 @@ export function slowMap(frames: Float32Array, samples: number, pace: number, end
   return map;
 }
 
+/** One of a rider's slips, in its own ticks. */
+export interface Slip {
+  from: number;
+  to: number;
+}
+/** The stretch of its own run a slip is spread over, ticks. */
+const SLIP_LEN = 42;
+/** The shares of a run the slips stand between. */
+const SLIP_AT = [0.12, 0.86] as const;
+
+/** A rider who slips (gates.ts: after three losses to one of The Twelve): its clock as it was (`map`, or its steady pace),
+ *  with `n` falls of `each` seconds let into it, on the ground, spread down the run. Presentation only: the record is as it
+ *  was, and the rider still reaches the line, that much later. */
+export function slipMap(map: Float32Array | null, frames: Float32Array, samples: number, pace: number, end: number, n: number, each: number, seed: number): { map: Float32Array; slips: Slip[] } {
+  const last = Math.min(samples, Math.ceil(end / SAMPLE_EVERY));
+  const long = Math.max(2, Math.round(SLIP_LEN / SAMPLE_EVERY));
+  const down = (i: number): boolean => {
+    for (let k = i - 2; k < i + long * 3; k++) if (k < 0 || k >= last || (frames[k * FRAME_STRIDE + F_FLAGS] & FLAG_GROUNDED) === 0) return false;
+    return true;
+  };
+  const at: number[] = [];
+  for (let k = 0; k < n; k++) {
+    // (Where in its own share of the run: the same rider slips at the same places until it is beaten.)
+    const h = Math.imul((seed ^ ((k + 1) * 0x9e3779b1)) >>> 0, 0x85ebca6b) >>> 0;
+    const u = SLIP_AT[0] + ((k + 0.25 + (0.5 * h) / 4294967296) / n) * (SLIP_AT[1] - SLIP_AT[0]);
+    const want = Math.round(u * last);
+    let found = -1;
+    for (let d = 0; d < last / n / 2 && found < 0; d++) for (const i of [want + d, want - d]) if (found < 0 && down(i) && at.every((x) => Math.abs(x - i) > long * 4)) found = i;
+    if (found >= 0) at.push(found);
+  }
+  const out = new Float32Array(samples + 1);
+  // (Fewer places to fall than falls: each costs more, and the time is still the one asked for.)
+  const cost = at.length ? (each * 60 * n) / at.length : 0;
+  let more = 0;
+  for (let i = 0; i < samples; i++) {
+    for (const s of at) if (i >= s && i < s + long) more += (cost / long) * (1 - Math.cos((2 * Math.PI * (i - s + 0.5)) / long));
+    out[i + 1] = (map ? map[i + 1] : ((i + 1) * SAMPLE_EVERY) / pace) + more;
+  }
+  return { map: out, slips: at.sort((a, b) => a - b).map((s) => ({ from: s * SAMPLE_EVERY, to: (s + long) * SAMPLE_EVERY })) };
+}
+
 /** Its own tick at a tick of the race, on a slowMap. */
 export function ownOnMap(map: Float32Array, played: number, pace: number): number {
   const n = map.length - 1;

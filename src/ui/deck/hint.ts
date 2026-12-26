@@ -18,7 +18,8 @@ export const HINT = {
   'hint.back.touch': 'Drag back on course',
   'hint.back.pad': 'Steer back on course',
   // Crouch, on the first straight: holding the button tucks the rider and the sled runs faster.
-  'hint.crouch': 'Hold to crouch',
+  // (DECISIONS 523: "Hold to crouch" gave no reason to.)
+  'hint.crouch': 'Hold to go faster',
   // Jump, from a second before a lip while the button is held.
   'hint.jump': 'Release to jump',
   // (Done, each lesson is ticked and says no more: the greenlight review cut "Good jump" and "Crouching is faster".)
@@ -28,6 +29,13 @@ export const HINT = {
   'hint.boost.mouse': 'Right-click to boost',
   'hint.boost.touch': 'Tap here to boost',
   'hint.boost.pad': 'Press to boost',
+  // With a power in the lantern the same key fires it: what the press does, by its picture (DECISIONS 522).
+  'hint.power.wave.keys': 'Start an avalanche',
+  'hint.power.wave.touch': 'Tap for an avalanche',
+  'hint.power.wings.keys': 'Take off',
+  'hint.power.wings.touch': 'Tap to take off',
+  'hint.power.wall.keys': 'Climb the next wall',
+  'hint.power.wall.touch': 'Tap to climb walls',
   // (Round 11, clear4: said once, as the boost it taught fires and a cell goes out: both readers asked whether the boost
   // had spent the save the lantern's card had just named.)
   // (After reading 2: shorter, "Boosting spends a save" ran over the combo's figure at 907 px; the key cap says what costs.)
@@ -57,6 +65,8 @@ export const HINT = {
   'hint.charm': 'Follow a gold disc',
   // (22 December 2026, DECISIONS 504: the signature move, as the first lit wall comes up.)
   'hint.wall': 'Ride up the wall',
+  // (DECISIONS 527: the ghosts' tracks, to a rider on the open snow beside one: the review asked the first ride to say why.)
+  'hint.tracks': 'Tracks are faster',
   // The first combo worth keeping (from run 1, once its three lessons are done): what keeps it growing and what loses
   // it, with the combo's clock as its glyph.
   // (Round 11, clear3: "Keep moving" read as about the sled, always moving, and the clock beside it as the race's. Then
@@ -69,7 +79,7 @@ export const HINT = {
   // (The lamplit line's and the ghosts' gift's tips are the mech1 lane's words: src/ui/deck/mech.ts, tip.*.)
   // The thumbs' rings on a touch screen, while no lesson is up and the zone has not been used.
   'hint.ring.drag': 'Drag to steer',
-  'hint.ring.hold': 'Hold to crouch',
+  'hint.ring.hold': 'Hold to go faster',
   // Read out with a key's glyph (the glyph itself is drawn).
   'hint.key.left': 'Left arrow',
   'hint.key.right': 'Right arrow',

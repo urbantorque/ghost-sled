@@ -1,5 +1,6 @@
 import type { HintKind, LessonState, ScreenRect } from './contract';
 import type { InputMode } from '../game/input';
+import { POWER } from '../sim/core';
 import { th } from './deck/hint';
 import { tm } from './deck/mech';
 import { tk } from './deck/keys';
@@ -37,20 +38,22 @@ import { HINT_TIMING } from './timing';
 // layout where the browser says it (KeyA is Q on an AZERTY keyboard).
 
 /** The lesson a hint kind teaches (the kinds keep their save keys). */
-type Lesson = 'steer' | 'crouch' | 'jump' | 'boost' | 'land' | 'drift' | 'spin' | 'flip' | 'draft' | 'charm' | 'wall' | 'line' | 'lineMissed' | 'gift' | 'combo' | 'lights';
-const LESSON: Record<HintKind, Lesson> = { steer: 'steer', back: 'steer', crouch: 'crouch', pop: 'jump', boostPop: 'jump', dash: 'boost', stomp: 'land', drift: 'drift', spin: 'spin', flip: 'flip', flipSpin: 'flip', draft: 'draft', charm: 'charm', wall: 'wall', line: 'line', lineMissed: 'lineMissed', gift: 'gift', combo: 'combo', lights: 'lights' };
+type Lesson = 'steer' | 'crouch' | 'jump' | 'boost' | 'land' | 'drift' | 'spin' | 'flip' | 'draft' | 'charm' | 'wall' | 'tracks' | 'line' | 'lineMissed' | 'gift' | 'combo' | 'lights';
+const LESSON: Record<HintKind, Lesson> = { steer: 'steer', back: 'steer', crouch: 'crouch', pop: 'jump', boostPop: 'jump', dash: 'boost', stomp: 'land', drift: 'drift', spin: 'spin', flip: 'flip', flipSpin: 'flip', draft: 'draft', charm: 'charm', wall: 'wall', tracks: 'tracks', line: 'line', lineMissed: 'lineMissed', gift: 'gift', combo: 'combo', lights: 'lights' };
 /** Round 11 (clear4): the tips that point at the lantern: the boost's, and the lights' ("Gold lights fill it"). */
 const AT_LANTERN = (k: HintKind | null): boolean => k === 'dash' || k === 'lights';
 export type Way = 'keys' | 'mouse' | 'touch' | 'pad';
 export type { Lesson };
 export const wayOf = (m: InputMode): Way => (m === 'keyboard' ? 'keys' : m === 'gamepad' ? 'pad' : m);
 
-/** A lesson's words in the way the player is playing. */
-export function lessonWords(kind: HintKind, mode: InputMode): string {
+/** A lesson's words in the way the player is playing; `power`: the one waiting in the lantern, which the boost's key uses
+ *  (DECISIONS 522: a key and "Avalanche" said nothing of what the press does). */
+export function lessonWords(kind: HintKind, mode: InputMode, power = -1): string {
   const l = LESSON[kind];
   const w = wayOf(mode);
   // (Round 11, clear5: the way back to the course, with the steer lesson's keys and thumb.)
   if (kind === 'back') return th(`hint.back.${w}`);
+  if (l === 'boost' && power >= 0) return th(`hint.power.${power === POWER.wave ? 'wave' : power === POWER.wings ? 'wings' : 'wall'}.${w === 'touch' ? 'touch' : 'keys'}`);
   switch (l) {
     case 'steer':
     case 'boost':
@@ -71,7 +74,7 @@ export function lessonWords(kind: HintKind, mode: InputMode): string {
 }
 
 /** Which thumb a touch lesson uses: the left (drag) or the right (hold), or neither (it stands elsewhere). */
-const THUMB: Record<Lesson, 'l' | 'r' | null> = { steer: 'l', spin: 'l', crouch: 'r', jump: 'r', land: 'r', flip: 'r', drift: 'r', boost: null, draft: null, charm: null, wall: null, line: null, lineMissed: null, gift: null, combo: null, lights: null };
+const THUMB: Record<Lesson, 'l' | 'r' | null> = { steer: 'l', spin: 'l', crouch: 'r', jump: 'r', land: 'r', flip: 'r', drift: 'r', boost: null, draft: null, charm: null, wall: null, tracks: null, line: null, lineMissed: null, gift: null, combo: null, lights: null };
 
 // ---------------------------------------------------------------- the player's own keyboard
 
@@ -84,7 +87,7 @@ const glyph = (name: IconName, cls = ''): HTMLElement => icon(name, `gs10-g${cls
 
 /** A lesson's glyphs in the way the player plays (the "How to ride" sheet draws the same: howto.ts). */
 export function glyphs(l: Lesson, w: Way): HTMLElement[] {
-  if (l === 'draft' || l === 'gift') return [glyph('ghost', 'is-ghost')];
+  if (l === 'draft' || l === 'gift' || l === 'tracks') return [glyph('ghost', 'is-ghost')];
   if (l === 'charm') return [glyph('carried', 'is-gold')];
   if (l === 'wall') return [glyph('wall', 'is-gold')];
   if (l === 'line' || l === 'lineMissed') return [glyph('lantern', 'is-lamp')];
@@ -114,10 +117,10 @@ export function glyphs(l: Lesson, w: Way): HTMLElement[] {
 }
 
 /** The lesson's pill: its glyphs, then its verb. Steer on keys says which key goes which way, either side of the verb. */
-function pill(kind: HintKind, mode: InputMode): HTMLElement {
+function pill(kind: HintKind, mode: InputMode, power = -1): HTMLElement {
   const l = LESSON[kind];
   const w = wayOf(mode);
-  const words = h('span', 'gs10-verb', lessonWords(kind, mode));
+  const words = h('span', 'gs10-verb', lessonWords(kind, mode, power));
   const el = h('div', `gs10-lesson is-${l} is-${w}`);
   if (l === 'steer' && w === 'keys') {
     const left = h('span', 'gs10-glyphs', kbd(keyOf('KeyA')), kbdIcon('arrowL', th('hint.key.left')));
@@ -202,7 +205,7 @@ export class Hint {
     this.mode = mode;
     this.draw(true, done && done === was ? done : null);
     // (Emptied when nothing is up, so the same lesson shown again is read out again.)
-    this.said.textContent = kind ? (LESSON[kind] === 'boost' ? `${lessonWords(kind, mode)}. ${th('hint.boost.done')}.` : lessonWords(kind, mode)) : '';
+    this.said.textContent = kind ? (LESSON[kind] === 'boost' ? `${lessonWords(kind, mode, this.state.power)}. ${th('hint.boost.done')}.` : lessonWords(kind, mode)) : '';
   }
 
   /** Whether a run is ridden, and which touch zones the player has used (each ring wears its word until then). */
@@ -212,7 +215,10 @@ export class Hint {
     const n = !this.kind && s.riding && this.mode === 'touch' ? (s.drag ? 0 : 1) + (s.hold ? 0 : 1) : 0;
     const words = n === 0 || voice.state(ringsAsk(n));
     const o = this.state;
-    if (o.riding === s.riding && o.drag === s.drag && o.hold === s.hold && words === this.ringWords) return;
+    if (o.riding === s.riding && o.drag === s.drag && o.hold === s.hold && words === this.ringWords && ((o.power ?? -1) === (s.power ?? -1) || this.kind !== 'dash')) {
+      o.power = s.power;
+      return;
+    }
     this.state = { ...s };
     this.ringWords = words;
     this.draw(false);
@@ -277,7 +283,7 @@ export class Hint {
     const touch = this.mode === 'touch';
     if (!touch) {
       if (!k) return null;
-      const p = pill(k, this.mode);
+      const p = pill(k, this.mode, this.state.power);
       // (Round 11: the boost's tip hangs under the lantern, its caret up at it: placeUnderLantern.)
       const lane = h('div', `gs10-lane${LESSON[k] === 'steer' ? '' : AT_LANTERN(k) ? ' is-lantern' : ' is-side'}`, p);
       lane.setAttribute('aria-hidden', 'true');
@@ -315,7 +321,7 @@ export class Hint {
     if (showL) root.append((spotL = spot('l', thumb === 'l' || l === 'drift')));
     if (showR) root.append((spotR = spot('r', thumb === 'r')));
     if (k && l) {
-      const p = pill(k, 'touch');
+      const p = pill(k, 'touch', this.state.power);
       els.push(p);
       if (thumb) {
         const at = thumb === 'l' ? spotL : spotR;

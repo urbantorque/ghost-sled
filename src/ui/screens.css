@@ -37,6 +37,18 @@
   --veil: linear-gradient(112deg, #100c3a 0%, #33247e 48%, #7a5cc0 82%, #f2b84a 100%);
 }
 
+.gs-t-veil.v-oldrun {
+  --veil: linear-gradient(112deg, #1f1a4e 0%, #5a4a86 48%, #e8955c 100%);
+}
+
+.gs-t-veil.v-gullhaven {
+  --veil: linear-gradient(112deg, #1c2740 0%, #40506e 52%, #d9b27c 100%);
+}
+
+.gs-t-veil.v-gablefall {
+  --veil: linear-gradient(112deg, #2b3350 0%, #6f7391 52%, #d8c3b4 100%);
+}
+
 .gs-t-veil.v-daily {
   --veil: linear-gradient(112deg, #0f2a4e 0%, #1c5a86 48%, #55c9bb 100%);
 }
@@ -49,9 +61,55 @@
 .gs-t-veil-slab {
   position: absolute;
   inset: -12% -34%;
+  overflow: hidden;
   background: var(--veil);
   transform: translateX(-132%) skewX(-14deg);
   will-change: transform;
+}
+
+/* The picture stands still on the screen while the slab crosses it (DECISIONS 526): its box undoes the slab's own move,
+   beat for beat, so the slab is a window that slides over it. */
+.gs-t-veil-still {
+  position: absolute;
+  inset: 0;
+  transform: skewX(14deg) translateX(132%);
+  will-change: transform;
+}
+
+/* (The screen's own box inside the slab's: 100 of its 168 and 124 hundredths. The words are in it too, so the slab's edge
+   uncovers the title's name letter by letter where the same name stood.) */
+.gs-t-veil-screen {
+  position: absolute;
+  top: 9.677%;
+  left: 20.238%;
+  width: 59.524%;
+  height: 80.645%;
+}
+
+.gs-t-veil-pic {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 56% 50%;
+}
+
+.gs-t-veil-screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, rgba(18, 25, 51, 0.74), rgba(18, 25, 51, 0.36) 26%, rgba(18, 25, 51, 0) 52%),
+    linear-gradient(to bottom, rgba(18, 25, 51, 0.34), rgba(18, 25, 51, 0) 20%);
+}
+
+.gs-t-veil.is-in .gs-t-veil-still {
+  animation: gs-veil-still-in 260ms cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+
+.gs-t-veil.is-out .gs-t-veil-still {
+  animation: gs-veil-still-out 460ms cubic-bezier(0.6, 0, 0.3, 1) both;
 }
 
 .gs-t-veil.is-in .gs-t-veil-slab {
@@ -63,41 +121,52 @@
 }
 
 .gs-t-veil-txt {
+  --soft: 0 2px 14px rgba(18, 25, 51, 0.72), 0 1px 3px rgba(18, 25, 51, 0.6);
   position: absolute;
-  top: 26%;
-  right: clamp(24px, 6vw, 96px);
+  bottom: var(--sb);
+  left: var(--sl);
   display: grid;
-  justify-items: end;
-  gap: 6px;
-  max-width: 54%;
-  text-align: right;
-  opacity: 0;
+  justify-items: start;
+  max-width: calc(100% - var(--sl) - var(--sr));
+  z-index: 1;
 }
 
-.gs-t-veil.is-in .gs-t-veil-txt {
-  animation: gs-veil-txt-in 300ms var(--out) 120ms both;
-}
-
-.gs-t-veil.is-out .gs-t-veil-txt {
-  animation: gs-veil-txt-out 220ms ease both;
-}
-
+/* (As the title sets them, title.css .gs-tm-name and .gs-tm-line.) */
 .gs-t-veil-name {
-  font-size: clamp(40px, 7.4vw, 104px);
+  margin-left: -0.04em;
   font-family: var(--display);
   font-style: italic;
-  font-weight: 900;
-  letter-spacing: -0.01em;
-  line-height: 0.92;
-  text-transform: uppercase;
-  text-shadow: 0.045em 0.04em 0 rgba(18, 25, 51, 0.5);
-  text-wrap: balance;
+  font-weight: var(--fw-display);
+  font-size: clamp(52px, min(8.8vw, 17vmin), 148px);
+  line-height: var(--lh-tight);
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  text-shadow: var(--soft);
 }
 
 .gs-t-veil-line {
-  font-size: clamp(15px, calc(var(--u) * 1.2), 22px);
-  font-weight: 750;
-  text-shadow: var(--halo-tight);
+  font-weight: var(--fw-label);
+  font-size: clamp(17px, 2.9vmin, 24px);
+  line-height: var(--lh-text);
+  text-shadow: var(--soft);
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .gs-t-veil-screen::after {
+    background:
+      linear-gradient(to top, rgba(18, 25, 51, 0.92), rgba(18, 25, 51, 0.66) 24%, rgba(18, 25, 51, 0.34) 36%, rgba(18, 25, 51, 0) 52%),
+      linear-gradient(to bottom, rgba(18, 25, 51, 0.4), rgba(18, 25, 51, 0) 18%);
+  }
+
+  .gs-t-veil-name {
+    font-size: clamp(48px, 17.4vw, 132px);
+  }
+}
+
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+  .gs-t-veil-name {
+    font-size: clamp(44px, 15vmin, 72px);
+  }
 }
 
 /* Round 10 (DECISIONS 426): under the line, how far the compile under the veil has got, once the wait runs past the
@@ -107,8 +176,8 @@
 .gs-t-veil-bar {
   display: block;
   width: min(240px, 36vw);
-  height: 5px;
-  margin-top: 8px;
+  height: 4px;
+  margin-top: 5px;
   overflow: hidden;
   border-radius: var(--r-pill);
   background: rgba(18, 25, 51, 0.3);
@@ -153,25 +222,21 @@
   }
 }
 
-@keyframes gs-veil-txt-in {
+@keyframes gs-veil-still-in {
   from {
-    opacity: 0;
-    transform: translateX(-36px);
+    transform: skewX(14deg) translateX(132%);
   }
   to {
-    opacity: 1;
-    transform: none;
+    transform: skewX(14deg) translateX(0);
   }
 }
 
-@keyframes gs-veil-txt-out {
+@keyframes gs-veil-still-out {
   from {
-    opacity: 1;
-    transform: none;
+    transform: skewX(14deg) translateX(0);
   }
   to {
-    opacity: 0;
-    transform: translateX(48px);
+    transform: skewX(14deg) translateX(-132%);
   }
 }
 
@@ -203,26 +268,13 @@
       'bar';
   }
 
-  .gs-t-veil-txt {
-    top: 30%;
-    right: 0;
-    left: 0;
-    justify-items: center;
-    max-width: none;
-    padding: 0 20px;
-    text-align: center;
-  }
-
-  .gs-t-veil-name {
-    font-size: clamp(38px, 13vw, 72px);
-  }
 }
 
 /* ------------------------------------------------------------------ Reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
   .gs-t-veil .gs-t-veil-slab,
-.gs-t-veil .gs-t-veil-txt {
+  .gs-t-veil .gs-t-veil-still {
     animation: none;
   }
 }

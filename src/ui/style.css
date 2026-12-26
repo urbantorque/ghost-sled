@@ -569,144 +569,6 @@
   opacity: 0;
 }
 
-.gs-next {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  height: var(--race-h);
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 180ms ease, visibility 0s linear 180ms;
-}
-
-.gs-next.is-on {
-  opacity: 1;
-  visibility: visible;
-  transition: opacity 180ms ease, visibility 0s;
-}
-
-/* Kind-coloured text (rose for the grudge) sits on the denser panel so it keeps 4.5:1 over snow. */
-.gs-next {
-  min-width: 0;
-  background: var(--panel-solid);
-  gap: 0.5em;
-  padding: 0 0.28em 0 0.7em;
-  box-shadow: inset 0 0 0 1px var(--k-a), var(--shadow);
-  font-weight: 800;
-}
-
-.gs-next-ico {
-  position: relative;
-  display: grid;
-  flex: none;
-  overflow: hidden;
-  color: var(--k);
-}
-
-.gs-next-ico .gs-i {
-  grid-area: 1 / 1;
-  width: 1.3em;
-  height: 1.3em;
-}
-
-.gs-next-name {
-  max-width: 9em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The gap (contract C12): a positive number of metres and a word, the word a step smaller, in the
-   ghost's kind colour (mint for pool ghosts, rose for the grudge, gold-white for your best). "6 m
-   ahead" is a target, a solid chip with ink type; "6 m behind" is your lead over it, the same colour
-   as an outlined chip. Never a bare sign, a lone triangle or a chevron. The spans are inline on one
-   baseline; the chip's own line height centres them. */
-.gs-next-gap {
-  --gh: calc(var(--race-h) - 8px);
-  display: inline-block;
-  height: var(--gh);
-  padding: 0 0.78em 0 0.66em;
-  border-radius: var(--r-pill);
-  font-family: var(--display);
-  font-style: italic;
-  font-weight: 900;
-  line-height: var(--gh);
-  white-space: nowrap;
-}
-
-.gs-next-gap > * {
-  line-height: 1;
-}
-
-.gs-next-n {
-  font-size: 1.1em;
-  letter-spacing: -0.01em;
-}
-
-.gs-next-u {
-  font-size: max(12px, 0.82em);
-}
-
-.gs-next-w {
-  font-size: max(12px, 0.78em);
-  font-weight: 850;
-  letter-spacing: 0.01em;
-}
-
-.gs-next.is-ahead .gs-next-gap {
-  background: var(--k);
-  color: var(--ink);
-}
-
-.gs-next.is-behind .gs-next-gap,
-.gs-next.is-even .gs-next-gap {
-  background: var(--k-b);
-  box-shadow: inset 0 0 0 1.5px var(--k-a);
-  color: var(--k);
-}
-
-/* Rose type on the 14% rose tint fell to about 4.1:1 where the pill's see-through 6% met white snow;
-   a 6% tint keeps the grudge's "6 m behind" at 4.5:1 (mint and gold-white clear it with room). */
-.gs-next.k-grudge:is(.is-behind, .is-even) .gs-next-gap {
-  background: rgba(255, 90, 122, 0.06);
-}
-
-.gs-next.is-even :is(.gs-next-n, .gs-next-u) {
-  display: none;
-}
-
-/* Your own best run reads "Your best" in gold-white wherever it shows (contract C7), passed or not. */
-.gs-next.k-you .gs-next-name {
-  color: var(--you);
-}
-
-/* A line with no ghost name ("1 more ghost opens Frostfang Glacier") is just its words. */
-.gs-next-name:empty {
-  display: none;
-}
-
-/* The friend whose challenge link this run answers: a small mint "vs" badge after the name, the same
-   badge as its row on the results card. It stays with the name through a pass flash. */
-.gs-next-vs {
-  display: none;
-  flex: none;
-  padding: 0 0.5em;
-  border-radius: var(--r-pill);
-  box-shadow: inset 0 0 0 1.5px var(--ghost);
-  color: var(--ghost);
-  font-size: max(12px, 0.7em);
-  font-family: var(--display);
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  line-height: 1.6;
-  text-transform: uppercase;
-}
-
-.gs-next.is-friend .gs-next-vs {
-  display: inline-block;
-}
-
 /* The avalanche unit (contract C2): the WebGL rear-view mirror with an AVALANCHE tab on its top edge
    and the danger meter set into its bottom edge, one compact cold unit hung in the top-right corner
    under the gifts and pause, off the centre column: there the rider meets the low sun, and the
@@ -757,14 +619,13 @@
 /* Portrait chase: the meter takes the rival pill's place in the race row (the HUD moves it there).
    The row then stays up under a banner: the banner docks right under it instead, and the mirror, the
    combo and the callout line step down by its height. */
-.gs-hud.is-portrait.is-chased .gs-next,
 .gs-hud.is-portrait:not(.is-chased) .gs-race > .gs-danger {
   display: none;
 }
 
 /* The portrait race row's top (Portrait layouts, below), plus the row and the column's gap. */
 .gs-chase-p .gs-notices {
-  top: calc(var(--st) + 5.4 * var(--u) + var(--race-h) + 6px);
+  top: calc(var(--st) + 7.8 * var(--u) + var(--race-h) + 6px);
 }
 
 .gs-chase-p.gs-band-on .gs-race {
@@ -1266,6 +1127,12 @@
   text-shadow: var(--halo);
 }
 
+/* The start says one line first; the corner then slides in, as it does at a run's start (hud.ts cornerFrom). */
+.gs-hud .gs-hud-tl.is-wait {
+  opacity: 0;
+  animation: none;
+}
+
 /* Bright moods (pale sky, white snow, ice): the corner sits on a soft radial ink plate at about 30%, so the white
    numerals keep their contrast without a hard panel. */
 .gs-hud:is([data-mood='glassice'], [data-mood='powder'], [data-mood='blizzard']) .gs-hud-tl::before {
@@ -1304,7 +1171,7 @@
 }
 
 .gs-place-num {
-  font-size: 2.9em;
+  font-size: 3.1em;
   letter-spacing: -0.02em;
   padding-right: 0.04em;
 }
@@ -1379,9 +1246,80 @@
   rotate: 180deg;
 }
 
-/* The time, under the place: italic 900, tabular, so it never jitters as it counts. */
+/* The gap, right under the place and as large as a line can be: the figure and the rider lead, the word between them a
+   step down (DECISIONS 522). Bare type with the corner's halo; the name in its kind's colour. */
+.gs-gap {
+  display: none;
+  align-items: baseline;
+  gap: 0.28em;
+  max-width: min(46vw, 18em);
+  font-family: var(--display);
+  font-size: 1.85em;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.gs-gap.is-on {
+  display: inline-flex;
+}
+
+.gs-gap-n {
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.gs-gap-w {
+  font-size: 0.74em;
+}
+
+.gs-gap-name {
+  overflow: hidden;
+  padding-right: 0.08em;
+  color: var(--k);
+  text-overflow: ellipsis;
+}
+
+.gs-gap.is-level .gs-gap-n {
+  display: none;
+}
+
+.gs-gap.is-level .gs-gap-w {
+  font-size: 1em;
+}
+
+/* A friend you race: a small mint "vs" badge after the name, the same badge as its row on the results card. */
+.gs-gap-vs {
+  display: none;
+  align-self: center;
+  padding: 0 0.5em;
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 1.5px var(--ghost);
+  color: var(--ghost);
+  font-size: max(12px, 0.5em);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+.gs-gap.is-friend .gs-gap-vs {
+  display: inline-block;
+}
+
+/* The time and the course, one small row under the race. */
+.gs-runrow {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  margin-top: 0.15em;
+}
+
+/* The time: italic, tabular, so it never jitters as it counts; its room is a minute's from the start. */
 .gs-clock {
-  font-size: 1.55em;
+  min-width: 3.5em;
+  font-size: 1.1em;
   font-family: var(--display-fig);
   font-style: italic;
   font-weight: 900;
@@ -1397,7 +1335,6 @@
   align-items: center;
   gap: 0.35em;
   height: 1.2em;
-  margin-top: 0.1em;
 }
 
 .gs-course-track {
@@ -1535,8 +1472,8 @@
   display: none;
 }
 
-/* The lantern: off the HUD until its run (hud.ts lanternShown). Once the boost is taught it says what it is for, with
-   its key, beside the cells. */
+/* The lantern: off the HUD until it has something in it (hud.ts lanternShown). It says its name until the boost is taught,
+   then wears the key that spends it. */
 .gs-lantern:not(.is-on) {
   display: none;
 }
@@ -1551,26 +1488,19 @@
 }
 
 .gs-lan-w {
-  display: none;
   color: var(--text);
   font-size: max(12px, 0.82em);
   font-weight: 800;
 }
 
+.gs-lantern:is(.is-taught, .is-held, .is-firing) .gs-lan-w,
 .gs-lantern .gs-lan-key {
   display: none;
 }
 
-.gs-lantern.is-taught .gs-lan-w,
-.gs-lantern.is-taught .gs-lan-key.gs-key-keys {
-  display: inline-flex;
-}
-
-.gs-pad-mode .gs-lantern.is-taught .gs-lan-key.gs-key-keys {
-  display: none;
-}
-
-.gs-pad-mode .gs-lantern.is-taught .gs-lan-key.gs-key-pad {
+/* The key shows while a press of it does something: a cell is lit, or a power waits. */
+.gs-ui:not(.gs-pad-mode, .gs-touch-mode) .gs-lantern:is(.is-taught.is-ready, .is-held) .gs-lan-key.gs-key-keys,
+.gs-pad-mode .gs-lantern:is(.is-taught.is-ready, .is-held) .gs-lan-key.gs-key-pad {
   display: inline-flex;
 }
 
@@ -1579,8 +1509,41 @@
   color: var(--ink);
 }
 
-/* Touch: the lantern is a round button over the right thumb (44% up on a phone held upright), its word under it,
-   "Lantern" on every run (round 10, wave B: the boost's lesson says a tap boosts). The touch lessons point at this
+/* A power in it: the medal it was taken from, its picture in ink on lantern gold. Fired, the gold runs out round it. */
+.gs-lan-medal {
+  display: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: var(--gift);
+}
+
+.gs-lantern:is(.is-held, .is-firing) .gs-lan-medal {
+  display: grid;
+}
+
+.gs-lantern.is-firing .gs-lan-medal {
+  background:
+    radial-gradient(circle, #101b4d 0 13px, transparent 13.5px),
+    conic-gradient(var(--gift) calc(var(--left, 1) * 1turn), rgba(255, 211, 77, 0.22) 0);
+}
+
+.gs-lan-sign {
+  width: 22px;
+  height: 22px;
+  color: var(--ink);
+}
+
+.gs-lantern.is-firing .gs-lan-sign {
+  width: 16px;
+  height: 16px;
+  filter: invert(1) brightness(2);
+}
+
+/* Touch: the lantern is a round button over the right thumb (44% up on a phone held upright), its word under it
+   until the boost is taught. The touch lessons point at this
    box (hint.ts). */
 .gs-touch-mode .gs-lantern {
   position: fixed;
@@ -1598,17 +1561,25 @@
   box-shadow: inset 0 0 0 3px var(--gift), 0 0 0 6px rgba(255, 211, 77, 0.22), var(--shadow);
 }
 
-.gs-touch-mode .gs-lantern .gs-lan-key,
-.gs-touch-mode .gs-lantern.is-taught .gs-lan-key.gs-key-keys,
-.gs-touch-mode .gs-lantern.is-taught .gs-lan-key.gs-key-pad {
-  display: none;
+/* A power on the button: its medal over the cells, and the cells a size down. */
+.gs-touch-mode .gs-lantern:is(.is-held, .is-firing) {
+  flex-direction: column;
+  gap: 3px;
+}
+
+.gs-touch-mode .gs-lantern .gs-lan-medal {
+  margin-left: 0;
+}
+
+.gs-touch-mode .gs-lantern:is(.is-held, .is-firing) .gs-lan-cells {
+  margin-block: -4px;
+  scale: 0.72;
 }
 
 .gs-touch-mode .gs-lantern .gs-lan-w {
   position: absolute;
   top: calc(100% + 0.35em);
   left: 50%;
-  display: block;
   translate: -50% 0;
   padding: 0.15em 0.6em;
   border-radius: var(--r-pill);
@@ -1622,7 +1593,7 @@
   }
 }
 
-/* Top centre: the race pill (a card docks over it, notices.ts), the combo once it is worth keeping, then the one
+/* Top centre: a race's line (a card docks over it, notices.ts), the combo once it is worth keeping, then the one
    callout line. Narrow, so the sky's middle and the course ahead stay open. */
 .gs-hud-tc {
   position: absolute;
@@ -1636,25 +1607,13 @@
   transform: translateX(-50%);
 }
 
-/* A card over the race pill: the combo and the callout line step down only by its extra height. */
+/* Under a card the combo and the callout line step down by its height. (In a portrait chase the row over them carries the
+   avalanche's meter, and the card docks under that.) */
 .gs-band-on .gs-hud-tc > :is(.gs-raceline, .gs-combo, .gs-callouts) {
-  translate: 0 max(0px, calc(var(--band-h, 0px) - var(--race-h)));
+  translate: 0 calc(var(--band-h, 0px) + 6px);
 }
 
-/* The race pill: the rider's glyph in mint, the name, and the gap as a number and a word ("3 m ahead"). */
-.gs-next {
-  min-height: var(--race-h);
-  height: auto;
-  padding: 0.25em 0.3em 0.25em 0.75em;
-  background: var(--panel);
-  white-space: nowrap;
-}
-
-.gs-next-w {
-  font-size: max(12px, 0.78em);
-}
-
-/* Under the pill while a race to a line of light runs: how far it has to go, and a bar. */
+/* At the top while a race to a line of light runs: how far it has to go, and a bar. */
 .gs-raceline {
   display: none;
   align-items: center;
@@ -1990,15 +1949,20 @@
   }
 }
 
-/* Upright: the top centre steps down under the place and the time, so a line never meets them or pause; further when
+/* Upright: the gap has the screen's width under the pause button. */
+.gs-hud.is-portrait .gs-gap {
+  max-width: calc(100vw - 2 * var(--gut));
+}
+
+/* Upright: the top centre steps down under the place, the gap and the time, so a line never meets them or pause; further when
    a third line (the score, the line to the finish) is under the time. */
 .gs-hud.is-portrait .gs-hud-tc {
-  top: calc(var(--st) + 5.4em);
+  top: calc(var(--st) + 7.8em);
   max-width: calc(100vw - 2 * var(--gut));
 }
 
 .gs-hud.is-portrait:has(:is(.gs-score, .gs-toline).is-on) .gs-hud-tc {
-  top: calc(var(--st) + 7.6em);
+  top: calc(var(--st) + 9.8em);
 }
 
 /* ---- The one card slot (notices.ts): one shape, three sizes and a danger, one motion. Ink at 86%, the 18 px radius,
@@ -2131,6 +2095,15 @@
 }
 
 /* A race starting: its hairline in the rider's kind colour. */
+/* One line: a goal's figure beside its words, not under them (a narrow phone may still wrap it). */
+.gs-card.gs-racecard:has(.gs-card-l) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 0.55em;
+}
+
 .gs-card.gs-racecard {
   box-shadow: inset 0 0 0 1px var(--k-a), var(--shadow);
 }
@@ -2204,91 +2177,6 @@
 
 .gs-fin-pay-n {
   font-weight: 900;
-}
-
-/* The finish: the biggest card there is, the flag, the time and your place (gold-white in first). */
-.gs-card.gs-done {
-  grid-auto-flow: column;
-  align-items: center;
-  column-gap: 0.55em;
-  padding: 0.5em 1.3em 0.55em 1em;
-}
-
-.gs-done-ico {
-  width: 1.4em;
-  height: 1.4em;
-}
-
-.gs-done-k {
-  font-size: var(--fs-s);
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: var(--track-caps);
-}
-
-.gs-done-t {
-  font-size: var(--fs-2xl);
-  font-family: var(--display-fig);
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.gs-done-place {
-  font-size: var(--fs-xl);
-  font-family: var(--display);
-  font-style: italic;
-  font-weight: 900;
-}
-
-.gs-done-place.is-first {
-  color: var(--you);
-}
-
-.gs-done-of {
-  font-size: 0.6em;
-  font-family: var(--font);
-  font-style: normal;
-  font-weight: 800;
-}
-
-/* Round 12 (q2, R3): a close finish's line under the time and the place, once the beat's hold is over: the rider's name
-   in its kind's colour, the gap in amber. It comes in as a fade alone (reduced motion: at once). */
-/* (The card flows in columns: with the line its four parts, the flag, the word, the time and the place, keep row 1 in
-   four tracks, and the line spans them under. A close finish always has a place: it needs a rider.) */
-.gs-card.gs-done.has-close {
-  grid-template-columns: repeat(4, auto);
-}
-
-.gs-card.gs-done.has-close > :not(.gs-done-close) {
-  grid-row: 1;
-}
-
-.gs-done-close {
-  grid-row: 2;
-  grid-column: 1 / -1;
-  justify-self: center;
-  font-size: var(--fs-m);
-  font-weight: 800;
-  animation: gs-done-close-in 220ms ease-out both;
-}
-
-.gs-done-gap {
-  color: var(--amber);
-  font-variant-numeric: tabular-nums;
-}
-
-@keyframes gs-done-close-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gs-done-close {
-    animation: none;
-  }
 }
 
 /* A legend (about one run in ten): moonlight on ink, the word, the name, a hairline, the line. */
@@ -2747,10 +2635,6 @@
   display: none;
 }
 
-.gs-sled-img.is-loading {
-  opacity: 0;
-}
-
 /* ---------------------------------------------------------------- Loading */
 
 .gs-load {
@@ -2812,11 +2696,11 @@
   /* The card slot (and the reveal) steps down under the place and the time, as the HUD's top centre does (round 10,
      hud.ts); a portrait chase docks it one race row lower (the avalanche unit, above). */
   .gs-notices {
-    top: calc(var(--st) + 5.4 * var(--u));
+    top: calc(var(--st) + 7.8 * var(--u));
   }
 
   .gs-ui:has(.gs-hud.is-portrait :is(.gs-score, .gs-toline).is-on) > .gs-notices {
-    top: calc(var(--st) + 7.6 * var(--u));
+    top: calc(var(--st) + 9.8 * var(--u));
   }
 
   /* On the title the wordmark holds the top centre: a toast (a stale challenge link, "Challenge link
@@ -3045,34 +2929,6 @@
   /* The light rises between the page's beats on the compositor: it is written twenty times a second
      and never steps. */
   transition: transform 110ms linear;
-}
-
-/* The big walls' rules: a power-up in the lantern. Held, the chip is lantern gold with its name in ink; fired, the gold
-   runs out under the name. */
-.gs-ui .gs-hud .gs-lantern.is-held .gs-lan-w,
-.gs-ui .gs-hud .gs-lantern.is-firing .gs-lan-w {
-  display: inline-flex;
-  padding: 3px 9px 4px;
-  border-radius: 8px;
-  color: var(--ink);
-}
-
-.gs-ui .gs-hud .gs-lantern.is-held .gs-lan-w {
-  background: var(--gift);
-}
-
-.gs-ui .gs-hud .gs-lantern.is-firing .gs-lan-w {
-  padding-bottom: 7px;
-  background:
-    linear-gradient(var(--gift), var(--gift)) 0 100% / calc(var(--left, 1) * 100%) 4px no-repeat,
-    rgba(16, 27, 77, 0.88);
-  color: #fff;
-}
-
-/* (While one is held the boost's key shows, taught or not: it is what fires it.) */
-.gs-ui:not(.gs-touch-mode):not(.gs-pad-mode) .gs-lantern.is-held .gs-lan-key.gs-key-keys,
-.gs-ui.gs-pad-mode:not(.gs-touch-mode) .gs-lantern.is-held .gs-lan-key.gs-key-pad {
-  display: inline-flex;
 }
 
 /* A lantern lit: the cell that filled lifts once, and stays rimmed. That is the lantern's one gesture
