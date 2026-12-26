@@ -1,0 +1,1 @@
+function e(e){switch(e){case`gifts`:return`gift`;case`mirror`:case`hour`:case`open`:case`legs`:return`flag`;case`feature`:return`book`;default:return`star`}}export{e as t};

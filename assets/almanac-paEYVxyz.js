@@ -1,1 +1,0 @@
-var e={scarf:`scarf`,trail:`trail`,ornament:`ornament`,paint:`brush`};function t(t,n){switch(t){case`sled`:return`sledBold`;case`gifts`:return`gift`;case`garage`:return e[n?.shelf??``]??`sled`;case`mirror`:case`hour`:case`open`:case`legs`:return`flag`;case`feature`:return`book`;default:return`star`}}export{t};
